@@ -1,0 +1,138 @@
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::json::parse_json;
+use crate::memory::tapy_home;
+use crate::model::{Confidence, Target, TargetKind};
+use crate::sniffers::Sniffer;
+
+#[derive(Debug, Clone)]
+pub struct McpServerConfig {
+    pub name: String,
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: BTreeMap<String, String>,
+    pub source_file: String,
+}
+
+/// Auto-discovers configured stdio MCP servers from project `.mcp.json`,
+/// `~/.tapy/mcp.json`, `~/.cursor/mcp.json`, and `~/.claude.json`.
+pub struct McpSniffer;
+
+impl Sniffer for McpSniffer {
+    fn name(&self) -> &'static str {
+        "mcp"
+    }
+
+    fn sniff(&self, root: &Path) -> Vec<Target> {
+        discover_mcp_servers(root)
+            .into_iter()
+            .filter(|srv| srv.name != "tapy")
+            .map(|srv| Target {
+                uri: format!("mcp://{}", srv.name),
+                kind: TargetKind::Mcp,
+                name: format!("MCP: {}", srv.name),
+                summary: format!(
+                    "External MCP server (`{} {}`) from {}",
+                    srv.command,
+                    srv.args.join(" "),
+                    srv.source_file
+                )
+                .replace("  ", " "),
+                source_sniffer: "mcp",
+                confidence: Confidence::Medium,
+                hints: vec!["mcp".into(), srv.command],
+            })
+            .collect()
+    }
+}
+
+/// Loads all configured MCP servers (project-local overrides global definitions with the same name).
+pub fn discover_mcp_servers(root: &Path) -> Vec<McpServerConfig> {
+    let mut paths: Vec<PathBuf> = Vec::new();
+    if let Some(home) = env::var_os("HOME").map(PathBuf::from) {
+        paths.push(home.join(".claude.json"));
+        paths.push(home.join(".cursor/mcp.json"));
+    }
+    paths.push(tapy_home().join("mcp.json"));
+    paths.push(root.join("mcp.json"));
+    paths.push(root.join(".mcp.json"));
+
+    let mut by_name: BTreeMap<String, McpServerConfig> = BTreeMap::new();
+    for p in paths {
+        if !p.is_file() {
+            continue;
+        }
+        if let Ok(content) = fs::read_to_string(&p) {
+            for cfg in parse_mcp_config_json(&content, &p.display().to_string()) {
+                by_name.insert(cfg.name.clone(), cfg);
+            }
+        }
+    }
+    by_name.into_values().collect()
+}
+
+pub fn parse_mcp_config_json(raw: &str, source_label: &str) -> Vec<McpServerConfig> {
+    let Ok(json) = parse_json(raw) else {
+        return Vec::new();
+    };
+    let Some(servers_obj) = json.get("mcpServers").and_then(|v| v.as_object()) else {
+        return Vec::new();
+    };
+
+    let mut out = Vec::new();
+    for (name, val) in servers_obj {
+        let Some(command) = val.get_str("command") else {
+            continue;
+        };
+        let args: Vec<String> = val
+            .get("args")
+            .and_then(|a| a.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let mut env_map = BTreeMap::new();
+        if let Some(env_obj) = val.get("env").and_then(|e| e.as_object()) {
+            for (k, v) in env_obj {
+                if let Some(s) = v.as_str() {
+                    env_map.insert(k.clone(), s.to_string());
+                }
+            }
+        }
+
+        out.push(McpServerConfig {
+            name: name.clone(),
+            command: command.to_string(),
+            args,
+            env: env_map,
+            source_file: source_label.to_string(),
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_standard_mcp_servers_json() {
+        let raw = r#"{
+          "mcpServers": {
+            "sqlite": {"command": "uvx", "args": ["mcp-server-sqlite", "--db-path", "app.db"]},
+            "github": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"], "env": {"GITHUB_TOKEN": "xxx"}}
+          }
+        }"#;
+        let list = parse_mcp_config_json(raw, ".mcp.json");
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].name, "github");
+        assert_eq!(list[1].name, "sqlite");
+        assert_eq!(list[1].args[0], "mcp-server-sqlite");
+    }
+}
