@@ -24,11 +24,19 @@
 
 ## Quick Start
 
-### Install from source
+### Option 1: 1-Line Prebuilt Install (Zero Prerequisites — No Rust or Git Needed)
 ```bash
-git clone https://github.com/UmairBaig8/tapy.git
-cd tapy
-cargo install --path .
+curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh
+```
+
+### Option 2: Homebrew (macOS & Linux)
+```bash
+brew install UmairBaig8/tap/tapy
+```
+
+### Option 3: Cargo (Rust users — no `git clone` needed)
+```bash
+cargo install --git https://github.com/UmairBaig8/tapy
 ```
 
 ### 1. Check detected AI brains & sniffers

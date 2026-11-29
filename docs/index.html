@@ -327,9 +327,12 @@
     </p>
     <div class="install-bar">
       <span class="prompt">$</span>
-      <code id="installCmd">git clone https://github.com/UmairBaig8/tapy.git &amp;&amp; cargo install --path tapy</code>
+      <code id="installCmd">curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh</code>
       <button class="copy-cmd" id="copyInstall">Copy</button>
     </div>
+    <p style="margin-top: 12px; font-size: 12.5px; color: var(--dim); font-family: var(--mono);">
+      or: brew install UmairBaig8/tap/tapy &nbsp;·&nbsp; cargo install --git https://github.com/UmairBaig8/tapy
+    </p>
 
     <div class="stats">
       <div class="stat"><strong>0</strong><span>External Cargo crates</span></div>

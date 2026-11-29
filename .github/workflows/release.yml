@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-14
+            run_tests: true
+          - target: x86_64-apple-darwin
+            os: macos-14
+            run_tests: false
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            run_tests: true
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            run_tests: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Run unit tests
+        if: ${{ matrix.run_tests }}
+        run: cargo test --locked --quiet || cargo test --quiet
+
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Package tarball
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/tapy" dist/tapy
+          chmod +x dist/tapy
+          tar -czf "tapy-${{ matrix.target }}.tar.gz" -C dist tapy
+          ls -lh "tapy-${{ matrix.target }}.tar.gz"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapy-${{ matrix.target }}
+          path: tapy-${{ matrix.target }}.tar.gz
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: artifacts
+        run: |
+          sha256sum tapy-*.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        working-directory: artifacts
+        run: |
+          gh release create "$TAG" tapy-*.tar.gz SHA256SUMS.txt \
+            --repo "${{ github.repository }}" \
+            --title "tapy $TAG" \
+            --generate-notes \
+            --clobber || \
+          gh release upload "$TAG" tapy-*.tar.gz SHA256SUMS.txt \
+            --repo "${{ github.repository }}" \
+            --clobber
