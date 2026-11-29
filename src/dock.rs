@@ -47,6 +47,11 @@ pub fn run_dock(root: &Path, opts: DockOptions) -> Result<(), String> {
         drop(server_handle);
         Ok(())
     }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(())
+    }
 }
 
 /// Compiles the embedded Swift `NSPanel + WKWebView` helper ONCE into `~/.tapy/bin/tapy-dock-<hash>`.
