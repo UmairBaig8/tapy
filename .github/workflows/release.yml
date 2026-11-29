@@ -84,11 +84,13 @@ jobs:
           TAG: ${{ github.ref_name }}
         working-directory: artifacts
         run: |
-          gh release create "$TAG" tapy-*.tar.gz SHA256SUMS.txt \
-            --repo "${{ github.repository }}" \
-            --title "tapy $TAG" \
-            --generate-notes \
-            --clobber || \
-          gh release upload "$TAG" tapy-*.tar.gz SHA256SUMS.txt \
-            --repo "${{ github.repository }}" \
-            --clobber
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" tapy-*.tar.gz SHA256SUMS.txt \
+              --repo "${{ github.repository }}" \
+              --clobber
+          else
+            gh release create "$TAG" tapy-*.tar.gz SHA256SUMS.txt \
+              --repo "${{ github.repository }}" \
+              --title "tapy $TAG" \
+              --generate-notes
+          fi
