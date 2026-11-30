@@ -15,6 +15,8 @@
     --text: #f2f3f5;
     --text-secondary: #989eab;
     --text-tertiary: #636875;
+    --cyan: #22d3ee;
+    --cyan-border: rgba(34, 211, 238, 0.55);
     --ok: #34d399;
     --danger: #f87171;
     --amber: #f59e0b;
@@ -65,8 +67,15 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     min-width: 0;
+  }
+
+  .brand-mark {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    display: block;
   }
 
   .wordmark {
@@ -428,7 +437,7 @@
     width: 12px;
     height: 12px;
     border: 1.5px solid rgba(255, 255, 255, 0.16);
-    border-top-color: var(--text);
+    border-top-color: var(--cyan);
     border-radius: 50%;
     animation: spin 0.7s linear infinite;
   }
@@ -454,7 +463,8 @@
   }
 
   .composer-box:focus-within {
-    border-color: var(--hairline-strong);
+    border-color: var(--cyan-border);
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12);
     background: rgba(255, 255, 255, 0.065);
   }
 
@@ -556,6 +566,12 @@
 <div class="shell">
   <header>
     <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M 52.5 22.0 A 22.8 22.8 0 1 1 42.0 11.5" stroke="#22D3EE" stroke-width="4.2" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="14.2" stroke="#22D3EE" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="13.5 8.8" transform="rotate(-18 32 32)"/>
+        <circle cx="32" cy="32" r="7" fill="#22D3EE"/>
+        <circle cx="48.1" cy="15.9" r="3.6" fill="#34D399"/>
+      </svg>
       <span class="wordmark">tapy</span>
       <span class="brain-pill" id="brainBadge">…</span>
     </div>
@@ -877,28 +893,38 @@
 
   async function refreshContext() {
     try {
-      const res = await fetch('/api/context', {
+      const qs = new URLSearchParams();
+      if (lastAppBundle) qs.set('bundle', lastAppBundle);
+      if (lastAppName) qs.set('app', lastAppName);
+      const url = qs.toString() ? '/api/context?' + qs.toString() : '/api/context';
+      const res = await fetch(url, {
         headers: { 'X-Tapy-Token': TAPY_TOKEN }
       });
       const data = await res.json();
       brainBadge.textContent = data.brain || 'offline';
       ctxTiming.textContent = Math.round(data.elapsed_ms || 0) + 'ms';
 
-      const baseName = (data.root || '').split('/').filter(Boolean).pop() || data.root || '';
+      const sub = data.subtitle || (data.root || '').split('/').filter(Boolean).pop() || data.scope || '';
       if (lastAppName) {
         attachedLabel.innerHTML = escapeHtml(lastAppName) +
-          ' <span class="attached-sub">· ' + escapeHtml(baseName) + '</span>';
+          (sub && sub.toLowerCase() !== lastAppName.toLowerCase()
+            ? ' <span class="attached-sub">· ' + escapeHtml(sub) + '</span>'
+            : '');
       } else {
-        attachedLabel.innerHTML = escapeHtml(baseName) +
-          ' <span class="attached-sub">· ' + escapeHtml(data.scope || 'folder') + '</span>';
+        attachedLabel.innerHTML = escapeHtml(sub || 'macOS') +
+          ' <span class="attached-sub">· ' + escapeHtml(data.scope || 'live') + '</span>';
       }
 
       tagRow.innerHTML = '';
-      (data.stack || []).slice(0, 4).forEach(st => addTag(st, 'Tell me about the ' + st + ' setup here'));
-      (data.targets || []).slice(0, 5).forEach(t => {
-        if (t.kind === 'cli' || t.kind === 'app') return;
-        addTag(t.name, 'Inspect ' + t.name);
-      });
+      if (Array.isArray(data.chips) && data.chips.length > 0) {
+        data.chips.forEach(c => addTag(c.label, c.prompt));
+      } else {
+        (data.stack || []).slice(0, 4).forEach(st => addTag(st, 'Tell me about the ' + st + ' setup here'));
+        (data.targets || []).slice(0, 5).forEach(t => {
+          if (t.kind === 'cli' || t.kind === 'app') return;
+          addTag(t.name, 'Inspect ' + t.name);
+        });
+      }
     } catch (_) {
       attachedLabel.textContent = 'Disconnected';
     }

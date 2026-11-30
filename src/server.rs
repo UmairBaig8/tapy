@@ -250,7 +250,7 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServerState>) -> std::io
     let (status, content_type, resp_body) = match (req.method.as_str(), route) {
         ("GET" | "HEAD", "/") => ("200 OK", "text/html; charset=utf-8", state.html.clone()),
         ("GET", "/api/context") => match validate_api_request(&req, state) {
-            Ok(()) => ("200 OK", "application/json", handle_api_context(state)),
+            Ok(()) => ("200 OK", "application/json", handle_api_context(state, &req.path)),
             Err((st, body)) => (st, "application/json", body),
         },
         ("POST", "/api/ask") => match validate_api_request(&req, state) {
@@ -443,15 +443,499 @@ fn get_or_refresh_backend(state: &ServerState) -> Option<LlmBackend> {
     guard.clone()
 }
 
-fn handle_api_context(state: &ServerState) -> String {
-    let ctx = sniff_all(&state.root, SniffOptions::default());
-    let brain_label = get_or_refresh_backend(state)
-        .map(|b| b.id)
-        .unwrap_or_else(|| "none".to_string());
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ActiveAppMode {
+    Browser,
+    Terminal,
+    Finder,
+    Ide,
+    AppleCalendar,
+    AppleReminders,
+    AppleNotes,
+    AppleMail,
+    OtherApp,
+    None,
+}
+
+fn classify_app_mode(bundle: Option<&str>, app_name: &str) -> ActiveAppMode {
+    let b = bundle.unwrap_or("").to_ascii_lowercase();
+    let n = app_name.to_ascii_lowercase();
+    if b.is_empty() && n.is_empty() {
+        return ActiveAppMode::None;
+    }
+    if b.contains("chrome")
+        || b.contains("safari")
+        || b.contains("thebrowser")
+        || b.contains("brave")
+        || b.contains("firefox")
+        || b.contains("edgemac")
+        || b.contains("vivaldi")
+        || b.contains("kagimacos")
+        || matches!(n.as_str(), "google chrome" | "safari" | "arc" | "brave browser" | "firefox")
+    {
+        return ActiveAppMode::Browser;
+    }
+    if b == "com.apple.finder" || n == "finder" {
+        return ActiveAppMode::Finder;
+    }
+    if b == "com.apple.terminal"
+        || b == "com.googlecode.iterm2"
+        || b.contains("warp")
+        || b.contains("ghostty")
+        || b.contains("alacritty")
+        || b.contains("kitty")
+        || b.contains("wezterm")
+        || matches!(n.as_str(), "terminal" | "iterm2" | "warp" | "ghostty" | "alacritty" | "kitty" | "wezterm")
+    {
+        return ActiveAppMode::Terminal;
+    }
+    if b.contains("vscode")
+        || b.contains("cursor")
+        || b.contains("todesktop.230313mzl4w4u92")
+        || b.contains("antigravity")
+        || b.contains("windsurf")
+        || b.contains("dev.zed")
+        || b.contains("apple.dt.xcode")
+        || b.contains("jetbrains")
+        || b.contains("sublimetext")
+        || b.contains("panic.nova")
+        || matches!(
+            n.as_str(),
+            "code" | "visual studio code" | "cursor" | "antigravity" | "windsurf" | "zed" | "xcode" | "sublime text"
+        )
+    {
+        return ActiveAppMode::Ide;
+    }
+    if b == "com.apple.ical" || n == "calendar" {
+        return ActiveAppMode::AppleCalendar;
+    }
+    if b == "com.apple.reminders" || n == "reminders" {
+        return ActiveAppMode::AppleReminders;
+    }
+    if b == "com.apple.notes" || n == "notes" {
+        return ActiveAppMode::AppleNotes;
+    }
+    if b == "com.apple.mail" || n == "mail" {
+        return ActiveAppMode::AppleMail;
+    }
+    ActiveAppMode::OtherApp
+}
+
+fn parse_query_param(path: &str, key: &str) -> Option<String> {
+    let query = path.split_once('?')?.1;
+    for pair in query.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == key {
+                return Some(percent_decode(v));
+            }
+        }
+    }
+    None
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'+' {
+            out.push(b' ');
+            i += 1;
+        } else if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex, 16) {
+                    out.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(bytes[i]);
+            i += 1;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+/// Resolves the live working folder from the frontmost macOS app (Terminal cwd, Finder front window, or IDE window title).
+fn detect_live_folder_for_app(
+    mode: ActiveAppMode,
+    bundle: Option<&str>,
+    app_name: &str,
+    fallback_root: &PathBuf,
+) -> Option<PathBuf> {
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (mode, bundle, app_name, fallback_root);
+        None
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        match mode {
+            ActiveAppMode::Finder => detect_finder_front_folder(),
+            ActiveAppMode::Terminal => detect_terminal_live_cwd(bundle, app_name),
+            ActiveAppMode::Ide => detect_ide_window_folder(app_name, fallback_root),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn detect_finder_front_folder() -> Option<PathBuf> {
+    let out = std::process::Command::new("osascript")
+        .args([
+            "-e",
+            "tell application \"Finder\" to if (count of Finder windows) > 0 then return POSIX path of (target of front Finder window as alias)",
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if s.is_empty() {
+        return None;
+    }
+    let p = PathBuf::from(s);
+    if p.is_dir() {
+        Some(p)
+    } else {
+        None
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn detect_terminal_live_cwd(bundle: Option<&str>, app_name: &str) -> Option<PathBuf> {
+    let b = bundle.unwrap_or("").to_ascii_lowercase();
+    let tty = if b == "com.apple.terminal" || app_name.eq_ignore_ascii_case("Terminal") {
+        let out = std::process::Command::new("osascript")
+            .args([
+                "-e",
+                "tell application \"Terminal\" to if (count of windows) > 0 then return tty of selected tab of front window",
+            ])
+            .output()
+            .ok()?;
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    } else if b == "com.googlecode.iterm2" || app_name.eq_ignore_ascii_case("iTerm2") {
+        let out = std::process::Command::new("osascript")
+            .args([
+                "-e",
+                "tell application \"iTerm2\" to if (count of windows) > 0 then return tty of current session of current window",
+            ])
+            .output()
+            .ok()?;
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    } else {
+        String::new()
+    };
+
+    if !tty.is_empty() {
+        if let Ok(pids_out) = std::process::Command::new("lsof")
+            .args(["-t", &tty])
+            .output()
+        {
+            // Last PID attached to the tty is typically the active foreground shell/process.
+            let pids: Vec<String> = String::from_utf8_lossy(&pids_out.stdout)
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            for pid in pids.iter().rev() {
+                if let Some(dir) = pid_cwd(pid) {
+                    return Some(dir);
+                }
+            }
+        }
+    }
+
+    // Generic fallback for Ghostty, Warp, Alacritty, Kitty, WezTerm: inspect newest shell child cwd.
+    if !app_name.is_empty() {
+        if let Ok(pg) = std::process::Command::new("pgrep")
+            .args(["-x", app_name])
+            .output()
+        {
+            if let Some(parent_pid) = String::from_utf8_lossy(&pg.stdout)
+                .lines()
+                .next()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if let Ok(children) = std::process::Command::new("pgrep")
+                    .args(["-P", parent_pid])
+                    .output()
+                {
+                    for child in String::from_utf8_lossy(&children.stdout).lines().rev() {
+                        if let Some(dir) = pid_cwd(child.trim()) {
+                            return Some(dir);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn pid_cwd(pid: &str) -> Option<PathBuf> {
+    let out = std::process::Command::new("lsof")
+        .args(["-a", "-p", pid, "-d", "cwd", "-Fn"])
+        .output()
+        .ok()?;
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        if let Some(path_str) = line.strip_prefix('n') {
+            let p = PathBuf::from(path_str.trim());
+            if p.is_dir() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn detect_ide_window_folder(app_name: &str, fallback_root: &PathBuf) -> Option<PathBuf> {
+    if app_name.is_empty() {
+        return None;
+    }
+    let out = std::process::Command::new("osascript")
+        .args([
+            "-e",
+            "on run argv\ntell application \"System Events\" to tell process (item 1 of argv) to if (count of windows) > 0 then return name of window 1\nend run",
+            "--",
+            app_name,
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let title = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if title.is_empty() {
+        return None;
+    }
+    let mut roots = vec![fallback_root.clone()];
+    if let Some(home) = std::env::var_os("HOME") {
+        let h = PathBuf::from(home);
+        for sub in ["WSpace", "Projects", "Developer", "Dev", "Code", "src"] {
+            let cand = h.join(sub);
+            if cand.is_dir() && !roots.contains(&cand) {
+                roots.push(cand);
+            }
+        }
+    }
+    match_folder_from_window_title(&title, &roots)
+}
+
+pub(crate) fn match_folder_from_window_title(title: &str, search_roots: &[PathBuf]) -> Option<PathBuf> {
+    // Common IDE window titles: "main.rs — tapy", "Tourchy - Cursor", "app.py – StockAI [~/WSpace/StockAI]"
+    let segments: Vec<&str> = title
+        .split(|c: char| matches!(c, '—' | '–' | '-' | '|' | '[' | ']'))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    for root in search_roots {
+        if let Some(rname) = root.file_name().and_then(|n| n.to_str()) {
+            if segments.iter().any(|s| s.eq_ignore_ascii_case(rname)) {
+                return Some(root.clone());
+            }
+        }
+        if let Ok(rd) = std::fs::read_dir(root) {
+            for entry in rd.flatten() {
+                let p = entry.path();
+                if !p.is_dir() {
+                    continue;
+                }
+                if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                    if name.starts_with('.') {
+                        continue;
+                    }
+                    if segments.iter().any(|s| s.eq_ignore_ascii_case(name)) {
+                        return Some(p);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn make_chip(label: impl Into<String>, prompt: impl Into<String>) -> JsonValue {
+    let mut m = BTreeMap::new();
+    m.insert("label".into(), JsonValue::String(label.into()));
+    m.insert("prompt".into(), JsonValue::String(prompt.into()));
+    JsonValue::Object(m)
+}
+
+fn handle_api_context(state: &ServerState, req_path: &str) -> String {
+    let raw_bundle = parse_query_param(req_path, "bundle");
+    let app_bundle = raw_bundle.as_deref().and_then(validate_bundle_id);
+    let app_name = sanitize_display_name(&parse_query_param(req_path, "app").unwrap_or_default());
+    let mode = classify_app_mode(app_bundle.as_deref(), &app_name);
+
+    let brain_label = {
+        let all = LlmBackend::discover_all();
+        if all.is_empty() {
+            "none".to_string()
+        } else {
+            let cfg = load_config();
+            let q = LlmBackend::rank_for_task(&all, &cfg, crate::llm::TaskIntent::Quick);
+            let c = LlmBackend::rank_for_task(&all, &cfg, crate::llm::TaskIntent::Coding);
+            if q[0].id == c[0].id {
+                c[0].id.clone()
+            } else {
+                format!("{} · {}", q[0].id, c[0].id)
+            }
+        }
+    };
+
+    let live_folder = detect_live_folder_for_app(mode, app_bundle.as_deref(), &app_name, &state.root);
+
+    // Choose scope-appropriate sniffing so Chrome/Notes/Desktop never leak unrelated WSpace badges!
+    let (ctx, subtitle, mut chips) = match mode {
+        ActiveAppMode::Browser => {
+            let ctx = sniff_all(
+                &state.root,
+                SniffOptions {
+                    folder: false,
+                    git: false,
+                    ports: true,
+                    hardware: false,
+                    app: false,
+                    cli: false,
+                    show_all: false,
+                },
+            );
+            let mut chips = vec![make_chip(
+                "Active Tab",
+                format!(
+                    "Read the current webpage in {} and summarize it or list interactive buttons",
+                    if app_name.is_empty() { "the browser" } else { &app_name }
+                ),
+            )];
+            for t in ctx.targets.iter().filter(|t| t.kind == TargetKind::Api || t.kind == TargetKind::Browser).take(4) {
+                chips.push(make_chip(t.name.clone(), format!("Inspect {}", t.name)));
+            }
+            chips.push(make_chip("macOS", "What is my battery level, volume, and system status?"));
+            (ctx, "Browser".to_string(), chips)
+        }
+        ActiveAppMode::Finder if live_folder.is_none() => {
+            // Finder active with NO open folder window = macOS Desktop / OS-level mode!
+            let ctx = sniff_all(
+                &state.root,
+                SniffOptions {
+                    folder: false,
+                    git: false,
+                    ports: true,
+                    hardware: true,
+                    app: false,
+                    cli: false,
+                    show_all: false,
+                },
+            );
+            let mut chips = vec![
+                make_chip("macOS System", "What is my battery level, volume, and connected accessories?"),
+                make_chip("Processes", "Check proc:// top CPU and memory usage right now"),
+                make_chip("Network", "Check net:// local IP and network status"),
+                make_chip("Calendar", "What is on apple://calendar today?"),
+                make_chip("Reminders", "List open tasks in apple://reminders"),
+            ];
+            for t in ctx.targets.iter().filter(|t| t.kind == TargetKind::Api || t.kind == TargetKind::Hardware).take(2) {
+                chips.push(make_chip(t.name.clone(), format!("Inspect {}", t.name)));
+            }
+            (ctx, "macOS Desktop".to_string(), chips)
+        }
+        ActiveAppMode::Terminal | ActiveAppMode::Finder | ActiveAppMode::Ide | ActiveAppMode::None => {
+            let target_root = live_folder.unwrap_or_else(|| state.root.clone());
+            let ctx = sniff_all(&target_root, SniffOptions::default());
+            let base = PathBuf::from(&ctx.root)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or(&ctx.root)
+                .to_string();
+            let mut chips = Vec::new();
+            for st in ctx.stack.iter().take(3) {
+                chips.push(make_chip(st.clone(), format!("Tell me about the {st} setup in {base}")));
+            }
+            for t in ctx.targets.iter().filter(|t| t.kind != TargetKind::Cli && t.kind != TargetKind::App).take(5) {
+                chips.push(make_chip(t.name.clone(), format!("Inspect {}", t.name)));
+            }
+            chips.push(make_chip("macOS", "What is my battery level, volume, and system status?"));
+            (ctx, base, chips)
+        }
+        ActiveAppMode::AppleCalendar => {
+            let ctx = sniff_all(&state.root, SniffOptions { folder: false, git: false, ports: false, hardware: false, app: false, cli: false, show_all: false });
+            let chips = vec![
+                make_chip("Today's Events", "What is on apple://calendar today?"),
+                make_chip("Next 7 Days", "Show upcoming events on apple://calendar for the next 7 days"),
+                make_chip("macOS", "What is my battery level and system status?"),
+            ];
+            (ctx, "Apple Calendar".to_string(), chips)
+        }
+        ActiveAppMode::AppleReminders => {
+            let ctx = sniff_all(&state.root, SniffOptions { folder: false, git: false, ports: false, hardware: false, app: false, cli: false, show_all: false });
+            let chips = vec![
+                make_chip("Open Reminders", "List all open tasks in apple://reminders"),
+                make_chip("macOS", "What is my battery level and system status?"),
+            ];
+            (ctx, "Apple Reminders".to_string(), chips)
+        }
+        ActiveAppMode::AppleNotes => {
+            let ctx = sniff_all(&state.root, SniffOptions { folder: false, git: false, ports: false, hardware: false, app: false, cli: false, show_all: false });
+            let chips = vec![
+                make_chip("Recent Notes", "List recent notes in apple://notes"),
+                make_chip("macOS", "What is my battery level and system status?"),
+            ];
+            (ctx, "Apple Notes".to_string(), chips)
+        }
+        ActiveAppMode::AppleMail => {
+            let ctx = sniff_all(&state.root, SniffOptions { folder: false, git: false, ports: false, hardware: false, app: false, cli: false, show_all: false });
+            let chips = vec![
+                make_chip("Unread Mail", "Check apple://mail unread count and latest inbox subjects"),
+                make_chip("macOS", "What is my battery level and system status?"),
+            ];
+            (ctx, "Apple Mail".to_string(), chips)
+        }
+        ActiveAppMode::OtherApp => {
+            let ctx = sniff_all(
+                &state.root,
+                SniffOptions {
+                    folder: false,
+                    git: false,
+                    ports: true,
+                    hardware: false,
+                    app: false,
+                    cli: false,
+                    show_all: false,
+                },
+            );
+            let mut chips = vec![make_chip(
+                format!("Inspect {}", if app_name.is_empty() { "App" } else { &app_name }),
+                format!(
+                    "Inspect windows and UI elements of {}",
+                    app_bundle.as_deref().unwrap_or(&app_name)
+                ),
+            )];
+            for t in ctx.targets.iter().filter(|t| t.kind == TargetKind::Api).take(2) {
+                chips.push(make_chip(t.name.clone(), format!("Inspect {}", t.name)));
+            }
+            chips.push(make_chip("macOS", "What is my battery level, volume, and system status?"));
+            (ctx, "Desktop App".to_string(), chips)
+        }
+    };
+
+    if chips.is_empty() {
+        chips.push(make_chip("macOS", "What is my battery level, volume, and system status?"));
+    }
 
     let mut obj = BTreeMap::new();
     obj.insert("brain".into(), JsonValue::String(brain_label));
     obj.insert("scope".into(), JsonValue::String(ctx.scope.label().into()));
+    obj.insert("subtitle".into(), JsonValue::String(subtitle));
     obj.insert("root".into(), JsonValue::String(ctx.root.clone()));
     obj.insert(
         "elapsed_ms".into(),
@@ -461,6 +945,7 @@ fn handle_api_context(state: &ServerState) -> String {
         "stack".into(),
         JsonValue::Array(ctx.stack.into_iter().map(JsonValue::String).collect()),
     );
+    obj.insert("chips".into(), JsonValue::Array(chips));
     obj.insert(
         "targets".into(),
         JsonValue::Array(
@@ -524,7 +1009,10 @@ fn handle_api_ask(state: &ServerState, body: &str) -> (&'static str, String) {
         );
     };
 
-    let mut ctx = sniff_all(&state.root, SniffOptions::default());
+    let mode = classify_app_mode(app_bundle.as_deref(), &app_name);
+    let active_root = detect_live_folder_for_app(mode, app_bundle.as_deref(), &app_name, &state.root)
+        .unwrap_or_else(|| state.root.clone());
+    let mut ctx = sniff_all(&active_root, SniffOptions::default());
     if let (Some(bundle), true) = (app_bundle, !app_name.is_empty()) {
         ctx.targets.retain(|t| t.kind != TargetKind::App);
         ctx.targets.insert(
@@ -720,5 +1208,45 @@ mod tests {
         assert_eq!(h.len(), MAX_HISTORY_MESSAGES);
         assert_eq!(h[0].role, "system");
         assert_eq!(h.last().unwrap().content, "u39");
+    }
+
+    #[test]
+    fn classifies_active_app_modes_and_parses_query_params() {
+        assert_eq!(
+            classify_app_mode(Some("com.google.Chrome"), "Google Chrome"),
+            ActiveAppMode::Browser
+        );
+        assert_eq!(
+            classify_app_mode(Some("com.apple.Terminal"), "Terminal"),
+            ActiveAppMode::Terminal
+        );
+        assert_eq!(
+            classify_app_mode(Some("com.mitchellh.ghostty"), "Ghostty"),
+            ActiveAppMode::Terminal
+        );
+        assert_eq!(
+            classify_app_mode(Some("com.microsoft.VSCode"), "Code"),
+            ActiveAppMode::Ide
+        );
+        assert_eq!(
+            classify_app_mode(Some("com.jetbrains.intellij"), "IntelliJ IDEA"),
+            ActiveAppMode::Ide
+        );
+        assert_eq!(
+            classify_app_mode(Some("com.apple.finder"), "Finder"),
+            ActiveAppMode::Finder
+        );
+        assert_eq!(
+            classify_app_mode(Some("com.apple.iCal"), "Calendar"),
+            ActiveAppMode::AppleCalendar
+        );
+        assert_eq!(
+            classify_app_mode(Some("com.tinyspeck.slackmacgap"), "Slack"),
+            ActiveAppMode::OtherApp
+        );
+        assert_eq!(
+            parse_query_param("/api/context?bundle=com.google.Chrome&app=Google+Chrome", "app").as_deref(),
+            Some("Google Chrome")
+        );
     }
 }

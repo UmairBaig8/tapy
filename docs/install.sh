@@ -98,5 +98,9 @@ esac
 
 say ""
 say "Get started:"
-say "  tapy setup"
+say "  tapy setup             # pick your AI brain (1 keypress)"
 say "  tapy \"what is this project and how do I run it?\""
+if [ "$OS" = "Darwin" ]; then
+  say "  tapy dock              # launch macOS Menu Bar + ⌘⇧T floating sidecar"
+  say "  tapy dock --autostart  # optional: auto-start Menu Bar on login"
+fi

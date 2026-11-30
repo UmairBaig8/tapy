@@ -1,12 +1,25 @@
 pub mod app;
+pub mod apple;
+pub mod aws;
 pub mod browser;
 pub mod cli;
+pub mod custom;
+pub mod docker;
+pub mod files;
 pub mod git;
+pub mod github;
 pub mod http;
+pub mod k8s;
 pub mod mcp_client;
+pub mod mqtt;
+pub mod net;
+pub mod postgres;
+pub mod proc;
 pub mod project;
+pub mod redis;
 pub mod serial;
 pub mod sqlite;
+pub mod ssh;
 pub mod system;
 pub mod workspace;
 
@@ -88,6 +101,12 @@ pub struct ActionResult {
 /// Core universal contract: every talkable target implements this single trait.
 pub trait TargetDriver: Sync {
     fn name(&self) -> &'static str;
+    fn display_name(&self) -> &str {
+        self.name()
+    }
+    fn scheme_hint(&self) -> &str {
+        ""
+    }
     fn can_handle(&self, uri: &str) -> bool;
     fn introspect(&self, uri: &str) -> Result<TargetIntrospection, String>;
     fn classify_safety(&self, req: &ActionRequest) -> SafetyTier;
@@ -174,25 +193,57 @@ pub struct DriverRegistry {
 
 impl Default for DriverRegistry {
     fn default() -> Self {
-        Self {
-            drivers: vec![
-                Box::new(workspace::WorkspaceDriver),
-                Box::new(git::GitDriver),
-                Box::new(sqlite::SqliteDriver),
-                Box::new(http::HttpDriver),
-                Box::new(browser::BrowserDriver),
-                Box::new(serial::SerialDriver),
-                Box::new(app::AppDriver),
-                Box::new(system::SystemDriver),
-                Box::new(mcp_client::McpClientDriver),
-                Box::new(cli::CliDriver),
-                Box::new(project::ProjectDriver),
-            ],
+        let mut drivers: Vec<Box<dyn TargetDriver>> = vec![
+            Box::new(workspace::WorkspaceDriver),
+            Box::new(git::GitDriver),
+            Box::new(github::GithubDriver),
+            Box::new(sqlite::SqliteDriver),
+            Box::new(postgres::PostgresDriver),
+            Box::new(redis::RedisDriver),
+            Box::new(mqtt::MqttDriver),
+            Box::new(docker::DockerDriver),
+            Box::new(k8s::K8sDriver),
+            Box::new(aws::AwsDriver),
+            Box::new(ssh::SshDriver),
+            Box::new(proc::ProcDriver),
+            Box::new(net::NetDriver),
+            Box::new(files::FileDriver),
+            Box::new(apple::AppleDriver),
+            Box::new(http::HttpDriver),
+            Box::new(browser::BrowserDriver),
+            Box::new(serial::SerialDriver),
+            Box::new(app::AppDriver),
+            Box::new(system::SystemDriver),
+            Box::new(mcp_client::McpClientDriver),
+            Box::new(cli::CliDriver),
+            Box::new(project::ProjectDriver),
+        ];
+        // Auto-load user-defined custom drivers from ~/.tapy/drivers/*.toml
+        for custom_drv in custom::load_custom_drivers() {
+            drivers.push(Box::new(custom_drv));
         }
+        Self { drivers }
     }
 }
 
 impl DriverRegistry {
+    pub fn list_drivers(&self) -> Vec<(String, &'static str, String)> {
+        self.drivers
+            .iter()
+            .map(|d| {
+                let kind = if d.name() == "custom" {
+                    "custom"
+                } else {
+                    "built-in"
+                };
+                (
+                    d.display_name().to_string(),
+                    kind,
+                    d.scheme_hint().to_string(),
+                )
+            })
+            .collect()
+    }
     pub fn find(&self, uri: &str) -> Option<&dyn TargetDriver> {
         self.drivers
             .iter()

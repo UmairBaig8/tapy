@@ -1,9 +1,11 @@
 import Cocoa
+import Carbon
 import WebKit
 
-// Native macOS Frosted-Glass Floating Sidecar Panel for `tapy dock`.
-// Uses NSVisualEffectView (.hudWindow) + transparent WKWebView + fullSizeContentView
-// for a true Apple-native Spotlight/Raycast floating utility look.
+// Native macOS Menu Bar + Global Hotkey + Frosted-Glass Floating Sidecar Panel for `tapy dock`.
+// - Lives cleanly in the macOS Menu Bar (NSStatusItem)
+// - System-wide global toggle hotkey via Carbon RegisterEventHotKey (default: ⌘⇧T, or --hotkey opt-space)
+// - Closing the panel hides it back to the Menu Bar for instant <10ms toggle!
 
 let cliArgs = CommandLine.arguments
 if cliArgs.contains("--check") {
@@ -13,25 +15,67 @@ if cliArgs.contains("--check") {
 
 guard let urlIdx = cliArgs.firstIndex(of: "--url"), urlIdx + 1 < cliArgs.count,
       let targetURL = URL(string: cliArgs[urlIdx + 1]) else {
-    fputs("Usage: tapy-dock --url http://127.0.0.1:<port>\n", stderr)
+    fputs("Usage: tapy-dock --url http://127.0.0.1:<port> [--hotkey cmd-shift-t|opt-space] [--start-hidden] [--no-menubar]\n", stderr)
     exit(1)
+}
+
+let hotkeySpec = cliArgs.firstIndex(of: "--hotkey")
+    .flatMap { $0 + 1 < cliArgs.count ? cliArgs[$0 + 1] : nil } ?? "cmd-shift-t"
+let startHidden = cliArgs.contains("--start-hidden")
+let disableMenubar = cliArgs.contains("--no-menubar")
+
+// Global toggle bridge for Carbon C callback
+nonisolated(unsafe) var globalToggleHandler: (() -> Void)?
+
+private func carbonHotKeyCallback(
+    _ nextHandler: EventHandlerCallRef?,
+    _ theEvent: EventRef?,
+    _ userData: UnsafeMutableRawPointer?
+) -> OSStatus {
+    DispatchQueue.main.async {
+        globalToggleHandler?()
+    }
+    return noErr
 }
 
 @MainActor
 final class DockDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate {
     let targetURL: URL
+    let hotkeySpec: String
+    let startHidden: Bool
+    let disableMenubar: Bool
+
     var panel: NSPanel!
     var webView: WKWebView!
+    var statusItem: NSStatusItem?
+    var hotKeyRef: EventHotKeyRef?
     var lastAppBundle = ""
     var lastAppName = ""
     var pageLoaded = false
 
-    init(targetURL: URL) {
+    init(targetURL: URL, hotkeySpec: String, startHidden: Bool, disableMenubar: Bool) {
         self.targetURL = targetURL
+        self.hotkeySpec = hotkeySpec
+        self.startHidden = startHidden
+        self.disableMenubar = disableMenubar
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupPanel()
+        if !disableMenubar {
+            setupMenuBar()
+        }
+        registerGlobalHotkey()
+        setupWorkspaceObserver()
+
+        webView.load(URLRequest(url: targetURL))
+        if !startHidden {
+            showPanel()
+        }
+    }
+
+    private func setupPanel() {
         let width: CGFloat = 396
         let height: CGFloat = 660
         let screenFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
@@ -80,7 +124,154 @@ final class DockDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKN
         webView.navigationDelegate = self
         webView.setValue(false, forKey: "drawsBackground")
         visualEffect.addSubview(webView)
+    }
 
+    private func makeMenuBarIcon() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let img = NSImage(size: size, flipped: false) { _ in
+            NSColor.labelColor.set()
+            let center = NSPoint(x: 9.0, y: 9.0)
+
+            // Outer sweeping tap ripple arc (~322 deg, tight symmetrical gap cradling the 45 deg orbit dot)
+            let outer = NSBezierPath()
+            outer.appendArc(withCenter: center, radius: 7.3, startAngle: 64, endAngle: 26, clockwise: false)
+            outer.lineWidth = 1.35
+            outer.lineCapStyle = .round
+            outer.stroke()
+
+            // Inner 4-segment signal ring
+            for startDeg in [18.0, 108.0, 198.0, 288.0] {
+                let seg = NSBezierPath()
+                seg.appendArc(withCenter: center, radius: 4.65, startAngle: startDeg, endAngle: startDeg + 50.0, clockwise: false)
+                seg.lineWidth = 1.25
+                seg.lineCapStyle = .round
+                seg.stroke()
+            }
+
+            // Center solid node
+            let core = NSBezierPath(ovalIn: NSRect(x: center.x - 2.15, y: center.y - 2.15, width: 4.3, height: 4.3))
+            core.fill()
+
+            // Top-right live orbit dot (45 deg)
+            let rad = 45.0 * Double.pi / 180.0
+            let dx = CGFloat(cos(rad) * 7.3)
+            let dy = CGFloat(sin(rad) * 7.3)
+            let dot = NSBezierPath(ovalIn: NSRect(x: center.x + dx - 1.25, y: center.y + dy - 1.25, width: 2.5, height: 2.5))
+            dot.fill()
+
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = "tapy"
+        return img
+    }
+
+    private func setupMenuBar() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            button.image = makeMenuBarIcon()
+            button.toolTip = "tapy sidecar (\(hotkeyLabel()))"
+            button.action = #selector(statusBarClicked(_:))
+            button.target = self
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
+        statusItem = item
+    }
+
+    private func buildStatusMenu() -> NSMenu {
+        let menu = NSMenu()
+        let toggleTitle = panel.isVisible ? "Hide Sidecar (\(hotkeyLabel()))" : "Show Sidecar (\(hotkeyLabel()))"
+        let toggleItem = NSMenuItem(title: toggleTitle, action: #selector(menuTogglePanel), keyEquivalent: "")
+        toggleItem.target = self
+        menu.addItem(toggleItem)
+
+        let resniffItem = NSMenuItem(title: "Refresh Context", action: #selector(menuResniff), keyEquivalent: "")
+        resniffItem.target = self
+        menu.addItem(resniffItem)
+
+        menu.addItem(NSMenuItem.separator())
+
+        let quitItem = NSMenuItem(title: "Quit tapy", action: #selector(menuQuit), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+        return menu
+    }
+
+    @objc private func statusBarClicked(_ sender: NSStatusBarButton) {
+        if let ev = NSApp.currentEvent, ev.type == .rightMouseUp || ev.modifierFlags.contains(.control) {
+            let menu = buildStatusMenu()
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
+        } else {
+            togglePanel()
+        }
+    }
+
+    @objc private func menuTogglePanel() {
+        togglePanel()
+    }
+
+    @objc private func menuResniff() {
+        webView.evaluateJavaScript("if (typeof refreshContext === 'function') refreshContext();", completionHandler: nil)
+    }
+
+    @objc private func menuQuit() {
+        NSApp.terminate(nil)
+    }
+
+    private func hotkeyLabel() -> String {
+        hotkeySpec == "opt-space" ? "⌥Space" : "⌘⇧T"
+    }
+
+    private func registerGlobalHotkey() {
+        globalToggleHandler = { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.togglePanel()
+            }
+        }
+
+        var eventSpec = EventTypeSpec(
+            eventClass: OSType(kEventClassKeyboard),
+            eventKind: UInt32(kEventHotKeyPressed)
+        )
+        InstallEventHandler(
+            GetApplicationEventTarget(),
+            carbonHotKeyCallback,
+            1,
+            &eventSpec,
+            nil,
+            nil
+        )
+
+        let (keyCode, modifiers): (UInt32, UInt32) = hotkeySpec == "opt-space"
+            ? (UInt32(kVK_Space), UInt32(optionKey))
+            : (UInt32(kVK_ANSI_T), UInt32(cmdKey | shiftKey))
+
+        let hotKeyID = EventHotKeyID(signature: OSType(0x54415059), id: 1) // "TAPY"
+        RegisterEventHotKey(
+            keyCode,
+            modifiers,
+            hotKeyID,
+            GetApplicationEventTarget(),
+            0,
+            &hotKeyRef
+        )
+    }
+
+    func togglePanel() {
+        if panel.isVisible {
+            panel.orderOut(nil)
+        } else {
+            showPanel()
+        }
+    }
+
+    func showPanel() {
+        panel.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        webView.evaluateJavaScript("document.getElementById('promptInput')?.focus();", completionHandler: nil)
+    }
+
+    private func setupWorkspaceObserver() {
         if let front = NSWorkspace.shared.frontmostApplication {
             let name = front.localizedName ?? ""
             let bundle = front.bundleIdentifier ?? ""
@@ -110,10 +301,6 @@ final class DockDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKN
                 self.pushActiveAppToWebView()
             }
         }
-
-        webView.load(URLRequest(url: targetURL))
-        panel.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -133,15 +320,26 @@ final class DockDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKN
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
-    func windowWillClose(_ notification: Notification) {
-        NSApp.terminate(nil)
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if disableMenubar {
+            NSApp.terminate(nil)
+            return true
+        }
+        // Hide back into Menu Bar so ⌘⇧T / menu click reopens instantaneously
+        panel.orderOut(nil)
+        return false
     }
 }
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
-    let delegate = DockDelegate(targetURL: targetURL)
+    let delegate = DockDelegate(
+        targetURL: targetURL,
+        hotkeySpec: hotkeySpec,
+        startHidden: startHidden,
+        disableMenubar: disableMenubar
+    )
     app.delegate = delegate
     app.run()
 }

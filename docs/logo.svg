@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tapy-outer" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#0E7490"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#111318" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  <!-- Outer sweeping tap ripple arc (open at top-right for live node) -->
+  <path d="M 52.5 22.0 A 22.8 22.8 0 1 1 42.0 11.5" stroke="url(#tapy-outer)" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Inner 4-segment precision signal ring -->
+  <circle cx="32" cy="32" r="14.5" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" stroke-dasharray="14.2 8.58" transform="rotate(-18 32 32)"/>
+  <!-- Center solid cyan node -->
+  <circle cx="32" cy="32" r="6.8" fill="#22D3EE"/>
+  <!-- Emerald live-status orbit dot at 1:30 -->
+  <circle cx="48.1" cy="15.9" r="3" fill="#34D399"/>
+</svg>

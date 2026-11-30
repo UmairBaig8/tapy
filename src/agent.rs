@@ -1,10 +1,16 @@
+use std::collections::HashSet;
 use std::io::{self, Write};
 use std::path::Path;
 
 use crate::drivers::{ActionRequest, DriverRegistry, SafetyPolicy};
 use crate::json::extract_json_object;
-use crate::llm::{ChatMessage, LlmBackend};
-use crate::memory::{append_history, format_memory_for_prompt, remember_note};
+use crate::llm::{
+    classify_prompt_intent, complete_with_fallback, ChatMessage, LlmBackend, TaskIntent,
+};
+use crate::memory::{
+    append_history, append_session_summary, format_memory_for_prompt,
+    format_relevant_memory_for_prompt, remember_global, remember_note,
+};
 use crate::model::ContextMap;
 use crate::sniffers::{sniff_all, SniffOptions};
 use crate::spinner::Spinner;
@@ -22,25 +28,43 @@ pub fn run_turn(
     extra_persona: Option<&str>,
 ) -> Result<String, String> {
     let root_path = Path::new(&ctx.root);
+    let fresh_sys = build_system_prompt(ctx, root_path, user_input, extra_persona);
     if history.is_empty() {
-        history.push(ChatMessage::system(build_system_prompt(
-            ctx,
-            root_path,
-            extra_persona,
-        )));
+        history.push(ChatMessage::system(fresh_sys));
+    } else if history[0].role == "system" {
+        // Always refresh system context + relevant distilled memory when app/folder/query changes!
+        history[0].content = fresh_sys;
     }
     history.push(ChatMessage::user(user_input));
 
+    let initial_intent = classify_prompt_intent(user_input, extra_persona.is_some());
+    let quick_chain = LlmBackend::discover_chain_for_task(TaskIntent::Quick)
+        .unwrap_or_else(|_| vec![backend.clone()]);
+    let coding_chain = LlmBackend::discover_chain_for_task(TaskIntent::Coding)
+        .unwrap_or_else(|_| vec![backend.clone()]);
+
+    let mut seen_calls: HashSet<String> = HashSet::new();
+    let mut observations: Vec<String> = Vec::new();
+    let mut duplicate_streak = 0usize;
+
     for step in 0..MAX_TOOL_STEPS {
-        let spin_label = if step == 0 {
-            format!("thinking with {}…", backend.label)
+        // Multi-chain routing: step 0 uses intent-matched brain (e.g. $0 local apple-ai/phi for quick queries);
+        // if a Quick turn escalates into multi-step tool synthesis (step >= 1), auto-promote to Coding chain!
+        let active_chain = if step == 0 && initial_intent == TaskIntent::Quick {
+            &quick_chain
         } else {
-            format!("reasoning with {} (step {})…", backend.label, step + 1)
+            &coding_chain
+        };
+        let lead = &active_chain[0];
+        let spin_label = if step == 0 {
+            format!("thinking with {}…", lead.label)
+        } else {
+            format!("reasoning with {} (step {})…", lead.label, step + 1)
         };
         let spinner = Spinner::start(spin_label);
-        let raw_reply = backend.complete(history);
+        let raw_reply = complete_with_fallback(active_chain, history);
         spinner.stop();
-        let raw_reply = raw_reply?;
+        let (raw_reply, _used_brain) = raw_reply?;
         history.push(ChatMessage::assistant(raw_reply.clone()));
 
         let Some(cmd) = extract_json_object(&raw_reply) else {
@@ -50,8 +74,24 @@ pub fn run_turn(
         };
 
         let tool = cmd.get_str("tool").unwrap_or("final");
+        let nudge = if step + 2 >= MAX_TOOL_STEPS {
+            "\n[IMPORTANT] Final tool step reached. On your next response you MUST return {\"tool\": \"final\", \"answer\": \"...\"} summarizing your findings."
+        } else {
+            ""
+        };
+
         match tool {
             "final" => {
+                // Passive zero-extra-call learning: capture optional distilled facts & 1-line summary.
+                if let Some(u) = cmd.get_str("learn_user").map(str::trim).filter(|s| !s.is_empty()) {
+                    let _ = remember_global(u);
+                }
+                if let Some(p) = cmd.get_str("learn_project").map(str::trim).filter(|s| !s.is_empty()) {
+                    let _ = remember_note(root_path, p);
+                }
+                if let Some(sum) = cmd.get_str("summary").map(str::trim).filter(|s| !s.is_empty()) {
+                    let _ = append_session_summary(root_path, sum);
+                }
                 let answer = cmd
                     .get_str("answer")
                     .map(String::from)
@@ -60,29 +100,68 @@ pub fn run_turn(
                 return Ok(answer);
             }
             "remember" => {
+                duplicate_streak = 0;
                 let note = cmd.get_str("note").unwrap_or("").trim();
-                eprintln!("\x1b[2m  ↳ [mem]  remember \"{note}\"\x1b[0m");
-                let obs = match remember_note(root_path, note) {
+                let is_global = cmd
+                    .get_str("scope")
+                    .map(|s| s.eq_ignore_ascii_case("global") || s.eq_ignore_ascii_case("user"))
+                    .unwrap_or(false);
+                eprintln!(
+                    "\x1b[2m  ↳ [mem]  remember{} \"{note}\"\x1b[0m",
+                    if is_global { " (global)" } else { "" }
+                );
+                let res = if is_global {
+                    remember_global(note)
+                } else {
+                    remember_note(root_path, note)
+                };
+                let obs = match res {
                     Ok(path) => format!("Saved memory note to {}", path.display()),
                     Err(e) => format!("MEMORY ERROR: {e}"),
                 };
-                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}")));
+                observations.push(obs.clone());
+                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
             }
             "introspect" => {
                 let raw_uri = cmd.get_str("uri").unwrap_or("");
                 let uri = ctx.resolve_uri(raw_uri);
+                let call_sig = format!("introspect|{uri}");
+                if !seen_calls.insert(call_sig) {
+                    duplicate_streak += 1;
+                    if duplicate_streak >= 2 {
+                        break;
+                    }
+                    history.push(ChatMessage::user(
+                        "You ALREADY introspected that exact target above. Do NOT call introspect again. Return {\"tool\": \"final\", \"answer\": \"<clear concise summary>\"} now.",
+                    ));
+                    continue;
+                }
+                duplicate_streak = 0;
                 eprintln!("\x1b[2m  ↳ [bind] introspect {uri}\x1b[0m");
                 let obs = match registry.introspect(&uri) {
                     Ok(info) => info.format_for_llm(),
                     Err(e) => format!("INTROSPECT ERROR for {uri}: {e}"),
                 };
-                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}")));
+                observations.push(obs.clone());
+                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
             }
             "act" => {
                 let raw_uri = cmd.get_str("uri").unwrap_or("");
                 let uri = ctx.resolve_uri(raw_uri);
                 let action = cmd.get_str("action").unwrap_or("").to_string();
                 let payload = cmd.get_str("payload").unwrap_or("").to_string();
+                let call_sig = format!("act|{uri}|{action}|{payload}");
+                if !seen_calls.insert(call_sig) {
+                    duplicate_streak += 1;
+                    if duplicate_streak >= 2 {
+                        break;
+                    }
+                    history.push(ChatMessage::user(
+                        "You ALREADY ran that exact action above. Do NOT repeat it. Return {\"tool\": \"final\", \"answer\": \"<clear concise summary>\"} now.",
+                    ));
+                    continue;
+                }
+                duplicate_streak = 0;
                 let req = ActionRequest {
                     uri: uri.clone(),
                     action: action.clone(),
@@ -96,14 +175,41 @@ pub fn run_turn(
                     ),
                     Err(e) => format!("ACTION ERROR: {e}"),
                 };
-                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}")));
+                observations.push(obs.clone());
+                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
             }
             other => {
+                duplicate_streak += 1;
+                if duplicate_streak >= 2 {
+                    break;
+                }
                 history.push(ChatMessage::user(format!(
                     "Unknown tool '{other}'. Respond using JSON with tool = 'introspect', 'act', 'remember', or 'final'."
                 )));
             }
         }
+    }
+
+    // Graceful final synthesis: never discard collected observations if the model kept trying to call tools.
+    if !observations.is_empty() {
+        history.push(ChatMessage::user(
+            "Stop calling tools now. Using ONLY the TOOL RESULTs already collected above, return {\"tool\": \"final\", \"answer\": \"<concise helpful summary>\"}.",
+        ));
+        let spinner = Spinner::start("synthesizing final answer…");
+        let synth = complete_with_fallback(&coding_chain, history);
+        spinner.stop();
+        if let Ok((raw, _)) = synth {
+            let answer = extract_json_object(&raw)
+                .and_then(|j| j.get_str("answer").map(String::from))
+                .unwrap_or_else(|| raw.trim().to_string());
+            if !answer.is_empty() {
+                let _ = append_history(root_path, user_input, &answer);
+                return Ok(answer);
+            }
+        }
+        let fallback = observations.last().cloned().unwrap_or_default();
+        let _ = append_history(root_path, user_input, &fallback);
+        return Ok(fallback);
     }
 
     Err("Reached maximum tool steps without a final answer.".to_string())
@@ -192,8 +298,92 @@ pub fn run_chat_repl(
     Ok(())
 }
 
-fn build_system_prompt(ctx: &ContextMap, root: &Path, extra_persona: Option<&str>) -> String {
-    let mem = format_memory_for_prompt(root);
+fn build_relevant_driver_hints(ctx: &ContextMap, query: &str) -> String {
+    let q = query.to_ascii_lowercase();
+    let has_uri = |prefix: &str| ctx.targets.iter().any(|t| t.uri.starts_with(prefix));
+    let mut hints: Vec<&str> = Vec::new();
+
+    if has_uri("workspace://") || q.contains("workspace") || q.contains("bloat") || q.contains("dirty") || q.contains("radar") {
+        hints.push("* workspace:///... -> find|dirty|bloat|radar");
+    }
+    if has_uri("git://") || q.contains("git") || q.contains("diff") || q.contains("branch") || q.contains("commit") {
+        hints.push("* git:///... -> status|diff|log|branches");
+    }
+    if has_uri("project://") || q.contains("file") || q.contains("script") || q.contains("project") || q.contains("run") {
+        hints.push("* project://... -> list|read|scripts|run_script|write");
+    }
+    if has_uri("http://") || has_uri("https://") || q.contains("http") || q.contains("api") || q.contains("server") || q.contains("port") {
+        hints.push("* http://... -> GET /path | POST /path");
+    }
+    if has_uri("db://sqlite://") || q.contains("sqlite") || q.contains("table") || q.contains("sql") {
+        hints.push("* db://sqlite:///... -> query \"SELECT ...\"");
+    }
+    if q.contains("postgres") || q.contains("psql") || q.contains("pg") {
+        hints.push("* postgres://... -> tables|schema|query");
+    }
+    if q.contains("redis") || q.contains("cache") || q.contains("queue") {
+        hints.push("* redis://host:6379 -> info|keys|get|set|del");
+    }
+    if q.contains("mqtt") || q.contains("iot") || q.contains("sensor") {
+        hints.push("* mqtt://host:1883 -> sub \"topic 3\" | pub \"topic msg\"");
+    }
+    if q.contains("docker") || q.contains("container") {
+        hints.push("* docker://[name] -> ps|logs|stats|env|restart|exec");
+    }
+    if q.contains("k8s") || q.contains("kube") || q.contains("pod") {
+        hints.push("* k8s://[ns[/pod]] -> pods|events|logs|describe|restart");
+    }
+    if q.contains("aws") || q.contains("ec2") || q.contains("s3") || q.contains("lambda") || q.contains("cost") || q.contains("cloud") {
+        hints.push("* aws://[prof@]svc -> whoami|ec2|s3|lambda|logs|ecs|rds|alarms|cost|raw");
+    }
+    if q.contains("ssh") || q.contains("remote") || q.contains("vps") {
+        hints.push("* ssh://[user@]host -> status|disk|logs|tail|services|run");
+    }
+    if q.contains("gh") || q.contains("github") || q.contains("pr") || q.contains("issue") || q.contains("ci") {
+        hints.push("* gh://[owner/repo] -> prs|pr_diff|runs|run_logs|issues");
+    }
+    if q.contains("proc") || q.contains("cpu") || q.contains("ram") || q.contains("memory") || q.contains("port") || q.contains("kill") {
+        hints.push("* proc://[top|port:N] -> top|mem|find|port|ports|term|kill");
+    }
+    if q.contains("net") || q.contains("dns") || q.contains("cert") || q.contains("tls") || q.contains("ping") || q.contains("ip") || q.contains("lan") {
+        hints.push("* net://[host[:port]] -> dns|tcp|cert|ping|headers|lan|ip");
+    }
+    if q.contains("log") || q.contains("csv") || q.contains("pdf") || q.contains("file://") {
+        hints.push("* file:///path -> tail|head|grep|errors|csv|stats|read");
+    }
+    if q.contains("calendar") || q.contains("reminder") || q.contains("note") || q.contains("finder") || q.contains("mail") || q.contains("apple://") {
+        hints.push("* apple://calendar|reminders|notes|finder|mail -> today|upcoming|list|search|read|add|create|selection|unread");
+    }
+    if has_uri("app://") || q.contains("chrome") || q.contains("safari") || q.contains("tab") || q.contains("page") || q.contains("window") || q.contains("video") || q.contains("youtube") {
+        hints.push("* app://<bundle> -> active_tab|read_page|click_page|fill_page|eval_js|ui_tree|menus|click|shortcut");
+    }
+    if has_uri("cdp://") || q.contains("cdp") || q.contains("dom") {
+        hints.push("* cdp://127.0.0.1:9222 -> tabs|read_dom|click|fill|navigate|eval");
+    }
+    if has_uri("serial://") || has_uri("hardware://") || q.contains("arduino") || q.contains("serial") {
+        hints.push("* serial:///dev/... -> read|send | hardware://sketch/... -> read|compile|upload");
+    }
+    if has_uri("mcp://") || q.contains("mcp") {
+        hints.push("* mcp://<server> -> <tool_name> with JSON payload");
+    }
+    if q.contains("battery") || q.contains("volume") || q.contains("mouse") || q.contains("clipboard") || q.contains("bluetooth") || q.contains("notify") || q.contains("macos") || q.contains("system") || q.contains("screen") {
+        hints.push("* sys://macos -> info|battery|volume|set_volume|mute|clipboard|accessories|mouse_pos|mouse_click|notify|dark_mode|screenshot");
+    }
+
+    if hints.is_empty() {
+        hints.push("* app://<bundle> | sys://macos | git:///... | project://... | http://... | cli://<bin>");
+    }
+    hints.join("\n")
+}
+
+fn build_system_prompt(
+    ctx: &ContextMap,
+    root: &Path,
+    query: &str,
+    extra_persona: Option<&str>,
+) -> String {
+    // Strictly token-budgeted distilled memory (~150 tokens max, NEVER raw chat history).
+    let mem = format_relevant_memory_for_prompt(root, query, 600);
     let mem_section = if mem.is_empty() {
         String::new()
     } else {
@@ -204,40 +394,40 @@ fn build_system_prompt(ctx: &ContextMap, root: &Path, extra_persona: Option<&str
         _ => String::new(),
     };
 
+    let custom_drivers = crate::drivers::custom::load_custom_drivers();
+    let custom_section = if custom_drivers.is_empty() {
+        String::new()
+    } else {
+        let mut s = String::from("\nCUSTOM DRIVERS:\n");
+        for d in &custom_drivers {
+            let acts: Vec<&str> = d.actions.keys().map(String::as_str).collect();
+            s.push_str(&format!("* {} ({}) [{}]\n", d.driver_name, d.scheme, acts.join("|")));
+        }
+        s
+    };
+
+    let relevant_hints = build_relevant_driver_hints(ctx, query);
+    let browser_tip = if query.to_ascii_lowercase().contains("play")
+        || query.to_ascii_lowercase().contains("video")
+        || query.to_ascii_lowercase().contains("youtube")
+    {
+        "\n- Media tip: Chrome often blocks JS video.play(); use OS shortcut `k` or `space` via app:// and verify."
+    } else {
+        ""
+    };
+
     format!(
-        "You are tapy, a fast universal sidecar agent that sits beside any local target (workspaces, git repos, databases, APIs, external MCP servers, projects, CLIs, hardware, apps, macOS system) and talks to it for the user.\n\
-         \n\
-         {context}{mem_section}{persona_section}\n\
-         INSTRUCTIONS:\n\
-         - Always respond with a SINGLE JSON object (no extra prose outside JSON).\n\
-         - Lazily inspect a target BEFORE acting on it if you don't know its schema/endpoints/files:\n\
-           {{\"tool\": \"introspect\", \"uri\": \"<exact URI from context map>\"}}\n\
-         - Execute an action on a target:\n\
-           {{\"tool\": \"act\", \"uri\": \"<URI>\", \"action\": \"<action>\", \"payload\": \"<args/sql/body>\"}}\n\
-           Examples:\n\
-           * Workspace: uri=\"workspace:///...\", action=\"find\", payload=\"tauri sqlite\"\n\
-           * Workspace: uri=\"workspace:///...\", action=\"dirty\", payload=\"\"\n\
-           * Workspace: uri=\"workspace:///...\", action=\"bloat\", payload=\"\"\n\
-           * Git:       uri=\"git:///...\", action=\"diff\", payload=\"--stat\"\n\
-           * SQLite:    uri=\"db://sqlite:///...\", action=\"query\", payload=\"SELECT * FROM users LIMIT 10\"\n\
-           * HTTP:      uri=\"http://127.0.0.1:8000\", action=\"GET /health\", payload=\"\"\n\
-           * Ext MCP:   uri=\"mcp://<server_name>\", action=\"<mcp_tool_name>\", payload=\"{{\\\"arg\\\":\\\"val\\\"}}\"\n\
-           * Browser:   uri=\"cdp://127.0.0.1:9222\", action=\"read_dom\" | \"click\" | \"fill\" | \"navigate\" | \"eval\", payload=\"...\"\n\
-           * Serial/HW: uri=\"serial:///dev/cu.usbmodem14101\", action=\"read\" | \"send\", payload=\"baud=9600 secs=2\"\n\
-           * Sketch:    uri=\"hardware://sketch/...\", action=\"read\" | \"compile\" | \"upload\", payload=\"\"\n\
-           * Desktop:   uri=\"app://com.google.Chrome\", action=\"active_tab\" | \"read_page\" | \"click_page\" | \"fill_page\" | \"eval_js\" | \"ui_tree\" | \"menus\" | \"click\" | \"menu\" | \"type\" | \"shortcut\", payload=\"...\"\n\
-           * System/HW: uri=\"sys://macos\", action=\"info\" | \"mouse_pos\" | \"mouse_move\" | \"mouse_click\" | \"mouse_double_click\" | \"mouse_right_click\" | \"mouse_scroll\" | \"type\" | \"shortcut\" | \"volume\" | \"set_volume\" | \"mute\" | \"unmute\" | \"battery\" | \"clipboard\" | \"clipboard_set\" | \"accessories\" | \"dark_mode\" | \"notify\" | \"screenshot\" | \"sleep\" | \"lock\", payload=\"...\"\n\
-           * CLI:       uri=\"cli://git\", action=\"run\", payload=\"status -s\"\n\
-           * Project:   uri=\"project://rust/...\", action=\"read\" | \"scripts\" | \"run_script\" | \"write\", payload=\"...\"\n\
-         - Save a lasting project-specific fact to local memory when the user asks you to remember something:\n\
-           {{\"tool\": \"remember\", \"note\": \"<concise fact>\"}}\n\
-         - You may bridge MULTIPLE targets in one turn (e.g. compare `git://` diff with `http://` and `db://`).\n\
-         - Browser media tip: Chrome autoplay policy allows JS `pause()` but often blocks `video.play()` without a real OS user gesture; to PLAY/resume video in Chrome/YouTube, prefer focusing the browser and sending a real OS shortcut (e.g. `app://com.google.Chrome` action `shortcut` payload `k` or `space`), and always verify state before claiming success.\n\
-         - When you have enough information to answer clearly and concisely:\n\
-           {{\"tool\": \"final\", \"answer\": \"<clear helpful answer>\"}}\n\
-         - Never fabricate data; always introspect or act first when asked about real state.",
+        "You are tapy, a fast universal sidecar agent.\n\
+         {context}{mem_section}{persona_section}{custom_section}\n\
+         RELEVANT DRIVERS:\n\
+         {relevant_hints}\n\
+         ALL 23 BUILT-IN SCHEMES: workspace://, git://, gh://, project://, db://sqlite://, postgres://, redis://, mqtt://, docker://, k8s://, aws://, ssh://, proc://, net://, file://, apple://, http://, app://, cdp://, sys://macos, serial://, mcp://, cli://\n\
+         RULES (respond with ONE JSON object only):\n\
+         - Inspect first if needed: {{\"tool\":\"introspect\",\"uri\":\"<URI>\"}}\n\
+         - Act: {{\"tool\":\"act\",\"uri\":\"<URI>\",\"action\":\"<act>\",\"payload\":\"<arg>\"}}\n\
+         - Save explicit memory: {{\"tool\":\"remember\",\"scope\":\"project|global\",\"note\":\"<concise fact>\"}}\n\
+         - Final answer: {{\"tool\":\"final\",\"answer\":\"<concise answer>\"}} (optionally add short \"learn_user\", \"learn_project\", or <=12-word \"summary\" ONLY when a genuinely reusable fact/preference appeared).\n\
+         - Be decisive (1-2 tool calls max); never fabricate real state or repeat the same call.{browser_tip}",
         context = ctx.to_prompt_context(),
-        mem_section = mem_section,
-        persona_section = persona_section
     )
 }

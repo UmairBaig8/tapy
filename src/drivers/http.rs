@@ -47,17 +47,32 @@ impl TargetDriver for HttpDriver {
             }
         }
 
-        // Probe root / health if no OpenAPI spec was found.
+        // Probe `/` first (handles Vite/Next/SPA dev servers cleanly), then `/health` only if it looks like a distinct API endpoint.
         if details.is_empty() {
-            for probe in ["/health", "/"] {
-                if let Ok((status, body)) = curl_request("GET", &format!("{base}{probe}"), "") {
+            if let Ok((status, body)) = curl_request("GET", &format!("{base}/"), "") {
+                let is_vite = body.contains("/@vite/client") || body.contains("vite");
+                let title = extract_html_title(&body);
+                if let Some(t) = title {
                     details.push_str(&format!(
-                        "GET {probe} -> HTTP {status}\n{}\n",
+                        "GET / -> HTTP {status} (HTML page · title: \"{t}\"{})\n{}\n",
+                        if is_vite { " · Vite dev server" } else { "" },
+                        truncate(&body, 500)
+                    ));
+                } else {
+                    details.push_str(&format!(
+                        "GET / -> HTTP {status}\n{}\n",
                         truncate(&body, 600)
                     ));
-                    if (200..300).contains(&status) {
-                        break;
-                    }
+                }
+            }
+            if let Ok((status, body)) = curl_request("GET", &format!("{base}/health"), "") {
+                let trimmed = body.trim_start();
+                let is_spa_html = trimmed.starts_with("<!") || trimmed.starts_with("<html");
+                if (200..300).contains(&status) && !is_spa_html {
+                    details.push_str(&format!(
+                        "GET /health -> HTTP {status}\n{}\n",
+                        truncate(&body, 400)
+                    ));
                 }
             }
         }
@@ -171,12 +186,29 @@ fn curl_request(method: &str, url: &str, payload: &str) -> Result<(u16, String),
     Ok((status, body.trim().to_string()))
 }
 
+fn extract_html_title(html: &str) -> Option<String> {
+    let low = html.to_ascii_lowercase();
+    let start = low.find("<title")?;
+    let after_open = html[start..].find('>')? + start + 1;
+    let end = low[after_open..].find("</title>")? + after_open;
+    let title = html[after_open..end].split_whitespace().collect::<Vec<_>>().join(" ");
+    if title.is_empty() {
+        None
+    } else {
+        Some(title)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn parses_http_methods_and_classifies_safety() {
+        assert_eq!(
+            extract_html_title("<html><head><title>  Vite + React  </title></head></html>").as_deref(),
+            Some("Vite + React")
+        );
         let drv = HttpDriver;
         let get_req = ActionRequest {
             uri: "http://127.0.0.1:8000".into(),

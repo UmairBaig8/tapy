@@ -101,12 +101,26 @@ impl TargetDriver for BrowserDriver {
                     const tag = el.tagName.toLowerCase();
                     if (label || id) items.push(`${tag}${id}: ${label}`);
                   });
-                  return JSON.stringify({
+                  const webmcp = [];
+                  document.querySelectorAll('[toolname]').forEach((el) => {
+                    if (webmcp.length >= 20) return;
+                    webmcp.push({
+                      name: el.getAttribute('toolname'),
+                      description: (el.getAttribute('tooldescription') || '').slice(0, 160),
+                      tag: el.tagName.toLowerCase()
+                    });
+                  });
+                  const hasModelContext = (typeof navigator !== 'undefined' && 'modelContext' in navigator) || ('modelContext' in document);
+                  const out = {
                     title: document.title,
                     url: location.href,
                     interactive: items,
                     text: (document.body ? document.body.innerText : '').slice(0, 1800)
-                  });
+                  };
+                  if (webmcp.length > 0 || hasModelContext) {
+                    out.webmcp = { api_present: hasModelContext, declarative_tools: webmcp };
+                  }
+                  return JSON.stringify(out);
                 })()"#;
                 cdp_eval(&tab.ws_url, js)?
             }

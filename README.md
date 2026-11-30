@@ -1,158 +1,189 @@
-# tapy
+<div align="center">
 
-**Tap into anything on your machine and talk to it.**  
-[Website & Demo](https://umairbaig8.github.io/tapy/) · [Source](https://github.com/UmairBaig8/tapy)
+<img src="./docs/logo-wordmark.svg" alt="tapy" width="200" />
 
-`tapy` is a universal, zero-config sidecar agent written in pure Rust with **zero external crate dependencies** (~900 KB standalone binary). Point it at a project, a 50-repo workspace, a SQLite database, a running HTTP API, a live Chrome/Safari webpage, a macOS desktop app, an Arduino over USB serial, an external MCP server, or your Mac's mouse/audio/accessories — `tapy` auto-discovers what's nearby in milliseconds, lazily binds only the relevant driver, and protects every action behind a 3-tier safety gate.
+### **Tap into anything. Talk to it.**
+
+A **1.1 MB** zero-dependency Rust sidecar agent that auto-sniffs your machine in milliseconds and safely talks to **23+ local, cloud, database, container, browser, macOS, hardware, and custom targets**.
+
+[![Website](https://img.shields.io/badge/Website-umairbaig8.github.io%2Ftapy-22D3EE?style=flat-square&labelColor=14161D)](https://umairbaig8.github.io/tapy/)
+[![Release](https://img.shields.io/github/v/release/UmairBaig8/tapy?style=flat-square&color=34D399&labelColor=14161D)](https://github.com/UmairBaig8/tapy/releases)
+[![Zero Dependencies](https://img.shields.io/badge/Cargo%20Deps-0-22D3EE?style=flat-square&labelColor=14161D)](#)
+[![Drivers](https://img.shields.io/badge/Built--in%20Drivers-23%20%2B%20Custom-34D399?style=flat-square&labelColor=14161D)](#built-in-universal-drivers-23--custom)
+[![License: MIT](https://img.shields.io/badge/License-MIT-989EAB?style=flat-square&labelColor=14161D)](./LICENSE)
+
+</div>
 
 ---
 
 ## Highlights
 
-* **Zero Prerequisites, Zero External Crates:** Single ~900 KB native Rust binary. No Python `venv`, no `node_modules`, no Docker required.
-* **Zero-Config Context Sniffing (< 30ms):** Runs 7 sniffers in parallel (`folder`, `git`, `ports`, `hardware`, `mcp`, `app`, `cli`), walks upward to the true project root, detects unified tech stacks, and hides unrelated noise by default (`--all` to view everything).
-* **Zero API Key Friction:** Auto-detects already-authenticated AI CLIs (**`agy`**, **`claude`**, **`codex`**, **`gemini`**, **`opencode`**), local runtimes (**Ollama**, **LM Studio**), and cloud API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`) — asks one-time permission on first run.
-* **11 Built-In Universal Drivers:** One `TargetDriver` trait (`introspect` + `classify_safety` + `act`) across workspaces, Git, SQLite, HTTP/OpenAPI, live Chrome/Safari pages, CDP, macOS desktop apps, macOS system/mouse/accessories, Arduino/serial, external MCP servers, CLIs, and projects.
-* **3-Tier Safety Gate:**
-  * `read` — runs automatically (`SELECT`, `GET`, `git diff`, `read_page`, `battery`, `mouse_pos`)
-  * `mutate` — asks `[y/N]` (or `-y` / `tapy setup --auto-approve`)
-  * `destructive` — requires explicit interactive `CONFIRM` (`DROP`, `DELETE`, `quit`, `upload`, `clean`, `sleep`) and is **always blocked over MCP and HTTP**
-* **Floating macOS Sidecar (`tapy dock`) & Native Voice (`tapy listen`):** Frosted-glass always-on-top `NSPanel` (`NSVisualEffectView` + `WKWebView`) and native Apple Speech Recognition (`SFSpeechRecognizer`) + TTS (`say`), both auto-compiled once on demand with zero external packages.
-* **MCP Server + Universal Skill + Runtime Git Hub:** Plug `tapy` into Antigravity, Cursor, Claude Desktop, Claude Code, Codex, or OpenCode — and dynamically pull specialist agents/skills from GitHub repos like `wshobson/agents` at runtime without bundling third-party code.
+* **Zero External Cargo Crates (~1.1 MB Native Binary):** Pure Rust `std` only. No Python `venv`, no `node_modules`, no heavy runtime.
+* **Instant Context Sniffing (< 60ms, $0 Tokens):** Runs 7 sniffers in parallel (`folder`, `git`, `ports`, `hardware`, `mcp`, `app`, `cli`), walks up to the true project root, and hides unrelated noise by default (`--all` to see everything).
+* **Zero API Key Friction:** Auto-detects **Apple Intelligence** (on-device macOS 26+ `FoundationModels`, $0 offline), installed AI CLIs (**`agy`**, **`claude`**, **`codex`**, **`gemini`**, **`opencode`**, **`command-code`**, **`hermes`**, **`goose`**, **`amp`**, or any custom `TAPY_CLI_CMD`), local LLMs (**Ollama**, **LM Studio**), and cloud API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`).
+* **23 Built-In Drivers + Custom User Drivers:** Talk to workspaces, Git, GitHub, SQLite, Postgres, Redis, MQTT, Docker, Kubernetes, AWS, SSH, processes, network/TLS, local files/CSV/logs, Apple Calendar/Reminders/Notes/Finder/Mail, HTTP/OpenAPI, browsers, macOS apps/mouse/audio, Arduino serial, external MCP servers, CLIs — **plus your own custom `scheme://` drivers** built interactively with `tapy drivers --create`.
+* **Native macOS Menu Bar + App-Aware Sidecar (`tapy dock`):** Custom Retina Menu Bar icon + frosted-glass `NSPanel` toggled from any app via **`⌘⇧T`** (or **`⌥Space`**), automatically adapts to your active Browser tab, Terminal `cwd`, Finder folder, IDE project, or macOS Desktop, and supports 1-command login auto-start (`tapy dock --autostart`).
+* **Smart Multi-Brain Routing & Distilled Low-Token Memory:** Auto-routes Quick/Watch turns to `$0` local models (`apple-ai`, Ollama `phi4`), Coding/Vision turns to your coding CLIs (`agy`, `claude`, `codex`, `command-code`, `hermes`), with automatic fallback chains and unlimited distilled global + project memory (`~150 tokens` relevant top-K injection, never raw chat dumps).
+* **Continuous Reactive Watch (`tapy watch`):** Polls any Read-tier target for **$0 tokens while unchanged** and triggers your AI brain only on state change.
+* **Native Screen Vision (`tapy see`) & Voice (`tapy listen`):** Capture your screen or inspect `--image` files with multimodal vision, or talk hands-free with Apple `SFSpeechRecognizer` + TTS.
+* **Universal 3-Tier Safety Gate:** Every built-in and custom driver enforces `read` (auto), `mutate` (`[y/N]`), and `destructive` (explicit `CONFIRM`, always blocked over MCP/HTTP).
+
+---
+
+## Install (Zero Prerequisites)
+
+### Homebrew (macOS & Linux)
+```bash
+brew install UmairBaig8/tap/tapy
+```
+
+### 1-Line Prebuilt Binary (No Rust or Git Required)
+```bash
+curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh
+```
+
+### Cargo (Rust Users)
+```bash
+cargo install --git https://github.com/UmairBaig8/tapy
+```
+
+### Self-Update Anytime (SHA-256 Verified)
+```bash
+tapy update            # downloads latest GitHub Release & verifies SHA-256
+tapy update --check    # dry-run version check
+```
 
 ---
 
 ## Quick Start
 
-### Option 1: 1-Line Prebuilt Install (Zero Prerequisites — No Rust or Git Needed)
 ```bash
-curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh
-```
-
-### Option 2: Homebrew (macOS & Linux)
-```bash
-brew install UmairBaig8/tap/tapy
-```
-
-### Option 3: Cargo (Rust users — no `git clone` needed)
-```bash
-cargo install --git https://github.com/UmairBaig8/tapy
-```
-
-### 1. Check detected AI brains & sniffers
-```bash
+# 1. Check detected AI brains & drivers (1-keypress authorization)
 tapy setup
-```
 
-### 2. Sniff anything nearby (~15ms, offline & $0)
-```bash
-tapy                         # Context-filtered view of your current project or workspace
-tapy --all                   # Show every raw target on the machine
-tapy --prompt                # Compact ~150-token LLM Context Map
-tapy inspect <uri-or-name>   # Lazily introspect a DB, API, Git repo, app, CLI, or MCP server
-```
+# 2. Sniff nearby context (< 60ms, $0 tokens)
+tapy
+tapy --all
 
-### 3. Talk to anything in natural language
-```bash
+# 3. Talk to anything in natural language
 tapy "what is this project and how do I run it?"
-tapy "what is my battery level, volume, and connected Bluetooth accessories?"
-tapy "read the current webpage in Chrome and list all buttons"
-tapy -y "pause the YouTube video in Chrome"
-tapy chat
+tapy "check aws://cost for this month and list any running EC2 instances"
+tapy "what is on apple://calendar today and list open apple://reminders"
+tapy "what is hogging RAM or port 3000 right now?"
+
+# 4. Launch the macOS Menu Bar + Global Hotkey Sidecar (returns prompt immediately)
+tapy dock                      # Menu Bar icon + ⌘⇧T floating HUD
+tapy dock --hotkey opt-space   # switch & remember ⌥Space
+tapy dock --autostart          # optional: launch in Menu Bar on macOS login
+tapy dock --stop               # stop background dock
+
+# 5. Continuous Reactive Watch ($0 tokens when idle)
+tapy watch http://127.0.0.1:8000/health --every 15s --on "notify me if unhealthy" -y
+tapy watch docker://api --every 10s --on "notify me on 500 error" -y
+tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm fires" -y
+
+# 6. Screen Vision & Voice
+tapy see "what error is on my screen right now?"
+tapy listen --once -y
 ```
 
-### 4. Launch the Floating Sidecar or Voice Mode (macOS)
+---
+
+## Built-In Universal Drivers (23 + Custom)
+
+| Category | Driver | URI Scheme | Read (Auto) | Mutate (`[y/N]`) | Destructive (`CONFIRM`) |
+|---|---|---|---|---|---|
+| **Code** | **Workspace** | `workspace:///path` | `radar`, `dirty`, `find`, `bloat` | — | `clean <cache>` |
+| **Code** | **Git** | `git:///repo` | `status`, `diff`, `log`, `branches` | `add`, `commit`, `stash`, `checkout` | `reset --hard`, `clean`, `-D` |
+| **Code** | **GitHub** | `gh://[owner/repo]` | `prs`, `pr_diff`, `runs`, `run_logs`, `issues` | `issue_create`, `pr_comment`, `run_rerun` | `pr_merge`, `pr_close`, `issue_close` |
+| **Code** | **Project** | `project://...` | `list`, `read`, `scripts` | `run_script`, root-jailed `write` | — |
+| **Data** | **SQLite** | `db://sqlite:///app.db` | `SELECT`, `PRAGMA` (`-readonly`) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `ALTER` |
+| **Data** | **PostgreSQL** | `postgres://...` | `tables`, `schema`, `SELECT` (read-only tx) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `ALTER` |
+| **Data** | **Redis** | `redis://host[:port]` | `PING`, `INFO`, `GET`, `KEYS`, `LRANGE` | `SET`, `LPUSH`, `PUBLISH`, `EXPIRE` | `DEL`, `FLUSHDB`, `FLUSHALL` |
+| **Data** | **MQTT** | `mqtt://host[:port]` | `ping`, `sub <topic> [secs]` | `pub <topic> <msg>` | — |
+| **Infra** | **Docker** | `docker://[container]` | `ps`, `logs`, `stats`, `env` (redacted), `top` | `start`, `stop`, `restart`, `exec` | `rm`, `kill`, `prune` |
+| **Infra** | **Kubernetes** | `k8s://[ns[/pod]]` | `pods`, `events`, `logs`, `describe`, `nodes` | `restart`, `scale`, `apply` | `delete`, `drain` |
+| **Cloud** | **AWS** | `aws://[prof@]svc` | `whoami`, `ec2`, `s3`, `lambda`, `logs`, `ecs`, `rds`, `alarms`, `cost` | `ec2_start`, `ec2_stop`, `lambda_invoke`, `s3_cp`, `ecs_redeploy` | `ec2_terminate`, `s3_rm`, `rds_delete`, `lambda_delete` |
+| **Infra** | **SSH** | `ssh://[user@]host` | `status`, `disk`, `mem`, `ps`, `services`, `logs`, `tail` | `run <cmd>`, `restart_service` | `reboot`, destructive shell cmds |
+| **System** | **Processes** | `proc://[top\|port:N]` | `top`, `mem`, `find`, `port`, `ports`, `info` | `term`, `reload` | `kill` (blocks PID `<= 1`) |
+| **System** | **Network** | `net://[host[:port]]` | `dns`, `tcp`, `cert` (TLS expiry), `ping`, `headers`, `lan`, `ip` | — | — |
+| **Files** | **Files & Logs** | `file:///path` | `tail`, `head`, `grep`, `errors`, `csv`, `stats`, `read` (PDF/DOCX) | `append` | `truncate`, `delete` |
+| **macOS** | **Apple Apps** | `apple://calendar\|...` | `today`, `upcoming`, `list`, `search`, `read`, `selection`, `unread` | `add`, `create`, `complete`, `open`, `reveal` | `delete`, `send` |
+| **macOS** | **Desktop & Web** | `app://<bundle_id>` | `windows`, `menus`, `ui_tree`, `active_tab`, `read_page` | `click`, `menu`, `type`, `shortcut`, `click_page`, `fill_page`, `eval_js` | `quit` |
+| **macOS** | **System & Mouse** | `sys://macos` | `info`, `mouse_pos`, `volume`, `battery`, `clipboard`, `accessories` | `mouse_*`, `type`, `shortcut`, `set_volume`, `dark_mode`, `notify`, `screenshot` | `sleep`, `lock` |
+| **Web** | **HTTP / OpenAPI** | `http(s)://...` | OpenAPI probe, `GET`, `HEAD` | `POST`, `PUT`, `PATCH` | `DELETE` |
+| **Web** | **Chrome CDP** | `cdp://127.0.0.1:9222` | `tabs`, `read_dom` | `navigate`, `click`, `fill`, `eval` | `close_tab` |
+| **Hardware** | **Arduino / Serial** | `serial:///dev/...` | `read`, `boards`, sketch `read` | `send`, `baud`, `compile` | `upload` |
+| **Bridge** | **External MCP** | `mcp://<server>` | `tools/list`, read-like tools | state-changing MCP tools | delete/drop/reset tools |
+| **Bridge** | **Any CLI** | `cli://<bin>` | `--help`, read-only subcommands | general execution | `rm`, `--force`, `prune` |
+| **Custom** | **User Drivers** | `~/.tapy/drivers/*.toml` | Any `tier = "read"` action | Any `tier = "mutate"` action | Any `tier = "destructive"` action |
+
+---
+
+## Custom User Drivers (Zero Rust Needed)
+
+Tap any internal company API, Slack webhook, Home Assistant instance, or custom script without touching Rust:
+
 ```bash
-tapy dock                    # Always-on-top frosted-glass macOS sidecar panel
-tapy dock --web              # Open the same sidecar UI in your browser
-tapy listen --once -y        # One-shot Apple Speech voice command + spoken reply
-tapy listen --ptt            # Push-to-talk voice loop
+# Interactive AI builder (clarifies URL & env vars, previews TOML & safety tiers before saving)
+tapy drivers --create "tap my Slack webhook in $SLACK_WEBHOOK_URL to send alerts"
+
+# Or scaffold a starter template directly
+tapy drivers --init mytool
+tapy drivers
 ```
+
+### Example: `~/.tapy/drivers/slack.toml`
+```toml
+name = "slack"
+scheme = "slack://"
+summary = "Send messages to a Slack incoming webhook"
+
+[actions.send]
+tier = "mutate"
+description = "Post a message to Slack"
+cmd = "curl -fsSL -X POST -H 'Content-type: application/json' -d \"{\\\"text\\\":\\\"$TAPY_PAYLOAD\\\"}\" \"$SLACK_WEBHOOK_URL\""
+```
+Once saved, `slack://` works automatically in `tapy act`, `tapy watch`, `tapy chat`, `tapy dock`, `tapy listen`, and `tapy mcp`.
 
 ---
 
 ## Multi-Project Workspace Superpowers
 
-If you keep dozens of projects in one folder (like `~/WSpace`):
-
 ```bash
-tapy radar ~/WSpace --dirty            # Parallel multi-repo Git status: dirty & unpushed repos
-tapy find "tauri sqlite" --dir ~/WSpace # Cached (~2ms) search across names, stacks, manifests & READMEs
-tapy bloat ~/WSpace --top 15           # Rank reclaimable node_modules / target / .venv caches
-tapy clean "old-app/.venv" --dir ~/WSpace # Allowlisted cache deletion (requires typing CONFIRM)
+tapy radar ~/WSpace --dirty               # Parallel multi-repo Git status
+tapy find "tauri sqlite" --dir ~/WSpace   # Cached (~2ms) cross-project search
+tapy bloat ~/WSpace --top 15              # Rank reclaimable node_modules / target / .venv
+tapy clean "old-app/.venv" --dir ~/WSpace # Allowlisted cache deletion (requires CONFIRM)
 ```
-
----
-
-## Built-In Universal Drivers (11)
-
-| Driver | URI Scheme | Read (Auto) | Mutate (`[y/N]` / `-y`) | Destructive (`CONFIRM`) |
-|---|---|---|---|---|
-| **Workspace** | `workspace:///path` | `radar`, `dirty`, `find`, `bloat` | — | `clean <cache>` |
-| **Git** | `git:///repo` | `status`, `diff`, `log`, `branches` | `add`, `commit`, `stash`, `checkout` | `reset --hard`, `clean`, `-D` |
-| **Project** | `project://...`, `fs://...` | `list`, `read`, `scripts` | `run_script`, root-jailed `write` | — |
-| **SQLite** | `db://sqlite:///app.db` | `SELECT`, `PRAGMA`, `EXPLAIN` (`-readonly`) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `ALTER` |
-| **HTTP / OpenAPI** | `http(s)://...` | OpenAPI probe, `GET`, `HEAD` | `POST`, `PUT`, `PATCH` | `DELETE` |
-| **macOS Apps & Browser** | `app://<bundle_id>` | `info`, `windows`, `menus`, `ui_tree`, `active_tab`, `read_page` | `focus`, `click`, `menu`, `type`, `shortcut`, `click_page`, `fill_page`, `eval_js`, `open_url` | `quit` |
-| **Chrome CDP** | `cdp://127.0.0.1:9222` | `tabs`, `read_dom` | `navigate`, `click`, `fill`, `eval` | `close_tab` |
-| **macOS System & Mouse** | `sys://macos` | `info`, `mouse_pos`, `volume`, `battery`, `clipboard`, `accessories` | `mouse_move`, `mouse_click`, `mouse_double_click`, `mouse_right_click`, `mouse_scroll`, `type`, `shortcut`, `set_volume`, `mute`, `unmute`, `clipboard_set`, `dark_mode`, `notify`, `screenshot` | `sleep`, `lock` |
-| **Arduino / Serial** | `serial:///dev/...`, `hardware://sketch/...` | `read`, `boards`, sketch `read` | `send`, `baud`, `compile` | `upload` |
-| **External MCP Client** | `mcp://<name>`, `mcp://cmd/...` | `tools/list`, read-like MCP tools | state-changing MCP tools | delete/drop/reset MCP tools |
-| **Any CLI** | `cli://<bin>` | `--help`, read-only subcommands | general command execution | `rm`, `--force`, `prune` |
-
-*(For in-page Chrome actions without restarting Chrome with `--remote-debugging-port=9222`, toggle once in Chrome's menu: **View → Developer → Allow JavaScript from Apple Events**.)*
 
 ---
 
 ## Use `tapy` From Any AI Coding Agent (MCP & Skill)
 
-### Install as an Agent Skill (Antigravity, Claude Code, Codex, OpenCode, Cursor)
 ```bash
+# Install universal SKILL.md into Antigravity, Claude Code, Codex, OpenCode, or Cursor
 tapy skill --install ~/.agents/skills
-tapy skill --install ~/.gemini/skills
-```
 
-### Run as a Stdio MCP Server (7 Tools)
-```bash
+# Print MCP server config JSON (exposes 7 stdio tools; destructive always blocked)
 tapy skill --mcp-config
-```
-Exposes `tapy_sniff`, `tapy_introspect`, `tapy_act`, `tapy_radar`, `tapy_find`, `tapy_bloat`, and `tapy_remember` over JSON-RPC 2.0 stdio.
 
----
-
-## Runtime Git Agents & Skills Hub
-
-Keep third-party agents & skills out of your repo — pull them shallowly on demand into `~/.tapy/catalog/`:
-
-```bash
+# Pull specialist agent/skill catalogs on demand (zero bundled third-party code)
 tapy hub add wshobson/agents
-tapy hub match                                        # Match specialists to current project's stack
-tapy hub list rust                                    # Search downloaded agents & skills
-tapy --agent rust-pro "review src/server.rs"          # Run any query wearing a specialist persona
-tapy hub update                                       # Pull latest from Git
+tapy hub match
+tapy --agent rust-pro "review src/server.rs for concurrency edge cases"
 ```
 
 ---
 
-## Local Memory & Configuration
+## Security & Architecture
 
-All local state stays human-readable in `~/.tapy/` (override via `TAPY_HOME`):
-* `~/.tapy/config.toml` — authorized default AI brain, optional model pin (`tapy setup --model <id>`), optional `--auto-approve`
-* `~/.tapy/projects/<slug>-<hash>.md` — per-project notes (`tapy remember "..."`, `tapy memory`)
-* `~/.tapy/projects/<slug>-<hash>.history.jsonl` — rolling last 12 turns per project
-* `~/.tapy/cache/` — mtime-fingerprinted workspace index for ~2ms `tapy find`
-
----
-
-## Architecture & Security
-
-* **Pure Rust `std` core:** Zero third-party Cargo crates (`Cargo.toml` has no `[dependencies]`).
-* **Localhost Hardening (`tapy dock`):** Per-session 128-bit random `X-Tapy-Token` CSRF protection from `/dev/urandom`, strict `Origin` & `Sec-Fetch-Site` checks, bounded concurrency, strict HTTP framing (`400`/`413`/`429`), and read/write deadlines.
-* **Secret Redaction:** `.env` scanning reports scheme references (`postgres://***`) without ever printing credentials.
-* **Root-Jailed Writes & Cache Allowlist:** `project://` blocks `..` traversal and `.git/` writes; `tapy clean` only removes allowlisted cache directories (`node_modules`, `target`, `.venv`, `venv`, `dist`, `build`, `.next`, `__pycache__`) and refuses symlinks.
-
----
+* **3-Tier Safety Gate** enforced in Rust before every action (`Read` / `Mutate` / `Destructive`).
+* **Read-only DB protection:** SQLite opens with `-readonly`; Postgres sets `PGOPTIONS="-c default_transaction_read_only=on"`.
+* **Credential redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are redacted automatically.
+* **Hardened Sidecar Bridge:** Loopback-only HTTP server with per-session 128-bit `/dev/urandom` `X-Tapy-Token` CSRF protection and strict `Origin` / `Sec-Fetch-Site` validation.
+* **Zero External Cargo Crates:** Pure Rust `std` — ~1.1 MB release binary with 44+ unit tests.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](./LICENSE)

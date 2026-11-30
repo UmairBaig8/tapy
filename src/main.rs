@@ -12,7 +12,10 @@ mod server;
 mod setup;
 mod sniffers;
 mod spinner;
+mod update;
+mod vision;
 mod voice;
+mod watch;
 mod workspace;
 
 use std::env;
@@ -24,7 +27,9 @@ use drivers::{ActionRequest, DriverRegistry, SafetyPolicy};
 use json::escape_json_str;
 use llm::LlmBackend;
 use memory::{
-    clear_project_memory, load_config, read_project_notes, read_recent_history, remember_note,
+    clear_global_profile, clear_project_memory, estimate_tokens, format_memory_for_prompt,
+    load_config, read_global_profile, read_project_notes, read_session_summaries, remember_global,
+    remember_note,
 };
 use model::{ContextMap, TargetKind};
 use sniffers::{sniff_all, SniffOptions};
@@ -58,6 +63,7 @@ fn main() {
         }
         Some("skill") => run_skill(&args[1..]),
         Some("hub") => run_hub_cmd(&args[1..]),
+        Some("drivers") => run_drivers_cmd(&args[1..]),
         Some("remember") => run_remember(&args[1..]),
         Some("memory") => run_memory(&args[1..]),
         Some("sniff") => run_sniff(&args[1..]),
@@ -69,6 +75,9 @@ fn main() {
         Some("act") => run_act(&args[1..]),
         Some("ask") => run_ask(&args[1..]),
         Some("chat") => run_chat(&args[1..]),
+        Some("watch") => run_watch_cmd(&args[1..]),
+        Some("see") | Some("vision") => run_see_cmd(&args[1..]),
+        Some("update") | Some("upgrade") => run_update_cmd(&args[1..]),
         Some("dock") | Some("ui") => run_dock_cmd(&args[1..]),
         Some("listen") | Some("voice") => run_listen_cmd(&args[1..]),
         Some("speak") => run_speak_cmd(&args[1..]),
@@ -79,6 +88,80 @@ fn main() {
 }
 
 const BUNDLED_SKILL_MD: &str = include_str!("../skills/tapy/SKILL.md");
+
+fn run_drivers_cmd(args: &[String]) {
+    if let Some(pos) = args
+        .iter()
+        .position(|a| a == "--create" || a == "create" || a == "--ai")
+    {
+        let auto_yes = args.iter().any(|a| a == "-y" || a == "--yes");
+        let desc_parts: Vec<String> = args
+            .iter()
+            .enumerate()
+            .filter(|(idx, a)| *idx != pos && *a != "-y" && *a != "--yes")
+            .map(|(_, a)| a.clone())
+            .collect();
+        let desc = desc_parts.join(" ");
+        if let Err(err) = drivers::custom::run_ai_driver_builder(&desc, auto_yes) {
+            eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    if let Some(pos) = args.iter().position(|a| a == "--init" || a == "init" || a == "new") {
+        let Some(name) = args.get(pos + 1) else {
+            eprintln!("Usage: tapy drivers --init <driver_name>");
+            eprintln!("Example: tapy drivers --init mytool");
+            std::process::exit(1);
+        };
+        match drivers::custom::scaffold_custom_driver(name) {
+            Ok(path) => {
+                println!(
+                    "\x1b[1;32m✓\x1b[0m Created custom driver template: \x1b[1m{}\x1b[0m",
+                    path.display()
+                );
+                println!(
+                    "  Try it right now: \x1b[1mtapy inspect {}://demo\x1b[0m  or  \x1b[1mtapy act {}://demo status\x1b[0m",
+                    name.trim().to_ascii_lowercase(),
+                    name.trim().to_ascii_lowercase()
+                );
+            }
+            Err(err) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    let registry = DriverRegistry::default();
+    let list = registry.list_drivers();
+    let builtin: Vec<_> = list.iter().filter(|(_, k, _)| *k == "built-in").collect();
+    let custom: Vec<_> = list.iter().filter(|(_, k, _)| *k == "custom").collect();
+
+    println!(
+        "\x1b[1;36mtapy drivers\x1b[0m \x1b[2m· {} built-in + {} custom\x1b[0m\n",
+        builtin.len(),
+        custom.len()
+    );
+    println!("\x1b[1mBuilt-in drivers ({}):\x1b[0m", builtin.len());
+    let names: Vec<&str> = builtin.iter().map(|(n, _, _)| n.as_str()).collect();
+    println!("  {}\n", names.join(", "));
+
+    println!(
+        "\x1b[1mCustom user drivers ({}) in {}:\x1b[0m",
+        custom.len(),
+        drivers::custom::custom_drivers_dir().display()
+    );
+    if custom.is_empty() {
+        println!("  \x1b[2m(none yet — build one interactively with `tapy drivers --create` or scaffold with `tapy drivers --init <name>`)\x1b[0m");
+    } else {
+        for (name, _, scheme) in custom {
+            println!("  \x1b[32m✓\x1b[0m {:<18} \x1b[2m({})\x1b[0m", name, scheme);
+        }
+    }
+}
 
 fn run_hub_cmd(args: &[String]) {
     match args.first().map(String::as_str) {
@@ -211,11 +294,30 @@ fn run_hub_cmd(args: &[String]) {
 }
 
 fn run_remember(args: &[String]) {
-    let (note_parts, dir_override) = parse_dir_flag(args);
+    let is_global = args.iter().any(|a| a == "--global" || a == "-g");
+    let filtered: Vec<String> = args
+        .iter()
+        .filter(|a| *a != "--global" && *a != "-g")
+        .cloned()
+        .collect();
+    let (note_parts, dir_override) = parse_dir_flag(&filtered);
     let note = note_parts.join(" ");
     if note.trim().is_empty() {
-        eprintln!("Usage: tapy remember \"<fact about this project>\" [--dir PATH]");
+        eprintln!("Usage: tapy remember [--global] \"<fact or preference>\" [--dir PATH]");
         std::process::exit(1);
+    }
+    if is_global {
+        match remember_global(&note) {
+            Ok(path) => println!(
+                "\x1b[32m✓\x1b[0m Saved to global user profile ({})",
+                path.display()
+            ),
+            Err(err) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+        }
+        return;
     }
     let dir = resolve_cwd(dir_override);
     let resolved = resolve_context(&dir);
@@ -236,10 +338,21 @@ fn run_remember(args: &[String]) {
 
 fn run_memory(args: &[String]) {
     let clear = args.iter().any(|a| a == "--clear");
+    let clear_global = args.iter().any(|a| a == "--clear-global");
     let (_, dir_override) = parse_dir_flag(args);
     let dir = resolve_cwd(dir_override);
     let resolved = resolve_context(&dir);
 
+    if clear_global {
+        match clear_global_profile() {
+            Ok(()) => println!("Cleared global user profile (~/.tapy/profile.mem)"),
+            Err(e) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if clear {
         match clear_project_memory(&resolved.root) {
             Ok(()) => println!("Cleared saved memory for {}", resolved.root.display()),
@@ -251,28 +364,41 @@ fn run_memory(args: &[String]) {
         return;
     }
 
+    let global = read_global_profile();
     let notes = read_project_notes(&resolved.root);
-    let hist = read_recent_history(&resolved.root, 5);
+    let summaries = read_session_summaries(&resolved.root);
+    let injected = format_memory_for_prompt(&resolved.root);
+    let est_toks = estimate_tokens(&injected);
+
     println!(
-        "\x1b[1;36mtapy memory\x1b[0m \x1b[2m· {}\x1b[0m\n",
-        resolved.root.display()
+        "\x1b[1;36mtapy memory\x1b[0m \x1b[2m· {} · ~{} tokens injected (cap ~150 · no raw chat)\x1b[0m\n",
+        resolved.root.display(),
+        est_toks
     );
-    if notes.is_empty() {
-        println!("Notes:   (none yet — add one with `tapy remember \"...\"`)");
+    if global.is_empty() {
+        println!("Global Profile:  (none yet — add with `tapy remember --global \"...\"` or learned automatically)");
     } else {
-        println!("Notes ({}):", notes.len());
+        println!("Global Profile ({}):", global.len());
+        for g in &global {
+            println!("  • {g}");
+        }
+    }
+    println!();
+    if notes.is_empty() {
+        println!("Project Notes:   (none yet — add with `tapy remember \"...\"`)");
+    } else {
+        println!("Project Notes ({}):", notes.len());
         for n in &notes {
             println!("  • {n}");
         }
     }
     println!();
-    if hist.is_empty() {
-        println!("History: (no saved turns yet)");
+    if summaries.is_empty() {
+        println!("Summaries:       (none yet — distilled 1-line summaries saved automatically)");
     } else {
-        println!("Recent turns ({}):", hist.len());
-        for h in &hist {
-            println!("  > {}", h.prompt);
-            println!("    \x1b[2m{}\x1b[0m", h.answer);
+        println!("Recent Summaries ({}):", summaries.len().min(5));
+        for s in summaries.iter().rev().take(5).rev() {
+            println!("  · {s}");
         }
     }
 }
@@ -702,6 +828,135 @@ fn run_ask(args: &[String]) {
     }
 }
 
+fn run_watch_cmd(args: &[String]) {
+    let mut policy = SafetyPolicy {
+        auto_approve_mutate: load_config().auto_approve_mutate,
+        ..SafetyPolicy::default()
+    };
+    let mut opts = watch::WatchOptions::default();
+    let mut dir_override: Option<PathBuf> = None;
+    let mut positional: Vec<String> = Vec::new();
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--every" | "-e" | "--interval" => {
+                i += 1;
+                if let Some(spec) = args.get(i) {
+                    match watch::parse_interval(spec) {
+                        Ok(d) => opts.interval = d,
+                        Err(e) => {
+                            eprintln!("\x1b[1;31merror:\x1b[0m {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+            }
+            "--on" | "--rule" => {
+                i += 1;
+                if let Some(r) = args.get(i) {
+                    opts.rule_prompt = Some(r.clone());
+                }
+            }
+            "--max" | "--count" => {
+                i += 1;
+                if let Some(n) = args.get(i).and_then(|s| s.parse::<usize>().ok()) {
+                    opts.max_checks = Some(n.max(1));
+                }
+            }
+            "--always" => opts.eval_always = true,
+            "--initial" => opts.eval_initial = true,
+            "--yes" | "-y" => policy.auto_approve_mutate = true,
+            "--non-interactive" => policy.non_interactive = true,
+            "--dir" => {
+                i += 1;
+                if let Some(d) = args.get(i) {
+                    dir_override = Some(PathBuf::from(d));
+                }
+            }
+            other => positional.push(other.to_string()),
+        }
+        i += 1;
+    }
+
+    if positional.is_empty() {
+        eprintln!(
+            "Usage: tapy watch <uri|name> [action] [payload...] [--every 10s] [--on \"<rule>\"] [--always] [--initial] [--max N] [-y]"
+        );
+        eprintln!(
+            "Example: tapy watch http://127.0.0.1:8000/health --every 15s --on \"notify me if status is not ok\" -y"
+        );
+        std::process::exit(1);
+    }
+
+    opts.target_query = positional[0].clone();
+    if positional.len() >= 2 {
+        opts.action = Some(positional[1].clone());
+    }
+    if positional.len() >= 3 {
+        opts.payload = positional[2..].join(" ");
+    }
+
+    let root = resolve_cwd(dir_override);
+    if let Err(err) = watch::run_watch(&root, policy, opts) {
+        eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+        std::process::exit(1);
+    }
+}
+
+fn run_see_cmd(args: &[String]) {
+    let mut policy = SafetyPolicy {
+        auto_approve_mutate: load_config().auto_approve_mutate,
+        ..SafetyPolicy::default()
+    };
+    let mut dir_override: Option<PathBuf> = None;
+    let mut image_override: Option<PathBuf> = None;
+    let mut parts: Vec<String> = Vec::new();
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--image" | "-i" => {
+                i += 1;
+                if let Some(p) = args.get(i) {
+                    image_override = Some(PathBuf::from(p));
+                }
+            }
+            "--dir" => {
+                i += 1;
+                if let Some(d) = args.get(i) {
+                    dir_override = Some(PathBuf::from(d));
+                }
+            }
+            "--yes" | "-y" => policy.auto_approve_mutate = true,
+            "--non-interactive" => policy.non_interactive = true,
+            other => parts.push(other.to_string()),
+        }
+        i += 1;
+    }
+
+    let prompt = if parts.is_empty() {
+        "Describe what is currently on my screen and highlight any errors, important status, or actionable next steps."
+            .to_string()
+    } else {
+        parts.join(" ")
+    };
+
+    let root = resolve_cwd(dir_override);
+    if let Err(err) = vision::run_see(&root, policy, &prompt, image_override) {
+        eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+        std::process::exit(1);
+    }
+}
+
+fn run_update_cmd(args: &[String]) {
+    let check_only = args.iter().any(|a| a == "--check" || a == "-c");
+    if let Err(err) = update::run_update(check_only) {
+        eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+        std::process::exit(1);
+    }
+}
+
 fn run_dock_cmd(args: &[String]) {
     let mut opts = dock::DockOptions::default();
     let mut dir_override: Option<PathBuf> = None;
@@ -710,6 +965,21 @@ fn run_dock_cmd(args: &[String]) {
     while i < args.len() {
         match args[i].as_str() {
             "--web" => opts.web_only = true,
+            "--foreground" | "-f" => opts.foreground = true,
+            "--background" | "--daemon" | "-b" | "--start-hidden" | "--hidden" => {
+                opts.start_hidden = true;
+            }
+            "--detached" => opts.detached = true,
+            "--no-menubar" => opts.no_menubar = true,
+            "--stop" => opts.stop = true,
+            "--autostart" | "--install-autostart" => opts.install_autostart = true,
+            "--no-autostart" | "--uninstall-autostart" => opts.uninstall_autostart = true,
+            "--hotkey" => {
+                i += 1;
+                if let Some(hk) = args.get(i) {
+                    opts.hotkey = Some(hk.clone());
+                }
+            }
             "--port" => {
                 i += 1;
                 if let Some(p) = args.get(i).and_then(|s| s.parse::<u16>().ok()) {
@@ -988,7 +1258,7 @@ fn print_help() {
 
 USAGE:
   tapy [PATH] [FLAGS]                  Auto-sniff context-relevant targets (walks up to project root)
-  tapy setup [--use ID | --choose]     Zero-config check & authorization for AI brains (agy, claude, codex, Ollama, APIs)
+  tapy setup [--reset | --status]      Zero-config interactive multi-brain setup & environment check
   tapy mcp                             Run stdio JSON-RPC MCP server (for Cursor, Claude, Antigravity, devbox)
   tapy skill [--mcp-config|--install DIR] Print universal SKILL.md, MCP config JSON, or install skill
   tapy hub add <owner/repo>            Shallow-clone GitHub agents/skills catalog (e.g. wshobson/agents)
@@ -1002,11 +1272,15 @@ USAGE:
   tapy clean <rel_cache> [--dir DIR]   Safely remove an allowlisted cache dir (requires CONFIRM)
   tapy inspect <uri|name> [--dir DIR]  Lazily bind a target driver & introspect capabilities
   tapy act <uri|name> <action> [body]  Execute an action through the 3-tier safety gate
+  tapy drivers [--create [desc] | --init NAME] List 23 built-in + custom drivers, AI-build or scaffold a driver
   tapy \"<natural language>\"            One-shot agent: auto-sniff, lazily bind, and answer
   tapy chat [DIR]                      Interactive multi-turn sidecar REPL
-  tapy dock [--web] [--port N] [DIR]   Floating always-on-top macOS Sidecar Overlay UI
+  tapy watch <target> [act] [--every 10s] [--on \"rule\"] Continuous reactive watch ($0 idle tokens)
+  tapy see [question] [--image PATH]   Screen vision: capture desktop or inspect image with AI
+  tapy dock [--hotkey cmd-shift-t|opt-space] [--autostart|--stop|--foreground|--web] macOS Menu Bar + Floating Sidecar
   tapy listen [--ptt|--once|--quiet|-y] Voice / Push-to-Talk mode (native macOS Speech + TTS)
   tapy speak \"<text>\" [--voice NAME]   Speak text aloud via macOS TTS
+  tapy update [--check]                Self-update tapy from GitHub Releases (SHA-256 verified)
 
 SNIFF FLAGS:
   --all                                Show all targets (disable context-relevance filtering)

@@ -581,13 +581,31 @@ fn read_browser_page_dom(app_id: &str) -> Result<String, String> {
         const id = el.id ? '#' + el.id : (el.name ? `[name="${el.name}"]` : el.tagName.toLowerCase());
         inputs.push(`${id}: ${label}`);
       });
-      return JSON.stringify({
+      const webmcp = [];
+      document.querySelectorAll('[toolname]').forEach((el) => {
+        if (webmcp.length >= 20) return;
+        const fields = Array.from(el.querySelectorAll('input[name],select[name],textarea[name]'))
+          .map(f => f.name)
+          .slice(0, 12);
+        webmcp.push({
+          name: el.getAttribute('toolname'),
+          description: (el.getAttribute('tooldescription') || '').slice(0, 160),
+          tag: el.tagName.toLowerCase(),
+          fields
+        });
+      });
+      const hasModelContext = (typeof navigator !== 'undefined' && 'modelContext' in navigator) || ('modelContext' in document);
+      const out = {
         title: document.title,
         url: location.href,
         buttons,
         inputs,
         text: (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim().slice(0, 1400)
-      });
+      };
+      if (webmcp.length > 0 || hasModelContext) {
+        out.webmcp = { api_present: hasModelContext, declarative_tools: webmcp };
+      }
+      return JSON.stringify(out);
     })()"#;
     eval_browser_js(app_id, js)
 }

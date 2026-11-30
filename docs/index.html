@@ -3,23 +3,38 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>tapy — Tap into anything and talk to it</title>
-<meta name="description" content="Universal zero-config Rust sidecar agent. Sit beside any project, workspace, database, API, browser tab, macOS app, or Arduino and talk to it." />
+<title>tapy — Tap into anything. Talk to it.</title>
+<meta name="description" content="A 1.1 MB zero-dependency Rust sidecar agent that auto-sniffs your machine and safely talks to 23+ local, cloud, database, browser, macOS, and custom targets." />
+<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<meta property="og:title" content="tapy — Tap into anything. Talk to it." />
+<meta property="og:description" content="1.1 MB zero-dependency Rust sidecar agent · 23+ built-in drivers + AI custom drivers · Menu Bar + global hotkey · $0 idle watch · Screen Vision · 3-tier safety gate." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://umairbaig8.github.io/tapy/" />
+<meta property="og:image" content="https://umairbaig8.github.io/tapy/og-card.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="tapy — Tap into anything. Talk to it." />
+<meta name="twitter:description" content="1.1 MB zero-dependency Rust sidecar agent · 23+ built-in drivers · macOS Menu Bar + CLI + MCP." />
+<meta name="twitter:image" content="https://umairbaig8.github.io/tapy/og-card.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #0c0d10;
-    --surface: #13151a;
-    --surface-2: #191c23;
+    --bg: #0B0C10;
+    --surface: #14161D;
+    --surface-2: #1A1D26;
     --border: rgba(255, 255, 255, 0.085);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --text: #f3f4f6;
-    --muted: #989fab;
-    --dim: #656c7a;
-    --ok: #34d399;
-    --amber: #f59e0b;
-    --red: #f87171;
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
-    --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --text: #F2F3F5;
+    --muted: #989EAB;
+    --dim: #636875;
+    --cyan: #22D3EE;
+    --cyan-soft: rgba(34, 211, 238, 0.12);
+    --emerald: #34D399;
+    --amber: #F59E0B;
+    --red: #F87171;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,12 +45,14 @@
     font-family: var(--sans);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(ellipse 680px 360px at 50% 0%, rgba(34, 211, 238, 0.065), transparent 72%);
   }
 
   a { color: inherit; text-decoration: none; }
 
   .container {
-    max-width: 1020px;
+    max-width: 1040px;
     margin: 0 auto;
     padding: 0 24px;
   }
@@ -45,12 +62,13 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(12, 13, 16, 0.82);
+    background: rgba(11, 12, 16, 0.84);
     backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
   }
   .nav-inner {
-    height: 58px;
+    height: 60px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -59,28 +77,34 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    font-weight: 600;
-    font-size: 15px;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.025em;
   }
-  .logo-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ok);
-  }
+  .logo svg { width: 22px; height: 22px; display: block; }
   .nav-links {
     display: flex;
     align-items: center;
-    gap: 22px;
+    gap: 24px;
     font-size: 13.5px;
     color: var(--muted);
   }
+  .nav-links a { transition: color 0.14s ease; }
   .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    color: var(--text) !important;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .nav-cta:hover { border-color: var(--cyan); }
 
   /* Hero */
   .hero {
-    padding: 88px 0 64px;
+    padding: 84px 0 56px;
     text-align: center;
   }
   .eyebrow {
@@ -92,214 +116,263 @@
     color: var(--muted);
     background: var(--surface);
     border: 1px solid var(--border);
-    padding: 5px 12px;
+    padding: 5px 13px;
     border-radius: 999px;
     margin-bottom: 24px;
   }
-  .hero h1 {
-    font-size: clamp(36px, 6vw, 58px);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.08;
-    max-width: 780px;
-    margin: 0 auto 20px;
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--emerald);
   }
+  .hero h1 {
+    font-size: clamp(38px, 6vw, 60px);
+    font-weight: 700;
+    letter-spacing: -0.038em;
+    line-height: 1.06;
+    max-width: 780px;
+    margin: 0 auto 18px;
+  }
+  .hero h1 span { color: var(--cyan); }
   .hero p {
-    font-size: clamp(16px, 2vw, 18.5px);
+    font-size: clamp(15.5px, 1.9vw, 18px);
     color: var(--muted);
-    max-width: 630px;
-    margin: 0 auto 34px;
+    max-width: 640px;
+    margin: 0 auto 32px;
   }
 
+  /* Install Tabs */
+  .install-wrap {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+  }
+  .install-tabs {
+    display: inline-flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 3px;
+    border-radius: 8px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 4px 11px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .tab-btn.active {
+    background: var(--surface-2);
+    color: var(--text);
+  }
   .install-bar {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     background: var(--surface);
     border: 1px solid var(--border-strong);
-    border-radius: 12px;
-    padding: 10px 12px 10px 18px;
+    border-radius: 10px;
+    padding: 10px 12px 10px 16px;
     font-family: var(--mono);
     font-size: 13px;
-    color: var(--text);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     max-width: 100%;
+  }
+  .install-bar:hover { border-color: rgba(34, 211, 238, 0.45); }
+  .install-bar code {
+    color: var(--text);
+    white-space: nowrap;
     overflow-x: auto;
   }
-  .install-bar .prompt { color: var(--dim); user-select: none; }
-  .copy-cmd {
-    background: var(--text);
-    color: #0c0d10;
-    border: none;
-    border-radius: 7px;
-    padding: 6px 12px;
-    font-family: var(--sans);
-    font-size: 12px;
-    font-weight: 600;
+  .install-bar .prompt { color: var(--cyan); user-select: none; margin-right: 6px; }
+  .copy-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 6px;
     cursor: pointer;
-    transition: opacity 0.15s ease;
+    flex-shrink: 0;
+    transition: all 0.14s ease;
   }
-  .copy-cmd:hover { opacity: 0.88; }
+  .copy-btn:hover { color: var(--text); border-color: var(--cyan); }
+  .copy-btn.copied { color: var(--emerald); border-color: rgba(52, 211, 153, 0.4); }
 
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+  .hero-actions {
+    margin-top: 18px;
+    display: flex;
+    justify-content: center;
     gap: 12px;
-    margin: 48px auto 0;
-    max-width: 760px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--dim);
+    font-family: var(--mono);
   }
-  .stat {
+
+  /* Terminal Demo */
+  .terminal {
+    margin: 44px auto 0;
+    max-width: 820px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 16px 12px;
-  }
-  .stat strong {
-    display: block;
-    font-size: 22px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    font-family: var(--mono);
-  }
-  .stat span {
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  /* Interactive Terminal Demo */
-  section { padding: 56px 0; }
-  .sec-head {
-    margin-bottom: 26px;
-  }
-  .sec-head h2 {
-    font-size: 26px;
-    font-weight: 650;
-    letter-spacing: -0.025em;
-    margin-bottom: 6px;
-  }
-  .sec-head p { color: var(--muted); font-size: 15px; }
-
-  .demo-shell {
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    text-align: left;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
   }
-  .demo-tabs {
+  .term-head {
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
     padding: 10px 14px;
-    border-bottom: 1px solid var(--border);
     background: rgba(255, 255, 255, 0.02);
-    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
   }
-  .demo-tab {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--muted);
-    font-family: var(--mono);
-    font-size: 12px;
-    padding: 5px 11px;
-    border-radius: 7px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .demo-tab:hover { color: var(--text); }
-  .demo-tab.active {
-    color: var(--text);
-    background: var(--surface-2);
-    border-color: var(--border-strong);
-  }
-  .demo-code {
-    padding: 20px 22px;
+  .term-dots { display: flex; gap: 6px; }
+  .term-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; background: rgba(255,255,255,0.14); }
+  .term-title { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+  .term-body {
+    padding: 18px 20px;
     font-family: var(--mono);
     font-size: 12.5px;
-    line-height: 1.65;
-    color: #d8dee9;
-    white-space: pre-wrap;
+    line-height: 1.72;
     overflow-x: auto;
-    min-height: 220px;
+    color: var(--muted);
   }
-  .c-dim { color: var(--dim); }
-  .c-ok { color: var(--ok); }
-  .c-amber { color: var(--amber); }
+  .t-cmd { color: var(--text); font-weight: 500; }
+  .t-cyan { color: var(--cyan); }
+  .t-ok { color: var(--emerald); }
+  .t-amber { color: var(--amber); }
+  .t-dim { color: var(--dim); }
 
-  /* Driver Grid */
-  .grid {
+  /* Sections */
+  section { padding: 64px 0; border-top: 1px solid var(--border); }
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+  h2 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+  }
+  .section-sub { color: var(--muted); font-size: 14.5px; max-width: 560px; }
+
+  /* Bento Grid */
+  .bento {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
   }
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 18px;
-    transition: border-color 0.15s ease;
+    padding: 20px;
+    transition: border-color 0.16s ease;
   }
   .card:hover { border-color: var(--border-strong); }
-  .card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-  .card h3 { font-size: 14.5px; font-weight: 600; }
-  .uri {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--muted);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    padding: 2px 7px;
-    border-radius: 5px;
-  }
-  .card p { font-size: 13px; color: var(--muted); }
-
-  /* Safety Tiers */
-  .tiers {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-  }
-  .tier {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-  }
-  .tier-badge {
+  .card-tag {
     display: inline-block;
     font-family: var(--mono);
-    font-size: 11px;
-    padding: 2px 8px;
+    font-size: 10.5px;
+    color: var(--cyan);
+    background: var(--cyan-soft);
+    padding: 2px 7px;
     border-radius: 5px;
-    margin-bottom: 10px;
-    border: 1px solid var(--border);
+    margin-bottom: 12px;
   }
-  .tier-badge.read { color: var(--ok); border-color: rgba(52, 211, 153, 0.3); }
-  .tier-badge.mutate { color: var(--amber); border-color: rgba(245, 158, 11, 0.3); }
-  .tier-badge.destructive { color: var(--red); border-color: rgba(248, 113, 113, 0.3); }
-  .tier h3 { font-size: 15px; margin-bottom: 6px; }
-  .tier p { font-size: 13px; color: var(--muted); }
+  .card h3 {
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin-bottom: 7px;
+  }
+  .card p { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+  .card code {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text);
+    background: rgba(255,255,255,0.05);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* Drivers Matrix */
+  .drivers-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .drv {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .drv-uri {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+  .drv-desc { font-size: 12px; color: var(--muted); }
+
+  /* Safety Table */
+  .safety-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .tier-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .tier-read { background: rgba(52, 211, 153, 0.14); color: var(--emerald); }
+  .tier-mutate { background: rgba(245, 158, 11, 0.14); color: var(--amber); }
+  .tier-dest { background: rgba(248, 113, 113, 0.14); color: var(--red); }
 
   footer {
     border-top: 1px solid var(--border);
-    padding: 36px 0 48px;
+    padding: 34px 0 46px;
     color: var(--dim);
     font-size: 13px;
+  }
+  .foot-inner {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: 12px;
   }
+  .foot-links { display: flex; gap: 18px; }
+  .foot-links a:hover { color: var(--text); }
 
-  @media (max-width: 720px) {
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .tiers { grid-template-columns: 1fr; }
-    .nav-links { gap: 14px; font-size: 12.5px; }
+  @media (max-width: 820px) {
+    .bento, .safety-grid { grid-template-columns: 1fr; }
+    .drivers-grid { grid-template-columns: repeat(2, 1fr); }
+    .nav-links a:not(.nav-cta) { display: none; }
   }
 </style>
 </head>
@@ -307,199 +380,213 @@
 
 <nav>
   <div class="container nav-inner">
-    <a class="logo" href="#"><span class="logo-dot"></span> tapy</a>
+    <a class="logo" href="#">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M 52.5 22.0 A 22.8 22.8 0 1 1 42.0 11.5" stroke="#22D3EE" stroke-width="4.2" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="14.2" stroke="#22D3EE" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="13.5 8.8" transform="rotate(-18 32 32)"/>
+        <circle cx="32" cy="32" r="7" fill="#22D3EE"/>
+        <circle cx="48.1" cy="15.9" r="3.6" fill="#34D399"/>
+      </svg>
+      <span>tapy</span>
+    </a>
     <div class="nav-links">
-      <a href="#demo">Demo</a>
-      <a href="#drivers">Drivers</a>
-      <a href="#safety">Safety</a>
-      <a href="#mcp">MCP &amp; Hub</a>
-      <a href="https://github.com/UmairBaig8/tapy" target="_blank" rel="noopener">GitHub</a>
+      <a href="#features">Features</a>
+      <a href="#drivers">23+ Drivers</a>
+      <a href="#safety">Safety Gate</a>
+      <a class="nav-cta" href="https://github.com/UmairBaig8/tapy">GitHub →</a>
     </div>
   </div>
 </nav>
 
-<main class="container">
-  <section class="hero">
-    <div class="eyebrow">Pure Rust · 0 External Crates · ~900 KB Single Binary</div>
-    <h1>Sit beside anything.<br/>Talk to it.</h1>
+<main>
+  <div class="container hero">
+    <div class="eyebrow">
+      <span class="eyebrow-dot"></span>
+      <span>1.1 MB Rust Binary · 0 Cargo Deps · 23+ Drivers · macOS &amp; Linux</span>
+    </div>
+    <h1>Tap into anything.<br/><span>Talk to it.</span></h1>
     <p>
-      <strong>tapy</strong> is a zero-config universal sidecar agent. Point it at a project, a 50-repo workspace, SQLite, an API, a live Chrome tab, a macOS app, your mouse &amp; audio, an Arduino, or an external MCP server — and operate it safely in plain language.
-    </p>
-    <div class="install-bar">
-      <span class="prompt">$</span>
-      <code id="installCmd">curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh</code>
-      <button class="copy-cmd" id="copyInstall">Copy</button>
-    </div>
-    <p style="margin-top: 12px; font-size: 12.5px; color: var(--dim); font-family: var(--mono);">
-      or: brew install UmairBaig8/tap/tapy &nbsp;·&nbsp; cargo install --git https://github.com/UmairBaig8/tapy
+      A zero-config universal sidecar agent that auto-sniffs your machine in milliseconds and safely talks to databases, cloud, containers, browsers, macOS apps, hardware, and custom targets.
     </p>
 
-    <div class="stats">
-      <div class="stat"><strong>0</strong><span>External Cargo crates</span></div>
-      <div class="stat"><strong>~15ms</strong><span>Parallel context sniff</span></div>
-      <div class="stat"><strong>11</strong><span>Built-in target drivers</span></div>
-      <div class="stat"><strong>2ms</strong><span>Cached workspace search</span></div>
-    </div>
-  </section>
-
-  <section id="demo">
-    <div class="sec-head">
-      <h2>One binary. Every context.</h2>
-      <p>Zero config files, zero API key required if you already use <code>agy</code>, <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, or Ollama.</p>
-    </div>
-
-    <div class="demo-shell">
-      <div class="demo-tabs">
-        <button class="demo-tab active" data-tab="context">Context Sniff</button>
-        <button class="demo-tab" data-tab="chrome">Live Chrome</button>
-        <button class="demo-tab" data-tab="system">macOS &amp; Mouse</button>
-        <button class="demo-tab" data-tab="workspace">50-Repo Radar</button>
-        <button class="demo-tab" data-tab="hub">Git Agents Hub</button>
+    <div class="install-wrap">
+      <div class="install-tabs" role="tablist">
+        <button class="tab-btn active" data-cmd="brew install UmairBaig8/tap/tapy">Homebrew</button>
+        <button class="tab-btn" data-cmd="curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh">curl (macOS/Linux)</button>
+        <button class="tab-btn" data-cmd="cargo install --git https://github.com/UmairBaig8/tapy">Cargo</button>
       </div>
-      <pre class="demo-code" id="demoCode"></pre>
+      <div class="install-bar">
+        <code><span class="prompt">$</span><span id="installCmd">brew install UmairBaig8/tap/tapy</span></code>
+        <button class="copy-btn" id="copyBtn">Copy</button>
+      </div>
+      <div class="hero-actions">
+        <span>Zero API keys required (Apple Intelligence · agy · claude · codex · gemini · command-code · hermes · ollama)</span>
+      </div>
+    </div>
+
+    <div class="terminal">
+      <div class="term-head">
+        <div class="term-dots"><i></i><i></i><i></i></div>
+        <span class="term-title">tapy — universal sidecar</span>
+        <span class="term-title">⌘⇧T</span>
+      </div>
+      <div class="term-body">
+<div><span class="t-cyan">$</span> <span class="t-cmd">tapy watch http://127.0.0.1:8000/health --every 15s --on "notify me if unhealthy" -y</span></div>
+<div><span class="t-cyan">tapy watch</span> <span class="t-cmd">http://127.0.0.1:8000/health</span> <span class="t-dim">· probe=`GET` · every 15s</span></div>
+<div><span class="t-dim">  [+   0s #1] initial snapshot captured · HTTP 200 ok</span></div>
+<div><span class="t-dim">  · [+  15s #2] unchanged ($0 tokens)</span></div>
+<div>&nbsp;</div>
+<div><span class="t-cyan">$</span> <span class="t-cmd">tapy "compare my git diff with aws://logs/my-api errors and check postgres://localhost/app"</span></div>
+<div><span class="t-ok">  ↳ [bind]</span> introspect git:///workspace/api</div>
+<div><span class="t-ok">  ↳ [act] </span> aws://logs/my-api -&gt; logs <span class="t-dim">[tier:read]</span></div>
+<div><span class="t-ok">  ↳ [act] </span> postgres://localhost/app -&gt; query <span class="t-dim">[tier:read · read-only tx]</span></div>
+<div>&nbsp;</div>
+<div><span class="t-cyan">$</span> <span class="t-cmd">tapy dock</span> <span class="t-dim"># launches macOS Menu Bar + ⌘⇧T floating HUD &amp; returns your prompt</span></div>
+<div><span class="t-ok">✓</span> <span class="t-cyan">tapy dock</span> live in Menu Bar (<span class="t-cmd">⌘⇧T</span>) · <span class="t-dim">auto-start on login: `tapy dock --autostart`</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>Built like a native tool, not a Python wrapper</h2>
+          <p class="section-sub">Zero external crates. Compiles to a single ~1.1 MB executable with instant cold starts.</p>
+        </div>
+      </div>
+
+      <div class="bento">
+        <div class="card">
+          <span class="card-tag">tapy dock</span>
+          <h3>Menu Bar + Global Hotkey HUD</h3>
+          <p>Native macOS Menu Bar icon + frosted-glass <code>NSPanel</code> toggled anywhere with <code>⌘⇧T</code> or <code>⌥Space</code>. Detaches cleanly and supports <code>--autostart</code> on login.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">tapy watch</span>
+          <h3>Continuous Reactive Watch ($0 Idle)</h3>
+          <p>Poll APIs, CloudWatch logs, Docker containers, Postgres queries, Redis queues, or MQTT sensors — spends <strong>$0 tokens</strong> while unchanged and wakes AI only on change.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">tapy see</span>
+          <h3>Native Screen Vision</h3>
+          <p>Captures your screen (or <code>--image</code>) and routes multimodal vision payloads to Anthropic, OpenAI, Gemini, Ollama, or your installed AI CLI.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">tapy drivers --create</span>
+          <h3>Custom AI Driver Builder</h3>
+          <p>Tap internal company APIs or custom rigs without writing Rust. Interactive AI builder clarifies URLs &amp; env vars, validates safety tiers, and saves to <code>~/.tapy/drivers/</code>.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">tapy listen</span>
+          <h3>Native Voice &amp; Zero-Key Brains</h3>
+          <p>Apple <code>SFSpeechRecognizer</code> + TTS voice loop, powered by your already-authenticated CLIs (<code>agy</code>, <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>), Ollama, or APIs.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">tapy mcp &amp; update</span>
+          <h3>MCP Server, Git Hub &amp; Self-Update</h3>
+          <p>Expose 7 tools to Cursor/Claude/Antigravity via <code>tapy mcp</code>, pull specialist personas via <code>tapy hub</code>, and self-update with SHA-256 verification via <code>tapy update</code>.</p>
+        </div>
+      </div>
     </div>
   </section>
 
   <section id="drivers">
-    <div class="sec-head">
-      <h2>11 Built-In Universal Drivers</h2>
-      <p>Unix made everything a file. <code>tapy</code> makes everything a talkable target behind one tiny Rust trait.</p>
-    </div>
-    <div class="grid">
-      <div class="card"><div class="card-top"><h3>Workspace</h3><span class="uri">workspace://</span></div><p>Parallel multi-repo Git radar, ~2ms cached cross-project search, and allowlisted cache bloat cleanup.</p></div>
-      <div class="card"><div class="card-top"><h3>Git Repos</h3><span class="uri">git://</span></div><p>Instant branch, dirty count, ahead/behind unpushed commits, diff, log, and safety-gated commits.</p></div>
-      <div class="card"><div class="card-top"><h3>Projects &amp; Files</h3><span class="uri">project://</span></div><p>Upward project-root resolution, unified stack detection, script runner (pnpm/npm/cargo), root-jailed write.</p></div>
-      <div class="card"><div class="card-top"><h3>SQLite Databases</h3><span class="uri">db://sqlite://</span></div><p>Schema &amp; table introspection, enforced <code>-readonly</code> reads, SQL statement safety classifier.</p></div>
-      <div class="card"><div class="card-top"><h3>HTTP &amp; OpenAPI</h3><span class="uri">http(s)://</span></div><p>Auto-probes <code>/openapi.json</code> and <code>/swagger.json</code>; verb-tiered REST requests.</p></div>
-      <div class="card"><div class="card-top"><h3>macOS Apps &amp; Tabs</h3><span class="uri">app://</span></div><p>Bundle info, windows, menus, Accessibility UI tree, shortcuts, and zero-CDP Chrome/Safari in-page DOM actions.</p></div>
-      <div class="card"><div class="card-top"><h3>Live Browser CDP</h3><span class="uri">cdp://</span></div><p>Built-in zero-dependency RFC 6455 WebSocket client for DOM reads, navigation, click, fill, and JS eval.</p></div>
-      <div class="card"><div class="card-top"><h3>macOS System &amp; Mouse</h3><span class="uri">sys://macos</span></div><p>Direct CoreGraphics FFI mouse control, global hotkeys, audio volume/mute, battery, clipboard &amp; Bluetooth accessories.</p></div>
-      <div class="card"><div class="card-top"><h3>Arduino &amp; Serial</h3><span class="uri">serial://</span></div><p>USB serial discovery, auto-detected <code>Serial.begin</code> baud rates, live telemetry read/send, compile &amp; upload.</p></div>
-      <div class="card"><div class="card-top"><h3>External MCP Client</h3><span class="uri">mcp://</span></div><p>Auto-discovers configured MCP servers from <code>.mcp.json</code> / Cursor / Claude and calls any tool over stdio.</p></div>
-      <div class="card"><div class="card-top"><h3>Any CLI Tool</h3><span class="uri">cli://</span></div><p>Dynamic <code>--help</code> introspection and quote-aware direct execution without shell interpolation.</p></div>
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>23 Built-In Drivers + Custom User Drivers</h2>
+          <p class="section-sub">Every target implements one uniform contract: lazy <code>introspect()</code> + 3-tier safety-gated <code>act()</code>.</p>
+        </div>
+      </div>
+      <div class="drivers-grid">
+        <div class="drv"><div class="drv-uri">workspace://</div><div class="drv-desc">Multi-repo radar, cached search, bloat &amp; clean</div></div>
+        <div class="drv"><div class="drv-uri">git://</div><div class="drv-desc">Status, diffs, branches, commits &amp; stash</div></div>
+        <div class="drv"><div class="drv-uri">gh://</div><div class="drv-desc">GitHub PRs, diffs, CI runs &amp; failed logs</div></div>
+        <div class="drv"><div class="drv-uri">project://</div><div class="drv-desc">Root-jailed files, manifests &amp; run scripts</div></div>
+        <div class="drv"><div class="drv-uri">db://sqlite://</div><div class="drv-desc">Read-only schema &amp; SQL queries</div></div>
+        <div class="drv"><div class="drv-uri">postgres://</div><div class="drv-desc">Read-only tx queries, tables &amp; schema</div></div>
+        <div class="drv"><div class="drv-uri">redis://</div><div class="drv-desc">Pure-Rust RESP2 keys, queues &amp; info</div></div>
+        <div class="drv"><div class="drv-uri">mqtt://</div><div class="drv-desc">Pure-Rust MQTT v3.1.1 pub/sub for IoT</div></div>
+        <div class="drv"><div class="drv-uri">docker://</div><div class="drv-desc">Containers, logs, stats &amp; redacted env</div></div>
+        <div class="drv"><div class="drv-uri">k8s://</div><div class="drv-desc">Pods, warning events, logs &amp; rollouts</div></div>
+        <div class="drv"><div class="drv-uri">aws://</div><div class="drv-desc">EC2, S3, Lambda, CloudWatch, RDS &amp; Cost</div></div>
+        <div class="drv"><div class="drv-uri">ssh://</div><div class="drv-desc">Remote servers over ~/.ssh/config keys</div></div>
+        <div class="drv"><div class="drv-uri">proc://</div><div class="drv-desc">CPU/RAM hogs, port owners &amp; safe signals</div></div>
+        <div class="drv"><div class="drv-uri">net://</div><div class="drv-desc">DNS, TCP latency, TLS cert expiry &amp; LAN</div></div>
+        <div class="drv"><div class="drv-uri">file://</div><div class="drv-desc">Streaming log errors, CSV, JSON &amp; docs</div></div>
+        <div class="drv"><div class="drv-uri">apple://</div><div class="drv-desc">Calendar, Reminders, Notes, Finder &amp; Mail</div></div>
+        <div class="drv"><div class="drv-uri">http(s)://</div><div class="drv-desc">Auto-OpenAPI/Swagger discovery &amp; REST</div></div>
+        <div class="drv"><div class="drv-uri">app://</div><div class="drv-desc">macOS UI tree + zero-CDP browser tabs</div></div>
+        <div class="drv"><div class="drv-uri">cdp://</div><div class="drv-desc">Pure-Rust WebSocket Chrome DevTools</div></div>
+        <div class="drv"><div class="drv-uri">sys://macos</div><div class="drv-desc">Mouse, keys, audio, battery, Bluetooth</div></div>
+        <div class="drv"><div class="drv-uri">serial://</div><div class="drv-desc">Arduino/USB serial &amp; sketch compile</div></div>
+        <div class="drv"><div class="drv-uri">mcp://</div><div class="drv-desc">Bridge any external stdio MCP server</div></div>
+        <div class="drv"><div class="drv-uri">cli://</div><div class="drv-desc">Dynamic --help inspection &amp; safe exec</div></div>
+        <div class="drv"><div class="drv-uri">custom://</div><div class="drv-desc">Your own ~/.tapy/drivers/*.toml schemes</div></div>
+      </div>
     </div>
   </section>
 
   <section id="safety">
-    <div class="sec-head">
-      <h2>3-Tier Safety Gate</h2>
-      <p>Every driver classifies risk before execution — across CLI, Voice, Floating Dock, and MCP.</p>
-    </div>
-    <div class="tiers">
-      <div class="tier">
-        <span class="tier-badge read">TIER 0 · READ</span>
-        <h3>Automatic</h3>
-        <p>Non-mutating observations (<code>SELECT</code>, <code>GET</code>, <code>read_page</code>, <code>git diff</code>, <code>battery</code>, <code>accessories</code>) run immediately with zero friction.</p>
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>Universal 3-Tier Safety Gate</h2>
+          <p class="section-sub">Enforced in Rust across every built-in and custom driver before a single action runs.</p>
+        </div>
       </div>
-      <div class="tier">
-        <span class="tier-badge mutate">TIER 1 · MUTATE</span>
-        <h3>Explicit Approval</h3>
-        <p>State changes (<code>INSERT</code>, <code>POST</code>, <code>click_page</code>, <code>mouse_click</code>, <code>run_script</code>) ask <code>[y/N]</code> unless <code>-y</code> or <code>--auto-approve</code> is set.</p>
-      </div>
-      <div class="tier">
-        <span class="tier-badge destructive">TIER 2 · DESTRUCTIVE</span>
-        <h3>Hard Confirmation</h3>
-        <p>Irreversible operations (<code>DROP</code>, <code>DELETE</code>, <code>quit</code>, <code>upload</code>, <code>clean</code>, <code>sleep</code>) require typing <code>CONFIRM</code> and are always blocked over MCP &amp; HTTP.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="mcp">
-    <div class="sec-head">
-      <h2>Floating Sidecar, Voice, MCP &amp; Git Hub</h2>
-      <p>Use <code>tapy</code> directly or plug it into Antigravity, Claude Code, Codex, Cursor, and OpenCode.</p>
-    </div>
-    <div class="grid">
-      <div class="card">
-        <div class="card-top"><h3>Frosted macOS Sidecar</h3><span class="uri">tapy dock</span></div>
-        <p>Always-on-top native <code>NSVisualEffectView</code> panel tracking your active app with Markdown rendering, mic button, and per-session CSRF token.</p>
-      </div>
-      <div class="card">
-        <div class="card-top"><h3>Native Voice Mode</h3><span class="uri">tapy listen</span></div>
-        <p>On-device Apple <code>SFSpeechRecognizer</code> with live mic VU meter &amp; captions plus markdown-cleaned macOS TTS replies.</p>
-      </div>
-      <div class="card">
-        <div class="card-top"><h3>MCP Server &amp; Skill</h3><span class="uri">tapy mcp</span></div>
-        <p>Exposes 7 tools over stdio JSON-RPC plus <code>tapy skill --install ~/.agents/skills</code> for instant agent onboarding.</p>
-      </div>
-      <div class="card">
-        <div class="card-top"><h3>Runtime Git Hub</h3><span class="uri">tapy hub</span></div>
-        <p>Shallow-clone agent &amp; skill repos like <code>wshobson/agents</code> into <code>~/.tapy/catalog</code> and invoke any persona with <code>--agent</code>.</p>
+      <div class="safety-grid">
+        <div class="card">
+          <span class="tier-pill tier-read">● READ · Auto</span>
+          <h3>Instant Observation</h3>
+          <p>Read-only queries (`SELECT` in read-only tx), HTTP `GET`, `git diff`, CloudWatch logs, TLS cert checks, and `tapy watch` probes run automatically with zero friction.</p>
+        </div>
+        <div class="card">
+          <span class="tier-pill tier-mutate">● MUTATE · [y/N]</span>
+          <h3>Explicit Confirmation</h3>
+          <p>State changes (`INSERT`/`UPDATE`, `POST`, `docker restart`, `ec2_stop`, browser clicks, adding reminders) prompt `[y/N]` unless you pass `-y`.</p>
+        </div>
+        <div class="card">
+          <span class="tier-pill tier-dest">● DESTRUCTIVE · CONFIRM</span>
+          <h3>Hard Blast-Radius Lock</h3>
+          <p>Irreversible operations (`DROP`, `DELETE`, `ec2_terminate`, `s3_rm`, `k8s delete`, `kill -9`, `clean`) require typing <code>CONFIRM</code> and are <strong>always blocked</strong> over MCP &amp; HTTP.</p>
+        </div>
       </div>
     </div>
   </section>
-
-  <footer>
-    <span>tapy — universal zero-config sidecar agent</span>
-    <span>Pure Rust · MIT License</span>
-  </footer>
 </main>
 
+<footer>
+  <div class="container foot-inner">
+    <span>tapy · Pure Rust · MIT License</span>
+    <div class="foot-links">
+      <a href="https://github.com/UmairBaig8/tapy">GitHub</a>
+      <a href="https://github.com/UmairBaig8/tapy/releases">Releases</a>
+      <a href="https://github.com/UmairBaig8/homebrew-tap">Homebrew Tap</a>
+    </div>
+  </div>
+</footer>
+
 <script>
-  const demos = {
-    context: `$ cd devbox/src-tauri/src && tapy
-<span class="c-ok">tapy</span> project devbox (root from src-tauri/src) · <span class="c-dim">12.5ms</span>
-     <span class="c-dim">↳ stack: Node · React · Rust · SQLite · Tauri · Tokio · TypeScript · Vite</span>
-     <span class="c-dim">↳ scripts: dev · build · preview · tauri</span>
-
-  [PRJ] Node: devbox — project://node/.../devbox/package.json
-  [PRJ] Rust: devbox — project://rust/.../devbox/src-tauri/Cargo.toml
-  [APP] Active App: Code — app://com.microsoft.VSCode
-
-  <span class="c-dim">[CLI] Relevant tools: cargo, git, node, sqlite3 (7 unrelated targets hidden)</span>`,
-
-    chrome: `$ tapy -y "pause the YouTube video in Chrome"
-<span class="c-dim">tapy · Antigravity CLI · sniffed 5 target(s) in 47.7ms
-  ↳ [act]  app://com.google.Chrome -> eval_js</span>
-
-Paused the YouTube video in Chrome:
-- Title: Revenge Is a Dish Best Served Ice Cold. - YouTube
-- URL: https://www.youtube.com/shorts/dfVKzibh3g4`,
-
-    system: `$ tapy "what is my battery level, volume, and connected Bluetooth accessories?"
-<span class="c-dim">tapy · Antigravity CLI · sniffed 5 target(s) in 58.2ms
-  ↳ [act]  sys://macos -> battery
-  ↳ [act]  sys://macos -> volume
-  ↳ [act]  sys://macos -> accessories</span>
-
-- Battery: 19% (charging on AC Power, ~2:35 remaining)
-- Volume: Output 25% (unmuted), Input 35%
-- Bluetooth: On · Paired: AirPods, ASUS MD100 Mouse, Bluetooth Keyboard`,
-
-    workspace: `$ tapy radar ~/WSpace --dirty
-tapy radar · ~/WSpace · 45 projects (13 git, 8 dirty/unpushed) in <span class="c-ok">475.6ms</span>
-
-DIRTY / UNPUSHED GIT REPOS:
-  * StockAI        [main]   (<span class="c-amber">2 dirty, ↑2 unpushed</span>) · Docker/Go/Python/Rust
-  * AgentBox       [main]   (<span class="c-amber">51 dirty</span>)              · Docker/Node
-  * DepGraph       [master] (<span class="c-amber">17 dirty</span>)              · Docker/Rust
-
-$ tapy find "tauri" --dir ~/WSpace
-<span class="c-dim">(cached workspace index · 2.2ms)</span>
-  [score: 5] devbox  (Node/React/Rust/Tauri) — local multi-CLI AI agent orchestrator`,
-
-    hub: `$ tapy hub add wshobson/agents
-<span class="c-ok">✓</span> Synced agents & skills from wshobson/agents (~/.tapy/catalog/wshobson-agents)
-
-$ tapy --agent rust-pro "review src/server.rs for edge cases"
-<span class="c-dim">  ↳ [hub]  loaded agent 'rust-pro' (wshobson-agents)</span>
-Reviewed src/server.rs — found CSRF, Content-Length overflow, and concurrency edge cases...`
-  };
-
-  const demoCode = document.getElementById('demoCode');
-  const tabs = document.querySelectorAll('.demo-tab');
-  function setTab(name) {
-    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-    demoCode.innerHTML = demos[name] || '';
-  }
-  tabs.forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
-  setTab('context');
-
-  const copyBtn = document.getElementById('copyInstall');
-  copyBtn.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('installCmd').textContent);
-    copyBtn.textContent = 'Copied';
-    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+  const cmdEl = document.getElementById('installCmd');
+  const copyBtn = document.getElementById('copyBtn');
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cmdEl.textContent = btn.dataset.cmd;
+      copyBtn.textContent = 'Copy';
+      copyBtn.classList.remove('copied');
+    });
+  });
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(cmdEl.textContent);
+      copyBtn.textContent = 'Copied ✓';
+      copyBtn.classList.add('copied');
+      setTimeout(() => { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('copied'); }, 1800);
+    } catch {}
   });
 </script>
 </body>
