@@ -285,7 +285,8 @@ fn inspect_port(port: u16) -> Result<String, String> {
     #[cfg(not(target_os = "macos"))]
     if let Ok(out) = Command::new("ss").args(["-tulpn"]).output() {
         let needle = format!(":{port}");
-        let lines: Vec<&str> = String::from_utf8_lossy(&out.stdout)
+        let text = String::from_utf8_lossy(&out.stdout);
+        let lines: Vec<&str> = text
             .lines()
             .filter(|l| l.contains(&needle))
             .collect();
