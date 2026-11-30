@@ -46,6 +46,19 @@
 
 ---
 
+## Live Demo (Choreographed & Recorded by `tapy` Itself)
+
+> *Every window switch, hotkey toggle, mouse click, and typed command in this 28-second macOS recording was driven live by `tapy act` — watch the floating HUD morph from **Chrome** to **Terminal + Rust + Git + PostgreSQL**, answer on-device with **Apple Intelligence (`$0`)**, and sniff the project in `68ms`.*
+
+<div align="center">
+  <a href="https://umairbaig8.github.io/tapy/demo.mp4">
+    <img src="./docs/demo.gif" alt="tapy live macOS demo — Chrome to Terminal App-Aware Dock morph, on-device Apple Intelligence reply, and instant CLI sniff" width="100%" />
+  </a>
+  <p><sub><a href="https://umairbaig8.github.io/tapy/demo.mp4">Watch crisp 1080p MP4 →</a></sub></p>
+</div>
+
+---
+
 ## Why `tapy`?
 
 Most AI agent frameworks require a Python `venv` or `node_modules` tree, a pile of API keys, dozens of brittle MCP server processes, and dump raw history into every prompt. **`tapy` is built like a native systems tool:**
