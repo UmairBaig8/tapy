@@ -1,0 +1,45 @@
+name: Bug Report
+description: Report a bug, crash, or unexpected behavior in tapy
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **tapy**! Please fill out the details below so we can reproduce and fix the issue quickly.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear, concise description of the bug.
+      placeholder: "When running `tapy dock`, ..."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run `tapy ...`
+        2. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tapy Version & OS
+      description: Output of `tapy --help` / `uname -a`
+      placeholder: "v0.2.0 · macOS 26 (Apple Silicon) / Ubuntu 24.04"
+    validations:
+      required: true
+  - type: input
+    id: brain
+    attributes:
+      label: Active AI Brain(s)
+      placeholder: "apple-ai, agy, claude, ollama:phi4, etc."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Output / Logs
+      description: Please redact any secrets or tokens before pasting.
+      render: shell

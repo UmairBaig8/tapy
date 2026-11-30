@@ -1,0 +1,32 @@
+name: Request a New Driver
+description: Propose a new built-in URI scheme driver (e.g., linear://, stripe://, nomad://)
+title: "[driver]: "
+labels: ["driver", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose a new built-in driver for **tapy**. Tip: you can also prototype any custom driver today with `tapy drivers --create`!
+  - type: input
+    id: scheme
+    attributes:
+      label: Proposed URI Scheme
+      placeholder: "e.g. linear://, jira://, supabase://, tailscale://"
+    validations:
+      required: true
+  - type: textarea
+    id: actions
+    attributes:
+      label: Key Actions & Safety Tiers
+      description: Break down what should be Read (auto), Mutate ([y/N]), and Destructive (CONFIRM).
+      placeholder: |
+        - Read: list, get, search
+        - Mutate: create, update
+        - Destructive: delete
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Underlying Protocol / CLI / API
+      description: Pure-Rust TCP/HTTP, existing CLI wrapper, or Unix socket? Remember tapy has 0 external Cargo dependencies.

@@ -1,32 +1,64 @@
 <div align="center">
 
-<img src="./docs/logo-wordmark.svg" alt="tapy" width="200" />
+<a href="https://umairbaig8.github.io/tapy/">
+  <img src="./docs/logo-wordmark.svg" alt="tapy" width="210" />
+</a>
 
 ### **Tap into anything. Talk to it.**
 
-A **1.1 MB** zero-dependency Rust sidecar agent that auto-sniffs your machine in milliseconds and safely talks to **23+ local, cloud, database, container, browser, macOS, hardware, and custom targets**.
+**One ~1.2 MB, zero-dependency Rust binary** that auto-sniffs your machine in `< 60 ms` and connects your AI brains to **23+ local, cloud, database, container, browser, macOS, hardware, and custom targets** — guarded by a deterministic 3-tier safety gate.
 
-[![Website](https://img.shields.io/badge/Website-umairbaig8.github.io%2Ftapy-22D3EE?style=flat-square&labelColor=14161D)](https://umairbaig8.github.io/tapy/)
-[![Release](https://img.shields.io/github/v/release/UmairBaig8/tapy?style=flat-square&color=34D399&labelColor=14161D)](https://github.com/UmairBaig8/tapy/releases)
-[![Zero Dependencies](https://img.shields.io/badge/Cargo%20Deps-0-22D3EE?style=flat-square&labelColor=14161D)](#)
-[![Drivers](https://img.shields.io/badge/Built--in%20Drivers-23%20%2B%20Custom-34D399?style=flat-square&labelColor=14161D)](#built-in-universal-drivers-23--custom)
-[![License: MIT](https://img.shields.io/badge/License-MIT-989EAB?style=flat-square&labelColor=14161D)](./LICENSE)
+<p>
+  <a href="https://github.com/UmairBaig8/tapy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/UmairBaig8/tapy/ci.yml?branch=main&style=flat-square&label=CI&labelColor=14161D&color=34D399" alt="CI" /></a>
+  <a href="https://github.com/UmairBaig8/tapy/releases/latest"><img src="https://img.shields.io/github/v/release/UmairBaig8/tapy?style=flat-square&labelColor=14161D&color=22D3EE" alt="Release" /></a>
+  <a href="./Cargo.toml"><img src="https://img.shields.io/badge/Cargo%20Deps-0-22D3EE?style=flat-square&labelColor=14161D" alt="Zero Dependencies" /></a>
+  <a href="#built-in-universal-drivers-23--custom"><img src="https://img.shields.io/badge/Drivers-23%20%2B%20Custom-34D399?style=flat-square&labelColor=14161D" alt="23+ Drivers" /></a>
+  <a href="https://umairbaig8.github.io/tapy/"><img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Linux-818CF8?style=flat-square&labelColor=14161D" alt="Platforms" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-989EAB?style=flat-square&labelColor=14161D" alt="MIT License" /></a>
+</p>
+
+<p>
+  <a href="https://umairbaig8.github.io/tapy/"><strong>Website</strong></a> ·
+  <a href="#install-zero-prerequisites">Install</a> ·
+  <a href="#why-tapy">Why tapy?</a> ·
+  <a href="#native-macos-menu-bar--app-aware-sidecar-tapy-dock">macOS Dock</a> ·
+  <a href="#zero-config-multi-brain-routing">Multi-Brain</a> ·
+  <a href="#built-in-universal-drivers-23--custom">23+ Drivers</a> ·
+  <a href="#ultra-low-token-distilled-memory">Memory</a> ·
+  <a href="#security--3-tier-safety-gate">Safety</a> ·
+  <a href="./CONTRIBUTING.md">Contributing</a>
+</p>
+
+<br />
+
+<a href="https://umairbaig8.github.io/tapy/">
+  <img src="./docs/hero-banner.png" alt="tapy — Universal Zero-Config Rust Sidecar Agent & macOS Menu Bar HUD" width="100%" />
+</a>
 
 </div>
 
+<br />
+
+| `0` Cargo Crates | `~1.2 MB` Binary | `< 60 ms` Sniff (`$0`) | `$0` Idle `watch` | `~150` Token Memory | `23+` Drivers + Custom |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| Pure Rust `std` only | Instant cold starts | 7 parallel sniffers | Polls silently until diff | Top-K distilled recall | Built-in + TOML AI builder |
+
 ---
 
-## Highlights
+## Why `tapy`?
 
-* **Zero External Cargo Crates (~1.1 MB Native Binary):** Pure Rust `std` only. No Python `venv`, no `node_modules`, no heavy runtime.
-* **Instant Context Sniffing (< 60ms, $0 Tokens):** Runs 7 sniffers in parallel (`folder`, `git`, `ports`, `hardware`, `mcp`, `app`, `cli`), walks up to the true project root, and hides unrelated noise by default (`--all` to see everything).
-* **Zero API Key Friction:** Auto-detects **Apple Intelligence** (on-device macOS 26+ `FoundationModels`, $0 offline), installed AI CLIs (**`agy`**, **`claude`**, **`codex`**, **`gemini`**, **`opencode`**, **`command-code`**, **`hermes`**, **`goose`**, **`amp`**, or any custom `TAPY_CLI_CMD`), local LLMs (**Ollama**, **LM Studio**), and cloud API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`).
-* **23 Built-In Drivers + Custom User Drivers:** Talk to workspaces, Git, GitHub, SQLite, Postgres, Redis, MQTT, Docker, Kubernetes, AWS, SSH, processes, network/TLS, local files/CSV/logs, Apple Calendar/Reminders/Notes/Finder/Mail, HTTP/OpenAPI, browsers, macOS apps/mouse/audio, Arduino serial, external MCP servers, CLIs — **plus your own custom `scheme://` drivers** built interactively with `tapy drivers --create`.
-* **Native macOS Menu Bar + App-Aware Sidecar (`tapy dock`):** Custom Retina Menu Bar icon + frosted-glass `NSPanel` toggled from any app via **`⌘⇧T`** (or **`⌥Space`**), automatically adapts to your active Browser tab, Terminal `cwd`, Finder folder, IDE project, or macOS Desktop, and supports 1-command login auto-start (`tapy dock --autostart`).
-* **Smart Multi-Brain Routing & Distilled Low-Token Memory:** Auto-routes Quick/Watch turns to `$0` local models (`apple-ai`, Ollama `phi4`), Coding/Vision turns to your coding CLIs (`agy`, `claude`, `codex`, `command-code`, `hermes`), with automatic fallback chains and unlimited distilled global + project memory (`~150 tokens` relevant top-K injection, never raw chat dumps).
-* **Continuous Reactive Watch (`tapy watch`):** Polls any Read-tier target for **$0 tokens while unchanged** and triggers your AI brain only on state change.
-* **Native Screen Vision (`tapy see`) & Voice (`tapy listen`):** Capture your screen or inspect `--image` files with multimodal vision, or talk hands-free with Apple `SFSpeechRecognizer` + TTS.
-* **Universal 3-Tier Safety Gate:** Every built-in and custom driver enforces `read` (auto), `mutate` (`[y/N]`), and `destructive` (explicit `CONFIRM`, always blocked over MCP/HTTP).
+Most AI agent frameworks require a Python `venv` or `node_modules` tree, a pile of API keys, dozens of brittle MCP server processes, and dump raw history into every prompt. **`tapy` is built like a native systems tool:**
+
+| Capability | `tapy` (Rust) | Typical Python / JS Agents | Standalone MCP Servers |
+| :--- | :--- | :--- | :--- |
+| **Install & Footprint** | **Single ~1.2 MB binary, `0` crates** | `venv` / `node_modules` (100–500 MB+) | Dozens of separate runtimes & JSON configs |
+| **Cold Context Discovery** | **`< 60 ms`, `$0` tokens** (7 parallel sniffers) | Slow startup, burns tokens probing | Manual per-server wiring |
+| **API Key Friction** | **Zero** — uses Apple Intelligence, `agy`, `claude`, `codex`, `gemini`, `ollama`, or keys | Mandatory paid API keys | Depends on host client |
+| **Multi-Brain Routing** | **Built-in 3-lane router + auto-failover** (`quick`, `coding`, `vision`) | Single model for everything | N/A |
+| **Safety Enforcement** | **Hard Rust 3-tier gate** (`Read` / `[y/N]` / `CONFIRM`, destructive blocked over MCP) | Prompt-only guardrails | Inconsistent per server |
+| **Native macOS Sidecar** | **Menu Bar + App-Aware `⌘⇧T` HUD** (Browser, Terminal, Finder, IDE, Desktop) | Terminal-only or heavy Electron app | None |
+| **Continuous Monitoring** | **`tapy watch` (`$0` tokens while unchanged)** | Expensive polling loops | None |
+| **Personalization & Memory** | **Unlimited distilled store, `~150` tok top-K injection** (never raw logs) | Bloated raw chat dumps | Stateless |
 
 ---
 
@@ -37,7 +69,7 @@ A **1.1 MB** zero-dependency Rust sidecar agent that auto-sniffs your machine in
 brew install UmairBaig8/tap/tapy
 ```
 
-### 1-Line Prebuilt Binary (No Rust or Git Required)
+### 1-Line Prebuilt Binary (SHA-256 Verified — No Rust or Git Needed)
 ```bash
 curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh
 ```
@@ -47,7 +79,7 @@ curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh
 cargo install --git https://github.com/UmairBaig8/tapy
 ```
 
-### Self-Update Anytime (SHA-256 Verified)
+### Self-Update Anytime
 ```bash
 tapy update            # downloads latest GitHub Release & verifies SHA-256
 tapy update --check    # dry-run version check
@@ -55,44 +87,92 @@ tapy update --check    # dry-run version check
 
 ---
 
-## Quick Start
+## 30-Second Quick Start
 
 ```bash
-# 1. Check detected AI brains & drivers (1-keypress authorization)
+# 1. Auto-detect installed AI brains & pick your routing in 1 keypress
 tapy setup
 
-# 2. Sniff nearby context (< 60ms, $0 tokens)
+# 2. Sniff everything relevant around you (< 60 ms, $0 tokens)
 tapy
 tapy --all
 
-# 3. Talk to anything in natural language
-tapy "what is this project and how do I run it?"
-tapy "check aws://cost for this month and list any running EC2 instances"
+# 3. Talk to any combination of local, cloud, DB, browser, or macOS targets
+tapy "compare my git diff with docker://api errors and check postgres://localhost/app"
+tapy "check aws://cost for this month and list any firing aws://alarms"
 tapy "what is on apple://calendar today and list open apple://reminders"
-tapy "what is hogging RAM or port 3000 right now?"
+tapy "what process is hogging RAM or holding port 3000?"
 
-# 4. Launch the macOS Menu Bar + Global Hotkey Sidecar (returns prompt immediately)
+# 4. Launch the macOS Menu Bar + App-Aware Floating Sidecar (returns prompt immediately)
 tapy dock                      # Menu Bar icon + ⌘⇧T floating HUD
 tapy dock --hotkey opt-space   # switch & remember ⌥Space
-tapy dock --autostart          # optional: launch in Menu Bar on macOS login
-tapy dock --stop               # stop background dock
+tapy dock --autostart          # start automatically in Menu Bar on macOS login
+tapy dock --stop               # cleanly stop background dock
 
-# 5. Continuous Reactive Watch ($0 tokens when idle)
+# 5. Continuous Reactive Watch ($0 tokens while unchanged)
 tapy watch http://127.0.0.1:8000/health --every 15s --on "notify me if unhealthy" -y
 tapy watch docker://api --every 10s --on "notify me on 500 error" -y
-tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm fires" -y
 
-# 6. Screen Vision & Voice
-tapy see "what error is on my screen right now?"
+# 6. Native Screen Vision & Voice
+tapy see "explain the stack trace on my screen and suggest the fix"
 tapy listen --once -y
+```
+
+---
+
+## Flagship Capabilities
+
+### Native macOS Menu Bar + App-Aware Sidecar (`tapy dock`)
+Press **`⌘⇧T`** (or **`⌥Space`**) from any app to summon a lightweight frosted-glass native `NSPanel` HUD — no Electron, zero memory bloat. `tapy dock` automatically inspects what is in front of you and shifts its live context chips in real time:
+- **Chrome / Safari / Arc / Brave:** Shows the active page title, URL, WebMCP tools, and clickable page actions.
+- **Terminal / iTerm / Ghostty / Warp:** Reads the live shell `cwd` and surfaces that project's Git status, dev servers, and databases.
+- **VS Code / Cursor / Antigravity / JetBrains / Xcode / Zed:** Matches your active IDE window to its workspace folder.
+- **Finder & Apple Apps:** Adapts to your front Finder folder, Calendar, Reminders, Notes, or Mail.
+- **macOS Desktop (No App Open):** Switches cleanly to OS-level controls (battery, audio, processes, network, calendar, screen vision).
+
+### Zero-Config Multi-Brain Routing
+Don't pay frontier prices for simple checks — and don't get stuck when one provider hits a rate limit. `tapy setup` auto-detects every brain on your machine and lets you assign **ordered comma-separated failover chains** across 3 intent lanes:
+- **Quick / Watch (`$0` local first):** On-device **Apple Intelligence** (macOS 26+ `FoundationModels`, `$0 · offline`), **Ollama** multi-model (`ollama:phi4`, `ollama:qwen2.5`), **LM Studio**.
+- **Coding / Deep:** Your already-authenticated CLIs — **`agy`** (Antigravity), **`claude`**, **`codex`**, **`gemini`**, **`opencode`**, **`command-code`**, **`hermes`**, **`goose`**, **`amp`**, or any custom `TAPY_CLI_CMD`.
+- **Vision (`tapy see`):** Multimodal routing across Anthropic, OpenAI, Gemini, Ollama vision models, or vision-capable CLIs.
+- **Automatic Failover:** If the first brain is offline, unauthenticated, or rate-limited, `tapy` transparently falls through to the next brain in your chain.
+
+### Ultra-Low-Token Distilled Memory
+Dumping raw chat logs into every turn wastes tokens and degrades accuracy. `tapy` uses a **two-layer distilled memory architecture** built in pure Rust:
+- **Unlimited Distilled Storage:** Global preferences (`~/.tapy/profile.mem`) + per-project facts & 1-line turn summaries.
+- **Passive `$0` Extra-Call Learning:** Extracts reusable user & project facts directly alongside each final answer — zero extra LLM calls.
+- **Pure-Rust Top-K Relevance Retrieval:** Scores and injects only the most relevant facts for your current prompt, hard-capped to **`~150` tokens** (never raw chat history).
+- **Full Transparency & Control:** `tapy remember --global "prefer bun over npm"`, `tapy remember "staging DB runs on port 5433"`, `tapy memory` (shows exact injected token estimate), `tapy memory --clear`.
+
+### Continuous Reactive Watch, Screen Vision & Voice
+- **`tapy watch`:** Polls any Read-tier target (`http://`, `docker://`, `k8s://`, `aws://`, `postgres://`, `redis://`, `mqtt://`, `file://`, `custom://`) at your interval. Spends **$0 tokens while state is unchanged** and invokes your AI brain only when a diff triggers.
+- **`tapy see`:** Captures a Retina screenshot (auto-scaled via `sips -Z 1440`) or inspects `--image <path>` with multimodal vision.
+- **`tapy listen`:** Hands-free macOS voice loop powered by native Apple `SFSpeechRecognizer` and TTS.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["CLI · macOS Dock (⌘⇧T) · Voice · MCP Server"] --> S["7 Parallel Sniffers<br/>(<60ms · $0 tokens)"]
+    S --> A["ReAct Agent Loop<br/>(Slim Context + Passive Learning)"]
+    M["Distilled Memory Store<br/>(Global + Project · ~150 tok Top-K)"] --> A
+    R["Multi-Brain Router<br/>quick -> apple-ai/ollama<br/>coding/vision -> agy/claude/codex<br/>(+ auto failover chains)"] <--> A
+    A --> G{"Universal 3-Tier<br/>Safety Gate (Rust)"}
+    G -->|"Read (Auto)"| D["23 Built-In Drivers<br/>+ Custom ~/.tapy/drivers/*.toml"]
+    G -->|"Mutate ([y/N])"| D
+    G -->|"Destructive (CONFIRM)<br/>Blocked over MCP/HTTP"| D
 ```
 
 ---
 
 ## Built-In Universal Drivers (23 + Custom)
 
+Every built-in and custom driver implements the same lazy `introspect()` + safety-gated `act()` contract:
+
 | Category | Driver | URI Scheme | Read (Auto) | Mutate (`[y/N]`) | Destructive (`CONFIRM`) |
-|---|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :--- | :--- |
 | **Code** | **Workspace** | `workspace:///path` | `radar`, `dirty`, `find`, `bloat` | — | `clean <cache>` |
 | **Code** | **Git** | `git:///repo` | `status`, `diff`, `log`, `branches` | `add`, `commit`, `stash`, `checkout` | `reset --hard`, `clean`, `-D` |
 | **Code** | **GitHub** | `gh://[owner/repo]` | `prs`, `pr_diff`, `runs`, `run_logs`, `issues` | `issue_create`, `pr_comment`, `run_rerun` | `pr_merge`, `pr_close`, `issue_close` |
@@ -111,8 +191,8 @@ tapy listen --once -y
 | **macOS** | **Apple Apps** | `apple://calendar\|...` | `today`, `upcoming`, `list`, `search`, `read`, `selection`, `unread` | `add`, `create`, `complete`, `open`, `reveal` | `delete`, `send` |
 | **macOS** | **Desktop & Web** | `app://<bundle_id>` | `windows`, `menus`, `ui_tree`, `active_tab`, `read_page` | `click`, `menu`, `type`, `shortcut`, `click_page`, `fill_page`, `eval_js` | `quit` |
 | **macOS** | **System & Mouse** | `sys://macos` | `info`, `mouse_pos`, `volume`, `battery`, `clipboard`, `accessories` | `mouse_*`, `type`, `shortcut`, `set_volume`, `dark_mode`, `notify`, `screenshot` | `sleep`, `lock` |
-| **Web** | **HTTP / OpenAPI** | `http(s)://...` | OpenAPI probe, `GET`, `HEAD` | `POST`, `PUT`, `PATCH` | `DELETE` |
-| **Web** | **Chrome CDP** | `cdp://127.0.0.1:9222` | `tabs`, `read_dom` | `navigate`, `click`, `fill`, `eval` | `close_tab` |
+| **Web** | **HTTP / OpenAPI** | `http(s)://...` | OpenAPI/Swagger probe, `GET`, `HEAD` | `POST`, `PUT`, `PATCH` | `DELETE` |
+| **Web** | **Chrome CDP** | `cdp://127.0.0.1:9222` | `tabs`, `read_dom`, WebMCP discovery | `navigate`, `click`, `fill`, `eval` | `close_tab` |
 | **Hardware** | **Arduino / Serial** | `serial:///dev/...` | `read`, `boards`, sketch `read` | `send`, `baud`, `compile` | `upload` |
 | **Bridge** | **External MCP** | `mcp://<server>` | `tools/list`, read-like tools | state-changing MCP tools | delete/drop/reset tools |
 | **Bridge** | **Any CLI** | `cli://<bin>` | `--help`, read-only subcommands | general execution | `rm`, `--force`, `prune` |
@@ -122,7 +202,7 @@ tapy listen --once -y
 
 ## Custom User Drivers (Zero Rust Needed)
 
-Tap any internal company API, Slack webhook, Home Assistant instance, or custom script without touching Rust:
+Tap any internal company API, Slack webhook, Home Assistant instance, or custom script in 30 seconds:
 
 ```bash
 # Interactive AI builder (clarifies URL & env vars, previews TOML & safety tiers before saving)
@@ -133,7 +213,9 @@ tapy drivers --init mytool
 tapy drivers
 ```
 
-### Example: `~/.tapy/drivers/slack.toml`
+<details>
+<summary><strong>Example: <code>~/.tapy/drivers/slack.toml</code> (works across CLI, Dock, Watch, Voice & MCP)</strong></summary>
+
 ```toml
 name = "slack"
 scheme = "slack://"
@@ -144,11 +226,15 @@ tier = "mutate"
 description = "Post a message to Slack"
 cmd = "curl -fsSL -X POST -H 'Content-type: application/json' -d \"{\\\"text\\\":\\\"$TAPY_PAYLOAD\\\"}\" \"$SLACK_WEBHOOK_URL\""
 ```
-Once saved, `slack://` works automatically in `tapy act`, `tapy watch`, `tapy chat`, `tapy dock`, `tapy listen`, and `tapy mcp`.
+
+</details>
 
 ---
 
-## Multi-Project Workspace Superpowers
+## Real-World Playbooks
+
+<details>
+<summary><strong>Workspace Superpowers (Multi-Repo Radar, Instant Search & Bloat Cleaner)</strong></summary>
 
 ```bash
 tapy radar ~/WSpace --dirty               # Parallel multi-repo Git status
@@ -157,15 +243,16 @@ tapy bloat ~/WSpace --top 15              # Rank reclaimable node_modules / targ
 tapy clean "old-app/.venv" --dir ~/WSpace # Allowlisted cache deletion (requires CONFIRM)
 ```
 
----
+</details>
 
-## Use `tapy` From Any AI Coding Agent (MCP & Skill)
+<details>
+<summary><strong>Use <code>tapy</code> From Any AI Coding Agent (MCP Server, SKILL.md & Agent Hub)</strong></summary>
 
 ```bash
 # Install universal SKILL.md into Antigravity, Claude Code, Codex, OpenCode, or Cursor
 tapy skill --install ~/.agents/skills
 
-# Print MCP server config JSON (exposes 7 stdio tools; destructive always blocked)
+# Print MCP server config JSON (exposes 7 stdio tools; destructive actions always blocked)
 tapy skill --mcp-config
 
 # Pull specialist agent/skill catalogs on demand (zero bundled third-party code)
@@ -174,16 +261,56 @@ tapy hub match
 tapy --agent rust-pro "review src/server.rs for concurrency edge cases"
 ```
 
+</details>
+
+<details>
+<summary><strong>DevOps, Cloud & Incident Triage</strong></summary>
+
+```bash
+tapy "check k8s://prod for crashing pods and show their last 40 log lines"
+tapy "check net://api.myapp.com TLS certificate expiry and HTTP headers"
+tapy "inspect ssh://prod-box disk usage and failed systemd services"
+tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm fires" -y
+```
+
+</details>
+
 ---
 
-## Security & Architecture
+## Security & 3-Tier Safety Gate
 
-* **3-Tier Safety Gate** enforced in Rust before every action (`Read` / `Mutate` / `Destructive`).
-* **Read-only DB protection:** SQLite opens with `-readonly`; Postgres sets `PGOPTIONS="-c default_transaction_read_only=on"`.
-* **Credential redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are redacted automatically.
-* **Hardened Sidecar Bridge:** Loopback-only HTTP server with per-session 128-bit `/dev/urandom` `X-Tapy-Token` CSRF protection and strict `Origin` / `Sec-Fetch-Site` validation.
-* **Zero External Cargo Crates:** Pure Rust `std` — ~1.1 MB release binary with 44+ unit tests.
+Every safety boundary is enforced in Rust before a single action executes — never left to prompt hope:
 
-## License
+- **Universal 3-Tier Gate:** `Read` (auto) · `Mutate` (`[y/N]`) · `Destructive` (must type `CONFIRM`, **unconditionally blocked** over `tapy mcp` & local HTTP).
+- **Read-Only DB Locks:** SQLite opens with `-readonly`; PostgreSQL runs queries in `default_transaction_read_only=on`.
+- **Automatic Credential Redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are scrubbed before returning output.
+- **Hardened Loopback Bridge:** `127.0.0.1` only, per-session 128-bit `/dev/urandom` `X-Tapy-Token`, strict `Origin` / `Sec-Fetch-Site` CSRF checks.
+- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 45+ unit tests.
 
-[MIT](./LICENSE)
+See [SECURITY.md](./SECURITY.md) for our vulnerability disclosure policy.
+
+---
+
+## Contributing & Community
+
+We welcome PRs for new built-in drivers, Linux/macOS polish, custom driver templates, and documentation improvements!
+
+- Read [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, architecture map, and how to add a driver in one Rust file.
+- Review our [Code of Conduct](./CODE_OF_CONDUCT.md) and [Changelog](./CHANGELOG.md).
+- Join [GitHub Discussions](https://github.com/UmairBaig8/tapy/discussions) to share your `~/.tapy/drivers/*.toml` recipes or request drivers.
+
+### Built By
+
+Created by **[@UmairBaig8](https://github.com/UmairBaig8)** and co-authored with **[Antigravity (`agy`)](https://github.com/UmairBaig8/tapy)** — engineered together from zero lines of code to 23+ universal drivers with `0` external crates.
+
+<div align="center">
+
+<br />
+
+If `tapy` saves you time or simplifies your workflow, consider giving it a **Star** — it helps more developers discover zero-dependency native AI tooling!
+
+[![Star History Chart](https://api.star-history.com/svg?repos=UmairBaig8/tapy&type=Date)](https://star-history.com/#UmairBaig8/tapy&Date)
+
+**Licensed under [MIT](./LICENSE)**
+
+</div>

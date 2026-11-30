@@ -1,0 +1,24 @@
+name: Feature Request
+description: Suggest a new capability, workflow, or improvement for tapy
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What workflow are you trying to streamline with tapy?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the CLI UX, flag, or behavior you'd love to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any existing drivers, custom TOML drivers, or workarounds?

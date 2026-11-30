@@ -2,7 +2,14 @@
 name = "tapy"
 version = "0.2.0"
 edition = "2021"
+authors = ["Umair Baig <https://github.com/UmairBaig8>", "Antigravity (agy)"]
 description = "Universal zero-config sidecar agent — tap into anything and talk to it"
+license = "MIT"
+repository = "https://github.com/UmairBaig8/tapy"
+homepage = "https://umairbaig8.github.io/tapy/"
+readme = "README.md"
+keywords = ["ai", "agent", "cli", "mcp", "devops"]
+categories = ["command-line-utilities", "development-tools"]
 
 [profile.release]
 opt-level = "z"

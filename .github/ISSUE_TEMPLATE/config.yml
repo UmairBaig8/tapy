@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions & Show-and-Tell
+    url: https://github.com/UmairBaig8/tapy/discussions
+    about: Ask questions, share custom ~/.tapy/drivers/*.toml creations, or discuss ideas.
+  - name: Report a Security Vulnerability
+    url: https://github.com/UmairBaig8/tapy/security/advisories/new
+    about: Please report security issues privately via GitHub Security Advisories.
+  - name: Website & Docs
+    url: https://umairbaig8.github.io/tapy/
+    about: Quick start, driver catalog, and install instructions.

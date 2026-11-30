@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Test & Build (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Enforce zero external Cargo dependencies
+        run: |
+          if grep -qE '^\[dependencies\]' Cargo.toml; then
+            echo "ERROR: Cargo.toml must remain zero-dependency (pure Rust std)."
+            exit 1
+          fi
+
+      - name: Run unit tests
+        run: cargo test --verbose
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Report binary size
+        run: ls -lh target/release/tapy
