@@ -10,6 +10,7 @@
 
 <p>
   <a href="https://github.com/UmairBaig8/tapy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/UmairBaig8/tapy/ci.yml?branch=main&style=flat-square&label=CI&labelColor=14161D&color=34D399" alt="CI" /></a>
+  <a href="https://crates.io/crates/tapy"><img src="https://img.shields.io/crates/v/tapy?style=flat-square&label=crates.io&labelColor=14161D&color=22D3EE" alt="crates.io" /></a>
   <a href="https://github.com/UmairBaig8/tapy/releases/latest"><img src="https://img.shields.io/github/v/release/UmairBaig8/tapy?style=flat-square&labelColor=14161D&color=22D3EE" alt="Release" /></a>
   <a href="./Cargo.toml"><img src="https://img.shields.io/badge/Cargo%20Deps-0-22D3EE?style=flat-square&labelColor=14161D" alt="Zero Dependencies" /></a>
   <a href="#built-in-universal-drivers-23--custom"><img src="https://img.shields.io/badge/Drivers-23%20%2B%20Custom-34D399?style=flat-square&labelColor=14161D" alt="23+ Drivers" /></a>
@@ -74,9 +75,9 @@ brew install UmairBaig8/tap/tapy
 curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh
 ```
 
-### Cargo (Rust Users)
+### Cargo (crates.io)
 ```bash
-cargo install --git https://github.com/UmairBaig8/tapy
+cargo install tapy
 ```
 
 ### Self-Update Anytime

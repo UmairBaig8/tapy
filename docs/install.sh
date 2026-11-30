@@ -42,7 +42,7 @@ case "$OS" in
     esac
     ;;
   *)
-    err "unsupported OS: $OS (build from source with: cargo install --git https://github.com/$REPO)"
+    err "unsupported OS: $OS (build from source with: cargo install tapy)"
     ;;
 esac
 
