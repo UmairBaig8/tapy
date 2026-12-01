@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Documentation — tapy v0.2.0</title>
+<meta name="description" content="Complete CLI reference, 23+ universal drivers, custom TOML driver guide, multi-brain routing, macOS Dock, distilled memory, MCP server, and security docs for tapy." />
+<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #07080C;
+    --bg-elev: #0E1017;
+    --surface: #12151E;
+    --surface-2: #181C28;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #F4F6FA;
+    --text-2: #C5CBD8;
+    --muted: #8B93A6;
+    --dim: #5C6375;
+    --cyan: #22D3EE;
+    --cyan-soft: rgba(34, 211, 238, 0.11);
+    --emerald: #34D399;
+    --emerald-soft: rgba(52, 211, 153, 0.12);
+    --amber: #FBBF24;
+    --amber-soft: rgba(251, 191, 36, 0.12);
+    --red: #F87171;
+    --red-soft: rgba(248, 113, 113, 0.12);
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Top Nav */
+  nav.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 60px;
+    background: rgba(7, 8, 12, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.025em;
+  }
+  .logo:hover { text-decoration: none; }
+  .logo svg { width: 22px; height: 22px; }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--emerald);
+    background: var(--emerald-soft);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .top-links a { color: var(--muted); }
+  .top-links a:hover, .top-links a.active { color: var(--text); text-decoration: none; }
+  .top-cta {
+    color: var(--text) !important;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+  }
+  .top-cta:hover { border-color: var(--cyan); }
+
+  /* Layout */
+  .layout {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    min-height: calc(100vh - 60px);
+  }
+
+  /* Sidebar */
+  aside.sidebar {
+    position: sticky;
+    top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    padding: 20px 16px 40px;
+    background: rgba(14, 16, 23, 0.55);
+  }
+  .doc-search {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    outline: none;
+    margin-bottom: 18px;
+  }
+  .doc-search:focus { border-color: var(--cyan); }
+  .doc-search::placeholder { color: var(--dim); }
+
+  .side-group { margin-bottom: 18px; }
+  .side-title {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    padding: 0 8px 6px;
+  }
+  .side-link {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    transition: all 0.12s ease;
+  }
+  .side-link:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+    text-decoration: none;
+  }
+  .side-link.active {
+    color: var(--cyan);
+    background: var(--cyan-soft);
+    font-weight: 500;
+  }
+
+  /* Main Content */
+  main.content {
+    padding: 40px 48px 96px;
+    max-width: 960px;
+  }
+  .doc-section {
+    padding-bottom: 48px;
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 76px;
+  }
+  .doc-section:last-child { border-bottom: none; }
+  .doc-section.hidden { display: none; }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: clamp(30px, 4vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    margin-bottom: 14px;
+  }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin-bottom: 12px;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 22px 0 8px;
+  }
+  p { color: var(--text-2); font-size: 14.5px; margin-bottom: 14px; }
+  ul { margin: 0 0 16px 20px; color: var(--text-2); font-size: 14.5px; }
+  li { margin-bottom: 6px; }
+  strong { color: var(--text); }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    color: var(--cyan);
+    background: rgba(34, 211, 238, 0.08);
+    border: 1px solid rgba(34, 211, 238, 0.14);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+
+  /* Code Blocks */
+  .code-wrap {
+    position: relative;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    margin: 14px 0 18px;
+    overflow: hidden;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .copy-mini {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .copy-mini:hover { color: var(--text); border-color: var(--cyan); }
+  .copy-mini.copied { color: var(--emerald); border-color: rgba(52, 211, 153, 0.45); }
+  pre {
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  pre code {
+    background: none;
+    border: none;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  /* Tables */
+  .table-box {
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow-x: auto;
+    margin: 14px 0 20px;
+    background: var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 560px;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  th {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  td { color: var(--text-2); }
+
+  /* Callouts */
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    border-radius: 9px;
+    padding: 13px 16px;
+    margin: 14px 0 18px;
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .callout.warn { border-left-color: var(--amber); }
+  .callout.safe { border-left-color: var(--emerald); }
+
+  .tier-r { color: var(--emerald); font-family: var(--mono); font-weight: 600; }
+  .tier-m { color: var(--amber); font-family: var(--mono); font-weight: 600; }
+  .tier-d { color: var(--red); font-family: var(--mono); font-weight: 600; }
+
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    main.content { padding: 28px 20px 64px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="logo" href="./index.html">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M 52.5 22.0 A 22.8 22.8 0 1 1 42.0 11.5" stroke="#22D3EE" stroke-width="4.2" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="14.2" stroke="#22D3EE" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="13.5 8.8" transform="rotate(-18 32 32)"/>
+      <circle cx="32" cy="32" r="7" fill="#22D3EE"/>
+      <circle cx="48.1" cy="15.9" r="3.6" fill="#34D399"/>
+    </svg>
+    <span>tapy</span>
+    <span class="badge">v0.2.0 Docs</span>
+  </a>
+  <div class="top-links">
+    <a href="./index.html">Home</a>
+    <a href="./docs.html" class="active">Documentation</a>
+    <a href="https://crates.io/crates/tapy">crates.io</a>
+    <a class="top-cta" href="https://github.com/UmairBaig8/tapy">★ GitHub</a>
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar">
+    <input class="doc-search" id="docSearch" type="search" placeholder="Search commands, flags, drivers…" />
+
+    <div class="side-group">
+      <div class="side-title">Start</div>
+      <a class="side-link active" href="#install">Installation &amp; Updating</a>
+      <a class="side-link" href="#cli-reference">Complete CLI Reference (22)</a>
+      <a class="side-link" href="#sniff">Context Sniffing (tapy)</a>
+      <a class="side-link" href="#agent">Natural Language &amp; Chat</a>
+    </div>
+
+    <div class="side-group">
+      <div class="side-title">Core Superpowers</div>
+      <a class="side-link" href="#brains">Multi-Brain Setup &amp; Routing</a>
+      <a class="side-link" href="#dock">macOS Menu Bar &amp; Dock HUD</a>
+      <a class="side-link" href="#watch-vision-voice">Watch, Screen Vision &amp; Voice</a>
+      <a class="side-link" href="#memory">Distilled Low-Token Memory</a>
+      <a class="side-link" href="#workspace">Workspace Radar, Find &amp; Bloat</a>
+    </div>
+
+    <div class="side-group">
+      <div class="side-title">Drivers &amp; Integrations</div>
+      <a class="side-link" href="#drivers">23 Built-In Drivers (inspect/act)</a>
+      <a class="side-link" href="#custom-drivers">Custom TOML Drivers</a>
+      <a class="side-link" href="#mcp-hub">MCP Server, Skill &amp; Agent Hub</a>
+    </div>
+
+    <div class="side-group">
+      <div class="side-title">Configuration &amp; Security</div>
+      <a class="side-link" href="#config-env">config.toml &amp; Env Variables</a>
+      <a class="side-link" href="#safety">Universal 3-Tier Safety Gate</a>
+    </div>
+  </aside>
+
+  <main class="content" id="docContent">
+    <!-- ── 1. INSTALL ──────────────────────────────────────── -->
+    <section class="doc-section" id="install">
+      <div class="kicker">Getting Started</div>
+      <h1>tapy v0.2.0 Documentation</h1>
+      <p>Complete reference for every command, flag, built-in driver, custom TOML schema, multi-brain routing option, macOS Dock control, MCP tool, and environment variable in <strong>tapy</strong> — a ~1.2 MB pure-Rust (<code>0</code> external crates) universal sidecar agent.</p>
+
+      <h3>Install (Choose Any Channel)</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code># Homebrew (macOS &amp; Linux)
+brew install UmairBaig8/tap/tapy
+
+# Cargo (crates.io — compiles in ~20s with 0 external crates)
+cargo install tapy
+
+# Direct SHA-256 verified prebuilt binary (no Rust or Git required)
+curl -fsSL https://umairbaig8.github.io/tapy/install.sh | sh
+
+# Self-update anytime (verifies SHA256SUMS.txt &amp; offers brain refresh)
+tapy update
+tapy update --check</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 2. COMPLETE CLI REFERENCE ───────────────────────── -->
+    <section class="doc-section" id="cli-reference">
+      <div class="kicker">Command Reference</div>
+      <h2>All 22 CLI Commands &amp; Aliases</h2>
+      <p>Every subcommand supported by <code>tapy</code> (run <code>tapy --help</code> anytime for the condensed CLI summary).</p>
+
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr><th>Command</th><th>Aliases</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>tapy [PATH] [FLAGS]</code></td><td><code>sniff</code></td><td>Parallel 7-sniffer context discovery (&lt;60ms, $0 tokens)</td></tr>
+            <tr><td><code>tapy "&lt;prompt&gt;"</code></td><td><code>ask</code></td><td>One-shot ReAct sidecar agent with automatic lazy driver binding</td></tr>
+            <tr><td><code>tapy chat [DIR]</code></td><td>—</td><td>Interactive multi-turn REPL with distilled memory</td></tr>
+            <tr><td><code>tapy setup</code></td><td>—</td><td>Interactive multi-brain router wizard, status check &amp; login autostart</td></tr>
+            <tr><td><code>tapy dock</code></td><td><code>ui</code></td><td>macOS Menu Bar icon + frosted-glass App-Aware floating HUD (<code>⌘⇧T</code> / <code>⌥Space</code>)</td></tr>
+            <tr><td><code>tapy inspect &lt;uri|name&gt;</code></td><td>—</td><td>Lazily bind any driver and introspect its live schema &amp; actions</td></tr>
+            <tr><td><code>tapy act &lt;uri|name&gt; &lt;act&gt; [body]</code></td><td>—</td><td>Execute a driver action directly through the 3-tier safety gate</td></tr>
+            <tr><td><code>tapy watch &lt;target&gt; [act]</code></td><td>—</td><td>Continuous reactive polling ($0 tokens while unchanged; AI wakes on diff)</td></tr>
+            <tr><td><code>tapy see [question]</code></td><td><code>vision</code></td><td>Retina screenshot capture or <code>--image PATH</code> multimodal vision</td></tr>
+            <tr><td><code>tapy listen</code></td><td><code>voice</code></td><td>Hands-free macOS voice loop (<code>SFSpeechRecognizer</code> + TTS)</td></tr>
+            <tr><td><code>tapy speak "&lt;text&gt;"</code></td><td>—</td><td>Speak text aloud using macOS native TTS (<code>--voice NAME</code>)</td></tr>
+            <tr><td><code>tapy drivers</code></td><td>—</td><td>List 23 built-in + custom drivers; <code>--create</code> AI builder or <code>--init</code> scaffold</td></tr>
+            <tr><td><code>tapy remember "&lt;note&gt;"</code></td><td>—</td><td>Save distilled project memory or <code>--global</code> user profile preference</td></tr>
+            <tr><td><code>tapy memory</code></td><td>—</td><td>Inspect injected token budget, global profile, project notes, or <code>--clear</code></td></tr>
+            <tr><td><code>tapy radar [DIR]</code></td><td>—</td><td>Parallel multi-repo Git &amp; tech stack radar across a workspace</td></tr>
+            <tr><td><code>tapy find &lt;query&gt;</code></td><td>—</td><td>Cached (~2ms) cross-project keyword search across stacks &amp; READMEs</td></tr>
+            <tr><td><code>tapy bloat [DIR]</code></td><td>—</td><td>Rank reclaimable <code>node_modules</code>, <code>target</code>, <code>.venv</code>, build caches</td></tr>
+            <tr><td><code>tapy clean &lt;rel_cache&gt;</code></td><td>—</td><td>Allowlisted build-cache removal (always requires typing <code>CONFIRM</code>)</td></tr>
+            <tr><td><code>tapy mcp</code></td><td>—</td><td>Stdio JSON-RPC MCP server exposing 7 safe tools (destructive blocked)</td></tr>
+            <tr><td><code>tapy skill</code></td><td>—</td><td>Print <code>SKILL.md</code>, <code>--mcp-config</code> JSON, or <code>--install DIR</code></td></tr>
+            <tr><td><code>tapy hub</code></td><td>—</td><td>Manage runtime Git specialist agent/skill catalogs (<code>add|list|match|update|remove</code>)</td></tr>
+            <tr><td><code>tapy update</code></td><td><code>upgrade</code></td><td>SHA-256 verified self-updater from GitHub Releases (<code>--check</code> dry run)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 3. SNIFFING ─────────────────────────────────────── -->
+    <section class="doc-section" id="sniff">
+      <div class="kicker">Zero-Token Orientation</div>
+      <h2>Context Sniffing (<code>tapy</code> / <code>tapy sniff</code>)</h2>
+      <p>Runs 7 sniffers in parallel (<code>folder</code>, <code>git</code>, <code>ports</code>, <code>hardware</code>, <code>mcp</code>, <code>app</code>, <code>cli</code>), walks upward to the true project root, detects the unified stack, and hides unrelated targets by default.</p>
+
+      <div class="table-box">
+        <table>
+          <thead><tr><th>Flag</th><th>Behavior</th></tr></thead>
+          <tbody>
+            <tr><td><code>--all</code></td><td>Disable context-relevance filtering and show every discovered target</td></tr>
+            <tr><td><code>--folder-only</code></td><td>Only scan the target folder (skips ports, apps, MCP, hardware)</td></tr>
+            <tr><td><code>--no-git</code> / <code>--no-ports</code> / <code>--no-app</code> / <code>--no-cli</code></td><td>Disable specific sniffers for ultra-fast targeted runs</td></tr>
+            <tr><td><code>--prompt</code></td><td>Emit the compact LLM Context Map (ideal for coding agents &amp; scripts)</td></tr>
+            <tr><td><code>--json</code></td><td>Emit structured machine-readable JSON</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy                         # Context-filtered summary in &lt;60ms
+tapy --all                   # Show every local port, MCP server, app &amp; CLI
+tapy ~/WSpace/my-app --json  # Structured JSON context map for another folder
+tapy --prompt                # Compact LLM prompt context block</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 4. AGENT & CHAT ─────────────────────────────────── -->
+    <section class="doc-section" id="agent">
+      <div class="kicker">Natural Language Sidecar</div>
+      <h2>One-Shot Ask &amp; Interactive Chat</h2>
+      <p>Pass any natural-language request directly to <code>tapy "..."</code> (or <code>tapy ask "..."</code>), or start a persistent REPL with <code>tapy chat [DIR]</code>. The ReAct loop automatically routes to the best brain for the intent, injects only relevant distilled memories (~150 tok cap), prevents duplicate tool loops, and passively learns reusable facts at zero extra LLM cost.</p>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code># Cross-target natural language queries
+tapy "compare my git diff with docker://api logs and check postgres://localhost/app"
+tapy "check aws://cost this month and list any firing aws://alarms"
+tapy "what is on apple://calendar today and check my reminders?"
+
+# Auto-approve MUTATE actions (-y) or strictly block writes (--non-interactive)
+tapy -y "add a reminder to apple://reminders to ship v0.2.1 tomorrow"
+tapy --non-interactive "audit k8s://prod pods and recent warning events"
+
+# Run with a specialist runtime persona from `tapy hub`
+tapy --agent rust-pro "review src/server.rs for concurrency edge cases"
+tapy --skill postgres-tuning "check slow queries in postgres://localhost/app"
+
+# Multi-turn REPL
+tapy chat
+tapy chat ~/WSpace/backend</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 5. MULTI-BRAIN ROUTING ──────────────────────────── -->
+    <section class="doc-section" id="brains">
+      <div class="kicker">Zero API Key Friction</div>
+      <h2>Multi-Brain Setup &amp; 3-Lane Routing (<code>tapy setup</code>)</h2>
+      <p>Run <code>tapy setup</code> in any terminal to detect every AI brain installed on your machine and configure ordered comma-separated failover chains across 3 intent lanes:</p>
+      <ul>
+        <li><strong>Quick / Watch lane:</strong> Defaults to <code>$0</code> local on-device models — macOS 26+ <strong>Apple Intelligence</strong> (<code>apple-ai</code> via <code>FoundationModels</code>), multi-model <strong>Ollama</strong> (<code>ollama:phi4</code>, <code>ollama:qwen2.5</code>, etc.), or <strong>LM Studio</strong>.</li>
+        <li><strong>Coding / Deep lane:</strong> Uses your already-authenticated CLIs — <code>agy</code> (Antigravity), <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, <code>command-code</code>, <code>hermes</code>, <code>goose</code>, <code>amp</code>, custom <code>TAPY_CLI_CMD</code>, or cloud API keys.</li>
+        <li><strong>Vision lane (<code>tapy see</code>):</strong> Automatically skips text-only brains (like <code>apple-ai</code>) and routes screenshots to multimodal providers or CLIs.</li>
+      </ul>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy setup            # Interactive wizard: Smart Auto, 3-lane custom chains, or Single brain
+tapy setup --status   # Inspect detected brains, active routing &amp; macOS autostart state
+tapy setup --reset    # Clear saved routing and return to Smart Auto</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 6. MACOS DOCK ───────────────────────────────────── -->
+    <section class="doc-section" id="dock">
+      <div class="kicker">Native macOS Sidecar</div>
+      <h2>Menu Bar + App-Aware Floating HUD (<code>tapy dock</code>)</h2>
+      <p>Compiles a tiny native Swift <code>NSPanel</code> + Retina Concentric Tap Ripple Menu Bar icon on demand (no Electron). Detaches to the background by default so your terminal prompt returns immediately.</p>
+
+      <div class="table-box">
+        <table>
+          <thead><tr><th>Flag</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>--hotkey cmd-shift-t</code></td><td>Use &amp; remember <code>⌘⇧T</code> global toggle hotkey (default)</td></tr>
+            <tr><td><code>--hotkey opt-space</code></td><td>Use &amp; remember <code>⌥Space</code> global toggle hotkey (zero browser conflict)</td></tr>
+            <tr><td><code>--autostart</code></td><td>Install macOS Login LaunchAgent (<code>~/Library/LaunchAgents/dev.tapy.dock.plist</code>)</td></tr>
+            <tr><td><code>--no-autostart</code></td><td>Uninstall macOS Login LaunchAgent</td></tr>
+            <tr><td><code>--stop</code></td><td>Cleanly terminate the backgrounded Menu Bar dock process</td></tr>
+            <tr><td><code>--start-hidden</code></td><td>Start quietly in Menu Bar without opening the floating panel immediately</td></tr>
+            <tr><td><code>--foreground</code></td><td>Keep running attached to the current terminal (helpful for debugging)</td></tr>
+            <tr><td><code>--web</code> / <code>--port N</code></td><td>Open the HUD in your browser on loopback port <code>N</code> (works on Linux too)</td></tr>
+            <tr><td><code>--no-menubar</code></td><td>Launch the floating HUD without creating a Menu Bar status icon</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Live App-Aware Modes</h3>
+      <p>Every time you summon or switch apps while <code>tapy dock</code> is open, it automatically shifts its header, clickable context chips, and prompt focus:</p>
+      <ul>
+        <li><strong>Browsers (Chrome, Safari, Arc, Brave):</strong> Surfaces active page title, URL, WebMCP tools, and local dev servers.</li>
+        <li><strong>Terminals (Terminal, iTerm, Ghostty, Warp):</strong> Reads your active shell <code>cwd</code> and displays that project's stack, Git branch, databases, and ports.</li>
+        <li><strong>IDEs (VS Code, Cursor, Antigravity, JetBrains, Xcode, Zed):</strong> Matches the front window title to your workspace folder.</li>
+        <li><strong>Finder &amp; Apple Apps:</strong> Adapts to the front Finder folder, Calendar, Reminders, Notes, or Mail.</li>
+        <li><strong>macOS Desktop (no app focused):</strong> Switches to OS-level mode (battery, audio, processes, network, calendar, screen vision).</li>
+      </ul>
+    </section>
+
+    <!-- ── 7. WATCH, VISION & VOICE ────────────────────────── -->
+    <section class="doc-section" id="watch-vision-voice">
+      <div class="kicker">Reactive &amp; Multimodal</div>
+      <h2>Continuous Watch, Screen Vision &amp; Native Voice</h2>
+
+      <h3><code>tapy watch</code> — $0 Tokens While Unchanged</h3>
+      <p>Polls any Read-tier target at your interval, hashes the output in Rust, spends <strong>$0 tokens</strong> while state is unchanged, and triggers your AI brain only when a diff matches your <code>--on</code> rule.</p>
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy watch http://127.0.0.1:8000/health --every 15s --on "notify me if unhealthy" -y
+tapy watch docker://api logs --every 10s --on "alert me on 500 or panic" -y
+tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm fires" -y
+tapy watch postgres://localhost/app query "SELECT count(*) FROM failed_jobs" --every 60s</code></pre>
+      </div>
+
+      <h3><code>tapy see</code> (alias <code>vision</code>) — Screen &amp; Image Vision</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy see "what error is on my screen right now and how do I fix it?"
+tapy see --image ./screenshot.png "extract the table into CSV"</code></pre>
+      </div>
+
+      <h3><code>tapy listen</code> (alias <code>voice</code>) &amp; <code>tapy speak</code> — Native macOS Speech</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy listen               # Continuous hands-free Apple SFSpeechRecognizer + TTS loop
+tapy listen --ptt         # Push-to-talk mode
+tapy listen --once -y     # Listen for one command, execute, speak answer, exit
+tapy listen --quiet       # Speech-to-text input only (no spoken TTS reply)
+tapy speak "Deploy completed cleanly" --voice Samantha</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 8. MEMORY ───────────────────────────────────────── -->
+    <section class="doc-section" id="memory">
+      <div class="kicker">Token-Efficient Personalization</div>
+      <h2>Distilled Low-Token Memory (<code>remember</code> &amp; <code>memory</code>)</h2>
+      <p><code>tapy</code> never dumps raw conversation transcripts into prompts. Instead it maintains unlimited distilled storage across two scopes and uses a pure-Rust top-K relevance scorer to inject only relevant facts capped at <strong>~150 tokens</strong> per turn:</p>
+      <ul>
+        <li><strong>Global Profile (<code>~/.tapy/profile.mem</code>):</strong> Cross-project preferences, environment habits, and tool choices.</li>
+        <li><strong>Per-Project Memory:</strong> Project-scoped facts + 1-line turn summaries learned passively alongside final answers (<code>$0</code> extra LLM calls).</li>
+      </ul>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy remember --global "prefer bun over npm and concise bullet answers"
+tapy remember "staging Postgres runs on port 5433"
+tapy memory                  # View global profile, project notes, summaries &amp; token estimate
+tapy memory --clear          # Clear current project memory
+tapy memory --clear-global   # Clear global ~/.tapy/profile.mem</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 9. WORKSPACE SUPERPOWERS ────────────────────────── -->
+    <section class="doc-section" id="workspace">
+      <div class="kicker">Multi-Repo Velocity</div>
+      <h2>Workspace Radar, Search, Bloat &amp; Safe Clean</h2>
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy radar ~/WSpace --dirty                 # Parallel multi-repo Git status &amp; stack scan
+tapy radar ~/WSpace --json                  # JSON output for dashboards or scripts
+tapy find "postgres stripe" --dir ~/WSpace  # Cached (~2ms) cross-project search (--fresh to rescan)
+tapy bloat ~/WSpace --top 15                # Rank largest node_modules / target / .venv caches
+tapy clean "old-app/.venv" --dir ~/WSpace   # Allowlisted cache delete (always requires CONFIRM)</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 10. 23 BUILT-IN DRIVERS ─────────────────────────── -->
+    <section class="doc-section" id="drivers">
+      <div class="kicker">Universal Driver Contract</div>
+      <h2>23 Built-In Drivers (<code>inspect</code> &amp; <code>act</code>)</h2>
+      <p>Every driver can be invoked via natural language (<code>tapy "..."</code>) or deterministically with <code>tapy inspect &lt;uri&gt;</code> and <code>tapy act &lt;uri&gt; &lt;action&gt; [payload]</code>.</p>
+
+      <div class="table-box">
+        <table>
+          <thead><tr><th>Driver</th><th>URI Scheme</th><th>Read (Auto)</th><th>Mutate (<code>[y/N]</code>)</th><th>Destructive (<code>CONFIRM</code>)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Workspace</strong></td><td><code>workspace:///path</code></td><td><code>radar</code>, <code>dirty</code>, <code>find</code>, <code>bloat</code></td><td>—</td><td><code>clean &lt;cache&gt;</code></td></tr>
+            <tr><td><strong>Git</strong></td><td><code>git:///repo</code></td><td><code>status</code>, <code>diff</code>, <code>log</code>, <code>branches</code></td><td><code>add</code>, <code>commit</code>, <code>stash</code>, <code>checkout</code></td><td><code>reset --hard</code>, <code>clean</code>, <code>-D</code></td></tr>
+            <tr><td><strong>GitHub</strong></td><td><code>gh://[owner/repo]</code></td><td><code>prs</code>, <code>pr_view</code>, <code>pr_diff</code>, <code>runs</code>, <code>run_logs</code>, <code>issues</code></td><td><code>issue_create</code>, <code>pr_comment</code>, <code>run_rerun</code></td><td><code>pr_merge</code>, <code>pr_close</code>, <code>issue_close</code></td></tr>
+            <tr><td><strong>Project</strong></td><td><code>project://...</code></td><td><code>list</code>, <code>read</code>, <code>scripts</code></td><td><code>run_script</code>, root-jailed <code>write</code></td><td>—</td></tr>
+            <tr><td><strong>SQLite</strong></td><td><code>db://sqlite:///app.db</code></td><td><code>SELECT</code>, <code>PRAGMA</code> (<code>-readonly</code>)</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>CREATE</code></td><td><code>DROP</code>, <code>DELETE</code>, <code>ALTER</code></td></tr>
+            <tr><td><strong>PostgreSQL</strong></td><td><code>postgres://...</code></td><td><code>tables</code>, <code>schema</code>, <code>SELECT</code> (read-only tx)</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>CREATE</code></td><td><code>DROP</code>, <code>DELETE</code>, <code>ALTER</code></td></tr>
+            <tr><td><strong>Redis</strong></td><td><code>redis://host[:port]</code></td><td><code>PING</code>, <code>INFO</code>, <code>GET</code>, <code>KEYS</code>, <code>LRANGE</code></td><td><code>SET</code>, <code>LPUSH</code>, <code>PUBLISH</code>, <code>EXPIRE</code></td><td><code>DEL</code>, <code>FLUSHDB</code>, <code>FLUSHALL</code></td></tr>
+            <tr><td><strong>MQTT</strong></td><td><code>mqtt://host[:port]</code></td><td><code>ping</code>, <code>sub &lt;topic&gt; [secs]</code></td><td><code>pub &lt;topic&gt; &lt;msg&gt;</code></td><td>—</td></tr>
+            <tr><td><strong>Docker</strong></td><td><code>docker://[ctr]</code></td><td><code>ps</code>, <code>logs</code>, <code>stats</code>, <code>env</code> (redacted), <code>top</code></td><td><code>start</code>, <code>stop</code>, <code>restart</code>, <code>exec</code></td><td><code>rm</code>, <code>kill</code>, <code>prune</code></td></tr>
+            <tr><td><strong>Kubernetes</strong></td><td><code>k8s://[ns[/pod]]</code></td><td><code>pods</code>, <code>events</code>, <code>logs</code>, <code>describe</code>, <code>nodes</code></td><td><code>restart</code>, <code>scale</code>, <code>apply</code></td><td><code>delete</code>, <code>drain</code></td></tr>
+            <tr><td><strong>AWS</strong></td><td><code>aws://[prof@]svc</code></td><td><code>whoami</code>, <code>ec2</code>, <code>s3</code>, <code>lambda</code>, <code>logs</code>, <code>ecs</code>, <code>rds</code>, <code>alarms</code>, <code>cost</code></td><td><code>ec2_start</code>, <code>ec2_stop</code>, <code>lambda_invoke</code>, <code>s3_cp</code>, <code>ecs_redeploy</code></td><td><code>ec2_terminate</code>, <code>s3_rm</code>, <code>rds_delete</code>, <code>lambda_delete</code></td></tr>
+            <tr><td><strong>SSH</strong></td><td><code>ssh://[user@]host</code></td><td><code>status</code>, <code>disk</code>, <code>mem</code>, <code>ps</code>, <code>services</code>, <code>logs</code>, <code>tail</code></td><td><code>run &lt;cmd&gt;</code>, <code>restart_service</code></td><td><code>reboot</code>, destructive shell cmds</td></tr>
+            <tr><td><strong>Processes</strong></td><td><code>proc://[top|port:N]</code></td><td><code>top</code>, <code>mem</code>, <code>find</code>, <code>port</code>, <code>ports</code>, <code>info</code></td><td><code>term</code>, <code>reload</code></td><td><code>kill</code> (blocks PID &lt;= 1)</td></tr>
+            <tr><td><strong>Network</strong></td><td><code>net://[host[:port]]</code></td><td><code>dns</code>, <code>tcp</code>, <code>cert</code> (TLS expiry), <code>ping</code>, <code>headers</code>, <code>lan</code>, <code>ip</code></td><td>—</td><td>—</td></tr>
+            <tr><td><strong>Files &amp; Logs</strong></td><td><code>file:///path</code></td><td><code>tail</code>, <code>head</code>, <code>grep</code>, <code>errors</code>, <code>csv</code>, <code>stats</code>, <code>read</code> (PDF/DOCX)</td><td><code>append</code></td><td><code>truncate</code>, <code>delete</code></td></tr>
+            <tr><td><strong>Apple Apps</strong></td><td><code>apple://calendar|...</code></td><td><code>today</code>, <code>upcoming</code>, <code>list</code>, <code>search</code>, <code>read</code>, <code>selection</code>, <code>unread</code></td><td><code>add</code>, <code>create</code>, <code>complete</code>, <code>open</code>, <code>reveal</code></td><td><code>delete</code>, <code>send</code></td></tr>
+            <tr><td><strong>macOS Apps</strong></td><td><code>app://&lt;bundle_id&gt;</code></td><td><code>info</code>, <code>windows</code>, <code>menus</code>, <code>ui_tree</code>, <code>active_tab</code>, <code>read_page</code></td><td><code>focus</code>, <code>click</code>, <code>menu</code>, <code>type</code>, <code>shortcut</code>, <code>click_page</code>, <code>fill_page</code>, <code>eval_js</code>, <code>open_url</code></td><td><code>quit</code></td></tr>
+            <tr><td><strong>macOS Sys</strong></td><td><code>sys://macos</code></td><td><code>info</code>, <code>mouse_pos</code>, <code>volume</code>, <code>battery</code>, <code>clipboard</code>, <code>accessories</code></td><td><code>mouse_*</code>, <code>type</code>, <code>shortcut</code>, <code>set_volume</code>, <code>mute</code>, <code>clipboard_set</code>, <code>dark_mode</code>, <code>notify</code>, <code>screenshot</code></td><td><code>sleep</code>, <code>lock</code></td></tr>
+            <tr><td><strong>HTTP / API</strong></td><td><code>http(s)://...</code></td><td>Auto OpenAPI/Swagger probe, <code>GET</code>, <code>HEAD</code></td><td><code>POST</code>, <code>PUT</code>, <code>PATCH</code></td><td><code>DELETE</code></td></tr>
+            <tr><td><strong>Chrome CDP</strong></td><td><code>cdp://127.0.0.1:9222</code></td><td><code>tabs</code>, <code>read_dom</code>, WebMCP discovery</td><td><code>navigate</code>, <code>click</code>, <code>fill</code>, <code>eval</code></td><td><code>close_tab</code></td></tr>
+            <tr><td><strong>Serial / IoT</strong></td><td><code>serial:///dev/...</code></td><td><code>read</code>, <code>boards</code>, sketch <code>read</code></td><td><code>send</code>, <code>baud</code>, <code>compile</code></td><td><code>upload</code></td></tr>
+            <tr><td><strong>MCP Bridge</strong></td><td><code>mcp://&lt;server&gt;</code></td><td><code>tools/list</code>, read-like tools</td><td>state-changing MCP tools</td><td>delete/drop/reset tools</td></tr>
+            <tr><td><strong>Any CLI</strong></td><td><code>cli://&lt;bin&gt;</code></td><td><code>--help</code>, read-only subcommands</td><td>general execution</td><td><code>rm</code>, <code>--force</code>, <code>prune</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 11. CUSTOM DRIVERS ──────────────────────────────── -->
+    <section class="doc-section" id="custom-drivers">
+      <div class="kicker">Extensibility (Zero Rust Needed)</div>
+      <h2>Custom User Drivers (<code>~/.tapy/drivers/*.toml</code>)</h2>
+      <p>Define your own <code>scheme://</code> driver for internal APIs, Slack webhooks, Home Assistant, Jira, or custom scripts — once saved, it works automatically across <code>act</code>, <code>ask</code>, <code>chat</code>, <code>watch</code>, <code>dock</code>, <code>listen</code>, and <code>mcp</code>.</p>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy drivers                                                          # List 23 built-in + custom drivers
+tapy drivers --create "tap my Slack webhook in \$SLACK_WEBHOOK_URL"   # Interactive AI TOML builder
+tapy drivers --init mytool                                            # Scaffold ~/.tapy/drivers/mytool.toml</code></pre>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>~/.tapy/drivers/slack.toml</span><button class="copy-mini">Copy</button></div>
+        <pre><code>name = "slack"
+scheme = "slack://"
+summary = "Send alerts to a Slack incoming webhook"
+
+[actions.send]
+tier = "mutate"
+description = "Post a message to Slack (payload available in $TAPY_PAYLOAD, URI in $TAPY_TARGET)"
+cmd = "curl -fsSL -X POST -H 'Content-type: application/json' -d \"{\\\"text\\\":\\\"$TAPY_PAYLOAD\\\"}\" \"$SLACK_WEBHOOK_URL\""</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 12. MCP, SKILL & HUB ────────────────────────────── -->
+    <section class="doc-section" id="mcp-hub">
+      <div class="kicker">AI Coding Agent Bridge</div>
+      <h2>MCP Server, Universal SKILL.md &amp; Runtime Agent Hub</h2>
+
+      <h3>Stdio MCP Server (<code>tapy mcp</code>)</h3>
+      <p>Exposes <strong>7 tools</strong> over stdio JSON-RPC to Antigravity, Claude Code, Codex, Cursor, and OpenCode: <code>tapy_sniff</code>, <code>tapy_introspect</code>, <code>tapy_act</code>, <code>tapy_radar</code>, <code>tapy_find</code>, <code>tapy_bloat</code>, and <code>tapy_remember</code>. <strong>Destructive actions are unconditionally blocked over MCP.</strong></p>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy skill --mcp-config                # Print ready-to-paste MCP server JSON config
+tapy skill --install ~/.agents/skills  # Install universal SKILL.md into your coding agent
+tapy skill                             # Print bundled SKILL.md to stdout
+
+# Pull specialist agent/skill catalogs on demand (zero bundled third-party code)
+tapy hub add wshobson/agents
+tapy hub match                         # Auto-match specialists for your current repo stack
+tapy hub list rust                     # Search installed catalogs
+tapy hub update                        # Pull latest catalog updates
+tapy hub remove wshobson-agents</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 13. CONFIG & ENV VARS ───────────────────────────── -->
+    <section class="doc-section" id="config-env">
+      <div class="kicker">Configuration</div>
+      <h2><code>~/.tapy/config.toml</code> &amp; Environment Variables</h2>
+
+      <h3><code>~/.tapy/config.toml</code> Reference</h3>
+      <div class="code-wrap">
+        <div class="code-head"><span>~/.tapy/config.toml</span><button class="copy-mini">Copy</button></div>
+        <pre><code>brain_mode = "split"                    # "auto" | "split" | "single"
+fast_brain = "apple-ai,ollama:phi4"     # Quick / Watch priority chain (comma-separated)
+coding_brain = "agy,claude,codex"       # Coding / Deep priority chain
+vision_brain = "agy,gemini-api"         # Screen Vision (`tapy see`) priority chain
+dock_hotkey = "cmd-shift-t"             # "cmd-shift-t" (⌘⇧T) | "opt-space" (⌥Space)
+auto_approve_mutate = false             # Auto-approve MUTATE tier actions (never destructive)
+# model = "claude-sonnet-4-5"           # Optional default model override
+# cli_cmd = "my-cli -p {{prompt}}"      # Optional custom CLI brain template</code></pre>
+      </div>
+
+      <h3>Environment Variables</h3>
+      <div class="table-box">
+        <table>
+          <thead><tr><th>Variable</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>TAPY_HOME</code></td><td>Override config, memory &amp; custom drivers directory (default: <code>~/.tapy</code>)</td></tr>
+            <tr><td><code>TAPY_PROVIDER</code></td><td>Force a specific brain for one command (e.g. <code>apple-ai</code>, <code>agy</code>, <code>claude</code>, <code>ollama:phi4</code>)</td></tr>
+            <tr><td><code>TAPY_MODEL</code></td><td>Override the model name passed to the selected provider</td></tr>
+            <tr><td><code>TAPY_CLI_CMD</code></td><td>Custom CLI brain command template using <code>{{prompt}}</code> or reading <code>$TAPY_PROMPT</code></td></tr>
+            <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Optional direct Anthropic Messages API brain</td></tr>
+            <tr><td><code>OPENAI_API_KEY</code></td><td>Optional direct OpenAI Chat Completions brain</td></tr>
+            <tr><td><code>GEMINI_API_KEY</code></td><td>Optional direct Google Gemini API brain</td></tr>
+            <tr><td><code>OPENROUTER_API_KEY</code></td><td>Optional OpenRouter multi-model API brain</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 14. SAFETY GATE ─────────────────────────────────── -->
+    <section class="doc-section" id="safety">
+      <div class="kicker">Deterministic Security</div>
+      <h2>Universal 3-Tier Safety Gate</h2>
+      <div class="callout safe">
+        Every built-in and custom driver enforces safety classification in compiled Rust <strong>before</strong> executing any subprocess, SQL statement, or network write — never relying on LLM prompt compliance alone.
+      </div>
+      <ul>
+        <li><span class="tier-r">READ (Auto):</span> Executes immediately without prompts (<code>SELECT</code> in read-only tx, HTTP <code>GET</code>, logs, status, TLS checks, <code>tapy watch</code> probes).</li>
+        <li><span class="tier-m">MUTATE ([y/N]):</span> Prompts for explicit confirmation unless <code>-y</code> / <code>--yes</code> is passed; blocked when <code>--non-interactive</code> is set.</li>
+        <li><span class="tier-d">DESTRUCTIVE (CONFIRM):</span> Requires typing exact <code>CONFIRM</code> interactively; <strong>unconditionally blocked</strong> over <code>tapy mcp</code> and the loopback Dock HTTP bridge.</li>
+      </ul>
+      <p>Additional runtime hardening includes SQLite <code>-readonly</code> mode, PostgreSQL <code>default_transaction_read_only=on</code>, automatic redaction of <code>.env</code> / Postgres / Docker / Git credentials, and a loopback-only Dock server guarded by a per-session 128-bit <code>/dev/urandom</code> <code>X-Tapy-Token</code> + strict <code>Origin</code> / <code>Sec-Fetch-Site</code> checks.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Copy buttons on every code block
+  document.querySelectorAll('.copy-mini').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const code = btn.closest('.code-wrap').querySelector('pre code').textContent;
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = 'Copied ✓';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1600);
+      } catch {}
+    });
+  });
+
+  // Live sidebar + section search
+  const search = document.getElementById('docSearch');
+  const sections = Array.from(document.querySelectorAll('.doc-section'));
+  const links = Array.from(document.querySelectorAll('.side-link'));
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    sections.forEach(sec => {
+      sec.classList.toggle('hidden', Boolean(q) && !sec.textContent.toLowerCase().includes(q));
+    });
+  });
+
+  // Active sidebar highlight on scroll
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = '#' + e.target.id;
+        links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+      }
+    });
+  }, { rootMargin: '-15% 0px -75% 0px' });
+  sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

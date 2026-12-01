@@ -20,12 +20,11 @@
 
 <p>
   <a href="https://umairbaig8.github.io/tapy/"><strong>Website</strong></a> ·
+  <a href="https://umairbaig8.github.io/tapy/docs.html"><strong>Full Docs</strong></a> ·
   <a href="#install-zero-prerequisites">Install</a> ·
+  <a href="#complete-cli-reference-22-commands">CLI Reference</a> ·
   <a href="#why-tapy">Why tapy?</a> ·
-  <a href="#native-macos-menu-bar--app-aware-sidecar-tapy-dock">macOS Dock</a> ·
-  <a href="#zero-config-multi-brain-routing">Multi-Brain</a> ·
   <a href="#built-in-universal-drivers-23--custom">23+ Drivers</a> ·
-  <a href="#ultra-low-token-distilled-memory">Memory</a> ·
   <a href="#security--3-tier-safety-gate">Safety</a> ·
   <a href="./CONTRIBUTING.md">Contributing</a>
 </p>
@@ -46,15 +45,15 @@
 
 ---
 
-## Live Demo (Choreographed & Recorded by `tapy` Itself)
+## Live Full-MVP Demo (46s — Choreographed & Recorded by `tapy` Itself)
 
-> *Every window switch, hotkey toggle, mouse click, and typed command in this 28-second macOS recording was driven live by `tapy act` — watch the floating HUD morph from **Chrome** to **Terminal + Rust + Git + PostgreSQL**, answer on-device with **Apple Intelligence (`$0`)**, and sniff the project in `68ms`.*
+> *Every command, safety confirmation, window switch, and HUD query in this 46-second macOS recording was driven live by `tapy act`: **Multi-Brain Setup (`tapy setup --status`) → `<60ms` Sniff → TLS Cert Read + Interactive `[confirm:mutate] [y/N]` Safety Gate → Distilled `~21 tok` Memory → `$0`-Idle `tapy watch` → Chrome-to-Terminal App-Aware Dock Morph + On-Device Apple Intelligence Reply → 23 Drivers & MCP Config**.*
 
 <div align="center">
   <a href="https://umairbaig8.github.io/tapy/demo.mp4">
-    <img src="./docs/demo.gif" alt="tapy live macOS demo — Chrome to Terminal App-Aware Dock morph, on-device Apple Intelligence reply, and instant CLI sniff" width="100%" />
+    <img src="./docs/demo.gif" alt="tapy full 46-second live macOS MVP demo — setup, sniff, 3-tier safety gate, distilled memory, $0 watch, Chrome to Terminal App-Aware Dock, Apple Intelligence, 23 drivers, and MCP config" width="100%" />
   </a>
-  <p><sub><a href="https://umairbaig8.github.io/tapy/demo.mp4">Watch crisp 1080p MP4 →</a></sub></p>
+  <p><sub><a href="https://umairbaig8.github.io/tapy/demo.mp4">Watch crisp 1080p MP4 →</a> · <a href="https://umairbaig8.github.io/tapy/docs.html">Read Full 22-Command Docs →</a></sub></p>
 </div>
 
 ---
@@ -162,6 +161,56 @@ Dumping raw chat logs into every turn wastes tokens and degrades accuracy. `tapy
 - **`tapy watch`:** Polls any Read-tier target (`http://`, `docker://`, `k8s://`, `aws://`, `postgres://`, `redis://`, `mqtt://`, `file://`, `custom://`) at your interval. Spends **$0 tokens while state is unchanged** and invokes your AI brain only when a diff triggers.
 - **`tapy see`:** Captures a Retina screenshot (auto-scaled via `sips -Z 1440`) or inspects `--image <path>` with multimodal vision.
 - **`tapy listen`:** Hands-free macOS voice loop powered by native Apple `SFSpeechRecognizer` and TTS.
+
+---
+
+## Complete CLI Reference (22 Commands)
+
+> Browse searchable docs with every flag, `config.toml` key, and env var at **[umairbaig8.github.io/tapy/docs.html](https://umairbaig8.github.io/tapy/docs.html)**.
+
+| Command | Aliases & Key Flags | What It Does |
+| :--- | :--- | :--- |
+| `tapy [PATH]` | `sniff`, `--all`, `--folder-only`, `--prompt`, `--json`, `--no-{git,ports,app,cli}` | Parallel 7-sniffer context discovery (`< 60 ms`, `$0` tokens) |
+| `tapy "<prompt>"` | `ask`, `--agent NAME`, `--skill NAME`, `-y`, `--non-interactive`, `--dir DIR` | One-shot ReAct agent with lazy driver binding & passive learning |
+| `tapy chat [DIR]` | — | Multi-turn interactive REPL with distilled top-K memory |
+| `tapy setup` | `--status`, `--reset` | Interactive multi-brain 3-lane router wizard & login autostart |
+| `tapy dock` | `ui`, `--hotkey cmd-shift-t\|opt-space`, `--autostart`, `--no-autostart`, `--stop`, `--start-hidden`, `--foreground`, `--web`, `--port N` | Native macOS Menu Bar + App-Aware frosted-glass HUD |
+| `tapy inspect <uri>` | `--dir DIR` | Lazily bind any driver & introspect live capabilities/schema |
+| `tapy act <uri> <act> [body]` | `-y`, `--non-interactive`, `--dir DIR` | Execute any driver action directly through the 3-tier safety gate |
+| `tapy watch <target> [act]` | `--every 10s`, `--on "rule"`, `-y` | Continuous reactive polling (`$0` tokens while unchanged) |
+| `tapy see [question]` | `vision`, `--image PATH` | Retina screen capture or image file multimodal vision |
+| `tapy listen` | `voice`, `--ptt`, `--once`, `--quiet`, `-y` | Hands-free macOS voice loop (`SFSpeechRecognizer` + TTS) |
+| `tapy speak "<text>"` | `--voice NAME` | Speak text aloud via native macOS TTS |
+| `tapy drivers` | `--create [desc]`, `--init NAME` | List 23 built-in + custom drivers; AI-build or scaffold TOML driver |
+| `tapy remember "<note>"` | `--global` / `-g`, `--dir DIR` | Save distilled global user preference or project fact |
+| `tapy memory` | `--dir DIR`, `--clear`, `--clear-global` | View stored distilled memory & exact injected token budget (`~150` cap) |
+| `tapy radar [DIR]` | `--dirty`, `--json` | Parallel multi-repo Git & tech stack radar |
+| `tapy find <query>` | `--dir DIR`, `--fresh` | Cached (`~2 ms`) cross-project search across stacks & READMEs |
+| `tapy bloat [DIR]` | `--top N` | Rank reclaimable `node_modules` / `target` / `.venv` caches |
+| `tapy clean <rel_cache>` | `--dir DIR` | Allowlisted cache deletion (always requires typing `CONFIRM`) |
+| `tapy mcp` | — | Stdio JSON-RPC MCP server (7 tools; destructive actions always blocked) |
+| `tapy skill` | `--mcp-config`, `--install DIR` | Print `SKILL.md`, print MCP config JSON, or install into coding agents |
+| `tapy hub` | `add <owner/repo>`, `list [q]`, `match`, `update`, `remove` | Runtime Git specialist agent/skill catalog manager |
+| `tapy update` | `upgrade`, `--check` | SHA-256 verified self-updater from GitHub Releases |
+
+<details>
+<summary><strong>Configuration (<code>~/.tapy/config.toml</code>) &amp; Environment Variables</strong></summary>
+
+```toml
+# ~/.tapy/config.toml (override home with $TAPY_HOME)
+brain_mode = "split"                    # "auto" | "split" | "single"
+fast_brain = "apple-ai,ollama:phi4"     # Quick / Watch priority chain
+coding_brain = "agy,claude,codex"       # Coding / Deep priority chain
+vision_brain = "agy,gemini-api"         # Screen Vision (`tapy see`) priority chain
+dock_hotkey = "cmd-shift-t"             # "cmd-shift-t" (⌘⇧T) | "opt-space" (⌥Space)
+auto_approve_mutate = false             # Auto-approve MUTATE actions (never destructive)
+# model = "claude-sonnet-4-5"           # Optional default model override
+# cli_cmd = "my-cli -p {{prompt}}"      # Optional custom CLI brain template
+```
+
+**Environment Variables:** `TAPY_HOME`, `TAPY_PROVIDER`, `TAPY_MODEL`, `TAPY_CLI_CMD`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`.
+
+</details>
 
 ---
 
