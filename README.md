@@ -45,15 +45,15 @@
 
 ---
 
-## Live Full-MVP Demo (46s — Choreographed & Recorded by `tapy` Itself)
+## Official Launch Film & Live Demo (Choreographed by `tapy` Itself)
 
-> *Every command, safety confirmation, window switch, and HUD query in this 46-second macOS recording was driven live by `tapy act`: **Multi-Brain Setup (`tapy setup --status`) → `<60ms` Sniff → TLS Cert Read + Interactive `[confirm:mutate] [y/N]` Safety Gate → Distilled `~21 tok` Memory → `$0`-Idle `tapy watch` → Chrome-to-Terminal App-Aware Dock Morph + On-Device Apple Intelligence Reply → 23 Drivers & MCP Config**.*
+> *Every real macOS scene inside our **57-second 1080p Launch Film** was driven live by `tapy act`: **Multi-Brain Setup (`tapy setup --status`) → `<60ms` Sniff → TLS Cert Read + Interactive `[confirm:mutate] [y/N]` Safety Gate → Distilled `~21 tok` Memory & `$0`-Idle Watch → Apple Reminders & 526+ Runtime Agents/Skills (`tapy hub`) → Chrome-to-Terminal App-Aware Dock Morph + `$0` On-Device Apple Intelligence → 23 Drivers & MCP Config**.*
 
 <div align="center">
-  <a href="https://umairbaig8.github.io/tapy/demo.mp4">
-    <img src="./docs/demo.gif" alt="tapy full 46-second live macOS MVP demo — setup, sniff, 3-tier safety gate, distilled memory, $0 watch, Chrome to Terminal App-Aware Dock, Apple Intelligence, 23 drivers, and MCP config" width="100%" />
+  <a href="https://umairbaig8.github.io/tapy/launch.mp4">
+    <img src="./docs/demo.gif" alt="tapy v0.2.0 launch film & live macOS demo" width="100%" />
   </a>
-  <p><sub><a href="https://umairbaig8.github.io/tapy/demo.mp4">Watch crisp 1080p MP4 →</a> · <a href="https://umairbaig8.github.io/tapy/docs.html">Read Full 22-Command Docs →</a></sub></p>
+  <p><sub><a href="https://umairbaig8.github.io/tapy/launch.mp4"><strong>▶ Watch 1080p Studio Launch Film (with Audio) →</strong></a> · <a href="https://umairbaig8.github.io/tapy/demo.mp4">Raw Unedited Footage</a> · <a href="https://umairbaig8.github.io/tapy/docs.html">Full 22-Command Docs</a></sub></p>
 </div>
 
 ---
