@@ -6,7 +6,7 @@
 
 ### **Tap into anything. Talk to it.**
 
-**One ~1.2 MB, zero-dependency Rust binary** that auto-sniffs your machine in `< 60 ms` and connects your AI brains to **23+ local, cloud, database, container, browser, macOS, hardware, and custom targets** — guarded by a deterministic 3-tier safety gate.
+**One ~1.2 MB, zero-dependency Rust binary** that auto-sniffs your machine in `~13 ms` and connects your AI brains to **23+ local, cloud, database, container, browser, macOS, hardware, and custom targets** — guarded by a compiled 3-tier Rust safety gate.
 
 <p>
   <a href="https://github.com/UmairBaig8/tapy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/UmairBaig8/tapy/ci.yml?branch=main&style=flat-square&label=CI&labelColor=14161D&color=34D399" alt="CI" /></a>
@@ -21,6 +21,7 @@
 <p>
   <a href="https://umairbaig8.github.io/tapy/"><strong>Website</strong></a> ·
   <a href="https://umairbaig8.github.io/tapy/docs.html"><strong>Full Docs</strong></a> ·
+  <a href="https://dev.to/umairbaig8/zero-external-crates-building-a-12-mb-23-driver-ai-sidecar-in-pure-rust-std-6dj"><strong>Architecture Deep Dive</strong></a> ·
   <a href="#install-zero-prerequisites">Install</a> ·
   <a href="#complete-cli-reference-22-commands">CLI Reference</a> ·
   <a href="#why-tapy">Why tapy?</a> ·
@@ -39,22 +40,36 @@
 
 <br />
 
-| `0` Cargo Crates | `~1.2 MB` Binary | `< 60 ms` Sniff (`$0`) | `$0` Idle `watch` | `~150` Token Memory | `23+` Drivers + Custom |
+| `0` Cargo Crates | `~1.2 MB` Binary | `~13 ms` Sniff (`$0`) | `$0` Idle `watch` | `~150` Token Memory | `23+` Drivers + Custom |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| Pure Rust `std` only | Instant cold starts | 7 parallel sniffers | Polls silently until diff | Top-K distilled recall | Built-in + TOML AI builder |
+| Pure Rust `std` only | Instant cold starts | 7 parallel sniffers (warm) | Polls silently until diff | Top-K distilled recall | Built-in + TOML AI builder |
 
 ---
 
 ## Official Launch Film & Live Demo (Choreographed by `tapy` Itself)
 
-> *Every real macOS scene inside our **39-second 1080p 60fps Narrated Launch Film** was driven live by `tapy act`: **Multi-Brain Setup (`tapy setup --status`) → `<60ms` Sniff → TLS Cert Read + Interactive `[confirm:mutate] [y/N]` Safety Gate → Apple Reminders & 526+ Runtime Agents/Skills (`tapy hub`) → Chrome-to-Terminal App-Aware Dock Morph + `$0` On-Device Apple Intelligence → 23 Drivers & MCP Config**.*
+> [!NOTE]
+> Every real macOS scene inside our **39-second 1080p 60fps Narrated Launch Film** was driven live by `tapy act`: **Multi-Brain Setup (`tapy setup --status`) → Parallel Context Sniff → TLS Cert Read + Interactive `[confirm:mutate] [y/N]` Safety Gate → Apple Reminders & 526+ Runtime Agents/Skills (`tapy hub`) → Chrome-to-Terminal App-Aware Dock Morph + `$0` On-Device Apple Intelligence → 23 Drivers & MCP Config**.
 
 <div align="center">
   <a href="https://umairbaig8.github.io/tapy/launch.mp4">
-    <img src="./docs/demo.gif" alt="tapy v0.2.0 launch film & live macOS demo" width="100%" />
+    <img src="./docs/launch-thumbnail.png" alt="Watch the 39-second 1080p 60fps tapy launch film" width="100%" />
   </a>
-  <p><sub><a href="https://umairbaig8.github.io/tapy/launch.mp4"><strong>▶ Watch 1080p Studio Launch Film (with Audio) →</strong></a> · <a href="https://umairbaig8.github.io/tapy/demo.mp4">Raw Unedited Footage</a> · <a href="https://umairbaig8.github.io/tapy/docs.html">Full 22-Command Docs</a></sub></p>
+  <p><sub><a href="https://umairbaig8.github.io/tapy/launch.mp4"><strong>▶ Watch 1080p 60fps Launch Film (with Audio) →</strong></a> · <a href="https://umairbaig8.github.io/tapy/demo.mp4">Raw Unedited Footage</a> · <a href="https://dev.to/umairbaig8/zero-external-crates-building-a-12-mb-23-driver-ai-sidecar-in-pure-rust-std-6dj">Zero-Crates Technical Walkthrough</a> · <a href="https://umairbaig8.github.io/tapy/docs.html">Full 22-Command Docs</a></sub></p>
 </div>
+
+<details>
+<summary><strong>Preview inline animated GIF (raw self-driven macOS recording)</strong></summary>
+
+<br />
+
+<div align="center">
+  <a href="https://umairbaig8.github.io/tapy/launch.mp4">
+    <img src="./docs/demo.gif" alt="tapy v0.2.0 live macOS demo GIF" width="100%" />
+  </a>
+</div>
+
+</details>
 
 ---
 
@@ -65,7 +80,7 @@ Most AI agent frameworks require a Python `venv` or `node_modules` tree, a pile 
 | Capability | `tapy` (Rust) | Typical Python / JS Agents | Standalone MCP Servers |
 | :--- | :--- | :--- | :--- |
 | **Install & Footprint** | **Single ~1.2 MB binary, `0` crates** | `venv` / `node_modules` (100–500 MB+) | Dozens of separate runtimes & JSON configs |
-| **Cold Context Discovery** | **`< 60 ms`, `$0` tokens** (7 parallel sniffers) | Slow startup, burns tokens probing | Manual per-server wiring |
+| **Context Discovery** | **`~13 ms` warm, `$0` tokens** (7 parallel sniffers) | Slow startup, burns tokens probing | Manual per-server wiring |
 | **API Key Friction** | **Zero** — uses Apple Intelligence, `agy`, `claude`, `codex`, `gemini`, `ollama`, or keys | Mandatory paid API keys | Depends on host client |
 | **Multi-Brain Routing** | **Built-in 3-lane router + auto-failover** (`quick`, `coding`, `vision`) | Single model for everything | N/A |
 | **Safety Enforcement** | **Hard Rust 3-tier gate** (`Read` / `[y/N]` / `CONFIRM`, destructive blocked over MCP) | Prompt-only guardrails | Inconsistent per server |
@@ -76,6 +91,9 @@ Most AI agent frameworks require a Python `venv` or `node_modules` tree, a pile 
 ---
 
 ## Install (Zero Prerequisites)
+
+> [!TIP]
+> No Python `venv`, no `node_modules`, and no API keys required to start — `tapy` runs as a single native binary and auto-detects Apple Intelligence, Ollama, or your existing coding CLIs (`agy`, `claude`, `codex`, `gemini`).
 
 ### Homebrew (macOS & Linux)
 ```bash
@@ -106,7 +124,7 @@ tapy update --check    # dry-run version check
 # 1. Auto-detect installed AI brains & pick your routing in 1 keypress
 tapy setup
 
-# 2. Sniff everything relevant around you (< 60 ms, $0 tokens)
+# 2. Sniff everything relevant around you (~13 ms warm, $0 tokens)
 tapy
 tapy --all
 
@@ -170,7 +188,7 @@ Dumping raw chat logs into every turn wastes tokens and degrades accuracy. `tapy
 
 | Command | Aliases & Key Flags | What It Does |
 | :--- | :--- | :--- |
-| `tapy [PATH]` | `sniff`, `--all`, `--folder-only`, `--prompt`, `--json`, `--no-{git,ports,app,cli}` | Parallel 7-sniffer context discovery (`< 60 ms`, `$0` tokens) |
+| `tapy [PATH]` | `sniff`, `--all`, `--folder-only`, `--prompt`, `--json`, `--no-{git,ports,app,cli}` | Parallel 7-sniffer context discovery (`~13 ms` warm, `$0` tokens) |
 | `tapy "<prompt>"` | `ask`, `--agent NAME`, `--skill NAME`, `-y`, `--non-interactive`, `--dir DIR` | One-shot ReAct agent with lazy driver binding & passive learning |
 | `tapy chat [DIR]` | — | Multi-turn interactive REPL with distilled top-K memory |
 | `tapy setup` | `--status`, `--reset` | Interactive multi-brain 3-lane router wizard & login autostart |
@@ -218,7 +236,7 @@ auto_approve_mutate = false             # Auto-approve MUTATE actions (never des
 
 ```mermaid
 flowchart LR
-    U["CLI · macOS Dock (⌘⇧T) · Voice · MCP Server"] --> S["7 Parallel Sniffers<br/>(<60ms · $0 tokens)"]
+    U["CLI · macOS Dock (⌘⇧T) · Voice · MCP Server"] --> S["7 Parallel Sniffers<br/>(~13ms warm · $0 tokens)"]
     S --> A["ReAct Agent Loop<br/>(Slim Context + Passive Learning)"]
     M["Distilled Memory Store<br/>(Global + Project · ~150 tok Top-K)"] --> A
     R["Multi-Brain Router<br/>quick -> apple-ai/ollama<br/>coding/vision -> agy/claude/codex<br/>(+ auto failover chains)"] <--> A
@@ -242,7 +260,7 @@ Every built-in and custom driver implements the same lazy `introspect()` + safet
 | **Code** | **Project** | `project://...` | `list`, `read`, `scripts` | `run_script`, root-jailed `write` | — |
 | **Data** | **SQLite** | `db://sqlite:///app.db` | `SELECT`, `PRAGMA` (`-readonly`) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `ALTER` |
 | **Data** | **PostgreSQL** | `postgres://...` | `tables`, `schema`, `SELECT` (read-only tx) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `ALTER` |
-| **Data** | **Redis** | `redis://host[:port]` | `PING`, `INFO`, `GET`, `KEYS`, `LRANGE` | `SET`, `LPUSH`, `PUBLISH`, `EXPIRE` | `DEL`, `FLUSHDB`, `FLUSHALL` |
+| **Data** | **Redis** | `redis://host[:port]` | `PING`, `INFO`, `GET`, `KEYS`, `LRANGE` | `SET`, `LPUSH`, `PUBLISH`, `EXPIRE` | `DEL`, `FLUSHDB`, `FLUSHALL`, `EVAL`, `SCRIPT`, `ACL`, `MODULE` |
 | **Data** | **MQTT** | `mqtt://host[:port]` | `ping`, `sub <topic> [secs]` | `pub <topic> <msg>` | — |
 | **Infra** | **Docker** | `docker://[container]` | `ps`, `logs`, `stats`, `env` (redacted), `top` | `start`, `stop`, `restart`, `exec` | `rm`, `kill`, `prune` |
 | **Infra** | **Kubernetes** | `k8s://[ns[/pod]]` | `pods`, `events`, `logs`, `describe`, `nodes` | `restart`, `scale`, `apply` | `delete`, `drain` |
@@ -342,13 +360,15 @@ tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm f
 
 ## Security & 3-Tier Safety Gate
 
-Every safety boundary is enforced in Rust before a single action executes — never left to prompt hope:
+> [!IMPORTANT]
+> Safety rules live in a compiled Rust `SafetyTier` enum match — **not in system prompts**. Every driver classifies its action before touching a subprocess, SQL query, or network socket, so prompt injection cannot talk its way past the gate. Unrecognized commands fail closed to `Mutate` (never `Read`).
 
 - **Universal 3-Tier Gate:** `Read` (auto) · `Mutate` (`[y/N]`) · `Destructive` (must type `CONFIRM`, **unconditionally blocked** over `tapy mcp` & local HTTP).
 - **Read-Only DB Locks:** SQLite opens with `-readonly`; PostgreSQL runs queries in `default_transaction_read_only=on`.
+- **Hardened Pure-`std` Wire Parsers:** Strict RFC 8259 JSON parser (depth limit `128`, strict UTF-16 surrogate validation) and bounded Redis RESP2 wire framing (`8 MiB` bulk cap, `64 KiB` line cap, nesting limit `32`, strict CRLF checks).
 - **Automatic Credential Redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are scrubbed before returning output.
 - **Hardened Loopback Bridge:** `127.0.0.1` only, per-session 128-bit `/dev/urandom` `X-Tapy-Token`, strict `Origin` / `Sec-Fetch-Site` CSRF checks.
-- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 45+ unit tests.
+- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 50 unit tests.
 
 See [SECURITY.md](./SECURITY.md) for our vulnerability disclosure policy.
 
