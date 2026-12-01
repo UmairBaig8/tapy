@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
@@ -6,6 +6,11 @@ use crate::drivers::cli::tokenize_args;
 use crate::drivers::{
     truncate, ActionRequest, ActionResult, SafetyTier, TargetDriver, TargetIntrospection,
 };
+
+const MAX_RESP_LINE_BYTES: usize = 64 * 1024;
+const MAX_RESP_BULK_BYTES: usize = 8 * 1024 * 1024;
+const MAX_RESP_ARRAY_LEN: usize = 10_000;
+const MAX_RESP_DEPTH: usize = 32;
 
 /// Pure-Rust zero-dependency Redis RESP2 client driver (`redis://host[:port]`).
 pub struct RedisDriver;
@@ -81,9 +86,9 @@ pub fn classify_redis_cmd(cmd_upper: &str) -> SafetyTier {
         "PING" | "ECHO" | "INFO" | "DBSIZE" | "GET" | "MGET" | "HGET" | "HGETALL" | "HKEYS"
         | "HLEN" | "LRANGE" | "LLEN" | "SMEMBERS" | "SCARD" | "ZRANGE" | "ZCARD" | "TTL"
         | "PTTL" | "TYPE" | "EXISTS" | "KEYS" | "SCAN" | "STRLEN" | "TIME" => SafetyTier::Read,
-        "DEL" | "UNLINK" | "FLUSHDB" | "FLUSHALL" | "SHUTDOWN" | "CONFIG" | "DEBUG" => {
-            SafetyTier::Destructive
-        }
+        "DEL" | "UNLINK" | "FLUSHDB" | "FLUSHALL" | "SHUTDOWN" | "CONFIG" | "DEBUG" | "EVAL"
+        | "EVALSHA" | "SCRIPT" | "MODULE" | "ACL" | "SLAVEOF" | "REPLICAOF" | "MIGRATE"
+        | "RESTORE" | "SWAPDB" => SafetyTier::Destructive,
         _ => SafetyTier::Mutate,
     }
 }
@@ -142,15 +147,35 @@ fn send_redis_cmd(addr: &str, args: &[String]) -> Result<String, String> {
     read_resp_value(&mut reader)
 }
 
-fn read_resp_value<R: BufRead>(reader: &mut R) -> Result<String, String> {
-    let mut line = String::new();
+fn read_resp_line<R: BufRead>(reader: &mut R) -> Result<String, String> {
+    let mut buf = Vec::new();
     let n = reader
-        .read_line(&mut line)
+        .by_ref()
+        .take((MAX_RESP_LINE_BYTES + 1) as u64)
+        .read_until(b'\n', &mut buf)
         .map_err(|e| format!("Redis read error: {e}"))?;
     if n == 0 {
         return Err("Redis connection closed unexpectedly".to_string());
     }
-    let trimmed = line.trim_end_matches(['\r', '\n']);
+    if buf.len() > MAX_RESP_LINE_BYTES {
+        return Err(format!("RESP line exceeded {MAX_RESP_LINE_BYTES} bytes"));
+    }
+    if !buf.ends_with(b"\r\n") {
+        return Err("Malformed RESP frame: missing CRLF terminator".to_string());
+    }
+    buf.truncate(buf.len() - 2);
+    String::from_utf8(buf).map_err(|_| "Malformed RESP header: invalid UTF-8".to_string())
+}
+
+fn read_resp_value<R: BufRead>(reader: &mut R) -> Result<String, String> {
+    read_resp_value_depth(reader, 0)
+}
+
+fn read_resp_value_depth<R: BufRead>(reader: &mut R, depth: usize) -> Result<String, String> {
+    if depth > MAX_RESP_DEPTH {
+        return Err(format!("RESP nesting depth exceeded ({MAX_RESP_DEPTH})"));
+    }
+    let trimmed = read_resp_line(reader)?;
     let mut chars = trimmed.chars();
     let prefix = chars.next().ok_or_else(|| "Empty RESP line".to_string())?;
     let rest = chars.as_str();
@@ -158,32 +183,63 @@ fn read_resp_value<R: BufRead>(reader: &mut R) -> Result<String, String> {
     match prefix {
         '+' => Ok(rest.to_string()),
         '-' => Err(format!("Redis error: {rest}")),
-        ':' => Ok(rest.to_string()),
+        ':' => {
+            let _: i64 = rest
+                .parse()
+                .map_err(|_| format!("Invalid RESP integer '{rest}'"))?;
+            Ok(rest.to_string())
+        }
         '$' => {
             let len: isize = rest
                 .parse()
                 .map_err(|_| format!("Invalid RESP bulk length '{rest}'"))?;
-            if len < 0 {
+            if len == -1 {
                 return Ok("(nil)".to_string());
             }
-            let mut buf = vec![0u8; len as usize];
+            if len < -1 {
+                return Err(format!("Invalid negative RESP bulk length '{len}'"));
+            }
+            let len_usize = len as usize;
+            if len_usize > MAX_RESP_BULK_BYTES {
+                return Err(format!(
+                    "RESP bulk length {len_usize} exceeds limit ({MAX_RESP_BULK_BYTES} bytes)"
+                ));
+            }
+            let mut buf = vec![0u8; len_usize];
             reader
                 .read_exact(&mut buf)
                 .map_err(|e| format!("Redis bulk read error: {e}"))?;
             let mut crlf = [0u8; 2];
-            let _ = reader.read_exact(&mut crlf);
+            reader
+                .read_exact(&mut crlf)
+                .map_err(|e| format!("Redis bulk CRLF read error: {e}"))?;
+            if crlf != *b"\r\n" {
+                return Err("Malformed RESP bulk string: missing CRLF terminator".to_string());
+            }
             Ok(String::from_utf8_lossy(&buf).to_string())
         }
         '*' => {
             let count: isize = rest
                 .parse()
                 .map_err(|_| format!("Invalid RESP array length '{rest}'"))?;
-            if count <= 0 {
+            if count == -1 {
+                return Ok("(nil)".to_string());
+            }
+            if count < -1 {
+                return Err(format!("Invalid negative RESP array length '{count}'"));
+            }
+            if count == 0 {
                 return Ok("[]".to_string());
             }
-            let mut items = Vec::with_capacity((count as usize).min(100));
-            for i in 0..count as usize {
-                let item = read_resp_value(reader)?;
+            let count_usize = count as usize;
+            if count_usize > MAX_RESP_ARRAY_LEN {
+                return Err(format!(
+                    "RESP array length {count_usize} exceeds limit ({MAX_RESP_ARRAY_LEN})"
+                ));
+            }
+            let mut items = Vec::with_capacity(count_usize.min(100));
+            for i in 0..count_usize {
+                let item = read_resp_value_depth(reader, depth + 1)?;
                 if i < 100 {
                     items.push(item);
                 }
@@ -203,11 +259,61 @@ mod tests {
         let wire = encode_resp_command(&["GET".into(), "foo".into()]);
         assert_eq!(wire, b"*2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n");
 
+        // Multi-byte UTF-8 uses byte length, not char count.
+        let utf8_wire = encode_resp_command(&["SET".into(), "k".into(), "héllo".into()]);
+        assert_eq!(
+            utf8_wire,
+            b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$6\r\nh\xc3\xa9llo\r\n"
+        );
+
         assert_eq!(classify_redis_cmd("GET"), SafetyTier::Read);
         assert_eq!(classify_redis_cmd("SET"), SafetyTier::Mutate);
+        assert_eq!(classify_redis_cmd("UNKNOWN_CMD"), SafetyTier::Mutate);
         assert_eq!(classify_redis_cmd("FLUSHALL"), SafetyTier::Destructive);
+        assert_eq!(classify_redis_cmd("EVAL"), SafetyTier::Destructive);
+        assert_eq!(classify_redis_cmd("ACL"), SafetyTier::Destructive);
 
         let mut cursor = std::io::Cursor::new(b"*2\r\n$5\r\nhello\r\n$5\r\nworld\r\n");
         assert_eq!(read_resp_value(&mut cursor).unwrap(), "hello\nworld");
+    }
+
+    #[test]
+    fn validates_resp_wire_edge_cases_and_bounds() {
+        let mut nil_bulk = std::io::Cursor::new(b"$-1\r\n");
+        assert_eq!(read_resp_value(&mut nil_bulk).unwrap(), "(nil)");
+
+        let mut empty_arr = std::io::Cursor::new(b"*0\r\n");
+        assert_eq!(read_resp_value(&mut empty_arr).unwrap(), "[]");
+
+        let mut nil_arr = std::io::Cursor::new(b"*-1\r\n");
+        assert_eq!(read_resp_value(&mut nil_arr).unwrap(), "(nil)");
+
+        let mut int_val = std::io::Cursor::new(b":42\r\n");
+        assert_eq!(read_resp_value(&mut int_val).unwrap(), "42");
+
+        // Malformed / adversarial frames must fail loudly without OOM or panic.
+        for bad in [
+            &b"$999999999999\r\n"[..],
+            &b"$-2\r\n"[..],
+            &b"$3\r\nabcXX"[..],
+            &b"$5\r\nhi\r\n"[..],
+            &b"*999999999\r\n"[..],
+            &b"*-3\r\n"[..],
+            &b":not_a_num\r\n"[..],
+            &b"+OK\n"[..],
+            &b""[..],
+        ] {
+            let mut c = std::io::Cursor::new(bad);
+            assert!(
+                read_resp_value(&mut c).is_err(),
+                "expected malformed RESP frame {:?} to fail",
+                String::from_utf8_lossy(bad)
+            );
+        }
+
+        // Excessive nesting depth rejected cleanly.
+        let deep = format!("{}+OK\r\n", "*1\r\n".repeat(MAX_RESP_DEPTH + 2));
+        let mut c = std::io::Cursor::new(deep.as_bytes());
+        assert!(read_resp_value(&mut c).is_err());
     }
 }

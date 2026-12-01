@@ -150,10 +150,13 @@ pub fn extract_json_object(text: &str) -> Option<JsonValue> {
     None
 }
 
+const MAX_JSON_DEPTH: usize = 128;
+
 struct Parser<'a> {
     src: &'a str,
     bytes: &'a [u8],
     pos: usize,
+    depth: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -162,11 +165,14 @@ impl<'a> Parser<'a> {
             src,
             bytes: src.as_bytes(),
             pos: 0,
+            depth: 0,
         }
     }
 
     fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
+        while self.pos < self.bytes.len()
+            && matches!(self.bytes[self.pos], b' ' | b'\t' | b'\n' | b'\r')
+        {
             self.pos += 1;
         }
     }
@@ -191,7 +197,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_literal(&mut self, lit: &str, val: JsonValue) -> Result<JsonValue, String> {
-        if self.src[self.pos..].starts_with(lit) {
+        if self.bytes[self.pos..].starts_with(lit.as_bytes()) {
             self.pos += lit.len();
             Ok(val)
         } else {
@@ -228,23 +234,36 @@ impl<'a> Parser<'a> {
                         't' => out.push('\t'),
                         'u' => {
                             let code = self.parse_hex4()?;
-                            // Handle UTF-16 surrogate pairs
+                            // Handle UTF-16 surrogate pairs strictly (no underflow on malformed pairs).
                             if (0xD800..=0xDBFF).contains(&code) {
-                                if self.src[self.pos..].starts_with("\\u") {
-                                    self.pos += 2;
-                                    let low = self.parse_hex4()?;
-                                    let combined = 0x10000
-                                        + (((code as u32 - 0xD800) << 10) | (low as u32 - 0xDC00));
-                                    if let Some(c) = char::from_u32(combined) {
-                                        out.push(c);
-                                    }
+                                if !self.bytes[self.pos..].starts_with(b"\\u") {
+                                    return Err("unpaired high UTF-16 surrogate".to_string());
                                 }
-                            } else if let Some(c) = char::from_u32(code as u32) {
+                                self.pos += 2;
+                                let low = self.parse_hex4()?;
+                                if !(0xDC00..=0xDFFF).contains(&low) {
+                                    return Err(format!(
+                                        "invalid low UTF-16 surrogate '\\u{low:04x}'"
+                                    ));
+                                }
+                                let combined = 0x10000
+                                    + (((code as u32 - 0xD800) << 10) | (low as u32 - 0xDC00));
+                                let c = char::from_u32(combined)
+                                    .ok_or_else(|| "invalid Unicode scalar value".to_string())?;
+                                out.push(c);
+                            } else if (0xDC00..=0xDFFF).contains(&code) {
+                                return Err("unpaired low UTF-16 surrogate".to_string());
+                            } else {
+                                let c = char::from_u32(code as u32)
+                                    .ok_or_else(|| "invalid Unicode scalar value".to_string())?;
                                 out.push(c);
                             }
                         }
                         other => return Err(format!("invalid escape '\\{other}'")),
                     }
+                }
+                c if (c as u32) < 0x20 => {
+                    return Err(format!("unescaped control character U+{:04X}", c as u32));
                 }
                 c => out.push(c),
             }
@@ -253,10 +272,14 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_hex4(&mut self) -> Result<u16, String> {
-        if self.pos + 4 > self.bytes.len() {
-            return Err("incomplete \\u escape".to_string());
+        let slice = self
+            .bytes
+            .get(self.pos..self.pos + 4)
+            .ok_or_else(|| "incomplete \\u escape".to_string())?;
+        if !slice.iter().all(|b| b.is_ascii_hexdigit()) {
+            return Err("invalid hex escape".to_string());
         }
-        let hex = &self.src[self.pos..self.pos + 4];
+        let hex = std::str::from_utf8(slice).map_err(|_| "invalid hex escape".to_string())?;
         self.pos += 4;
         u16::from_str_radix(hex, 16).map_err(|_| format!("invalid hex escape '{hex}'"))
     }
@@ -266,26 +289,66 @@ impl<'a> Parser<'a> {
         if self.peek() == Some(b'-') {
             self.pos += 1;
         }
-        while let Some(b) = self.peek() {
-            if b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-') {
+        // RFC 8259 integer part: '0' (no leading zeros) or '1'..'9' followed by digits.
+        match self.peek() {
+            Some(b'0') => {
                 self.pos += 1;
-            } else {
-                break;
+                if matches!(self.peek(), Some(b'0'..=b'9')) {
+                    return Err(format!("leading zero in number at {start}"));
+                }
+            }
+            Some(b'1'..=b'9') => {
+                self.pos += 1;
+                while matches!(self.peek(), Some(b'0'..=b'9')) {
+                    self.pos += 1;
+                }
+            }
+            _ => return Err(format!("invalid number at {start}")),
+        }
+        // Optional fraction part: '.' followed by one or more digits.
+        if self.peek() == Some(b'.') {
+            self.pos += 1;
+            if !matches!(self.peek(), Some(b'0'..=b'9')) {
+                return Err(format!("invalid fractional number at {start}"));
+            }
+            while matches!(self.peek(), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+        }
+        // Optional exponent part: ('e' | 'E') ['+' | '-'] one or more digits.
+        if matches!(self.peek(), Some(b'e' | b'E')) {
+            self.pos += 1;
+            if matches!(self.peek(), Some(b'+' | b'-')) {
+                self.pos += 1;
+            }
+            if !matches!(self.peek(), Some(b'0'..=b'9')) {
+                return Err(format!("invalid exponent in number at {start}"));
+            }
+            while matches!(self.peek(), Some(b'0'..=b'9')) {
+                self.pos += 1;
             }
         }
         let slice = &self.src[start..self.pos];
         let num: f64 = slice
             .parse()
             .map_err(|_| format!("invalid number '{slice}'"))?;
+        if !num.is_finite() {
+            return Err(format!("non-finite number '{slice}'"));
+        }
         Ok(JsonValue::Number(num))
     }
 
     fn parse_array(&mut self) -> Result<JsonValue, String> {
+        self.depth += 1;
+        if self.depth > MAX_JSON_DEPTH {
+            return Err(format!("JSON nesting depth exceeded ({MAX_JSON_DEPTH})"));
+        }
         self.pos += 1; // '['
         let mut items = Vec::new();
         self.skip_ws();
         if self.peek() == Some(b']') {
             self.pos += 1;
+            self.depth -= 1;
             return Ok(JsonValue::Array(items));
         }
         loop {
@@ -295,6 +358,7 @@ impl<'a> Parser<'a> {
                 Some(b',') => self.pos += 1,
                 Some(b']') => {
                     self.pos += 1;
+                    self.depth -= 1;
                     return Ok(JsonValue::Array(items));
                 }
                 _ => return Err(format!("expected ',' or ']' at {}", self.pos)),
@@ -303,11 +367,16 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_object(&mut self) -> Result<JsonValue, String> {
+        self.depth += 1;
+        if self.depth > MAX_JSON_DEPTH {
+            return Err(format!("JSON nesting depth exceeded ({MAX_JSON_DEPTH})"));
+        }
         self.pos += 1; // '{'
         let mut map = BTreeMap::new();
         self.skip_ws();
         if self.peek() == Some(b'}') {
             self.pos += 1;
+            self.depth -= 1;
             return Ok(JsonValue::Object(map));
         }
         loop {
@@ -325,6 +394,7 @@ impl<'a> Parser<'a> {
                 Some(b',') => self.pos += 1,
                 Some(b'}') => {
                     self.pos += 1;
+                    self.depth -= 1;
                     return Ok(JsonValue::Object(map));
                 }
                 _ => return Err(format!("expected ',' or '}}' at {}", self.pos)),
@@ -347,5 +417,57 @@ mod tests {
         assert_eq!(obj.get_str("tool"), Some("act"));
         assert_eq!(obj.get_str("uri"), Some("db://sqlite:///app.db"));
         assert_eq!(obj.get_str("payload"), Some("SELECT \"ok\"\nFROM users"));
+    }
+
+    #[test]
+    fn enforces_rfc8259_numbers() {
+        assert_eq!(parse_json("0").unwrap(), JsonValue::Number(0.0));
+        assert_eq!(parse_json("-0").unwrap(), JsonValue::Number(-0.0));
+        assert_eq!(parse_json("42").unwrap(), JsonValue::Number(42.0));
+        assert_eq!(parse_json("-12.34e+2").unwrap(), JsonValue::Number(-1234.0));
+        assert_eq!(parse_json("1.5E-2").unwrap(), JsonValue::Number(0.015));
+
+        for invalid in [
+            "+1", "01", "-01", ".5", "1.", "1e", "1e+", "-", "1e400", "NaN", "Infinity",
+        ] {
+            assert!(
+                parse_json(invalid).is_err(),
+                "expected invalid JSON number '{invalid}' to fail"
+            );
+        }
+    }
+
+    #[test]
+    fn handles_utf16_surrogates_and_malformed_escapes_without_panicking() {
+        assert_eq!(
+            parse_json(r#""\uD83D\uDE00""#).unwrap(),
+            JsonValue::String("😀".to_string())
+        );
+        // Previously panicked with u32 underflow or UTF-8 boundary panic.
+        for bad in [
+            r#""\uD800\u0041""#,
+            r#""\uD800""#,
+            r#""\uDC00""#,
+            r#""\ué""#,
+            r#""\u12""#,
+            "\"raw\nnewline\"",
+        ] {
+            assert!(
+                parse_json(bad).is_err(),
+                "expected malformed JSON string '{bad}' to fail cleanly"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_excessive_nesting_depth() {
+        let ok_nested = format!("{}1{}", "[".repeat(64), "]".repeat(64));
+        assert!(parse_json(&ok_nested).is_ok());
+
+        let too_deep = format!("{}1{}", "[".repeat(MAX_JSON_DEPTH + 1), "]".repeat(MAX_JSON_DEPTH + 1));
+        assert!(parse_json(&too_deep).is_err());
+
+        let deep_obj = format!("{}{}", "{\"a\":".repeat(MAX_JSON_DEPTH + 1), "1".to_string() + &"}".repeat(MAX_JSON_DEPTH + 1));
+        assert!(parse_json(&deep_obj).is_err());
     }
 }
