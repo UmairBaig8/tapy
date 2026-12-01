@@ -47,7 +47,7 @@
 
 ## Official Launch Film & Live Demo (Choreographed by `tapy` Itself)
 
-> *Every real macOS scene inside our **57-second 1080p Launch Film** was driven live by `tapy act`: **Multi-Brain Setup (`tapy setup --status`) → `<60ms` Sniff → TLS Cert Read + Interactive `[confirm:mutate] [y/N]` Safety Gate → Distilled `~21 tok` Memory & `$0`-Idle Watch → Apple Reminders & 526+ Runtime Agents/Skills (`tapy hub`) → Chrome-to-Terminal App-Aware Dock Morph + `$0` On-Device Apple Intelligence → 23 Drivers & MCP Config**.*
+> *Every real macOS scene inside our **39-second 1080p 60fps Narrated Launch Film** was driven live by `tapy act`: **Multi-Brain Setup (`tapy setup --status`) → `<60ms` Sniff → TLS Cert Read + Interactive `[confirm:mutate] [y/N]` Safety Gate → Apple Reminders & 526+ Runtime Agents/Skills (`tapy hub`) → Chrome-to-Terminal App-Aware Dock Morph + `$0` On-Device Apple Intelligence → 23 Drivers & MCP Config**.*
 
 <div align="center">
   <a href="https://umairbaig8.github.io/tapy/launch.mp4">
