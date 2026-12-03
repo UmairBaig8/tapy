@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Universal Developer Wiretap (`tapy tap`, `src/tap.rs`):**
+  - 1-command status dashboard (`tapy tap`) discovering MCP servers (`~/.claude.json`, `~/.cursor/mcp.json`, `~/.gemini/settings.json`, Antigravity, `.mcp.json`), coding agents (`Claude Code`, `Cursor`, `Gemini CLI`, `Antigravity`), live localhost services/ports (Ollama, Redis, dev servers), and running Docker containers.
+  - Whole or single-target enable/disable (`tapy tap on [name|mcp|agents]` / `tapy tap off [name|mcp|agents]`) with automatic `.tapy.bak` config backups.
+  - Live protocol wiretaps: stdio JSON-RPC MCP proxy (`tapy tap mcp://...` / `-- <cmd>`), `0ms` coding agent `PreToolUse` hook (`tapy tap --hook`), HTTP/1.1 reverse-proxy tap (`tapy tap http://...` / `ollama` / `:3000`), Redis RESP2 TCP tap (`tapy tap redis://...` / `redis`), Docker log stream (`docker://`), Kubernetes log/event stream (`k8s://`), file/log tail (`file://`), macOS active app stream (`app`), CLI subprocess tap (`run -- <cmd>`), raw TCP tap (`tcp://`), and a universal `$0`-token SHA-256 live diff fallback covering all 27+ built-in and custom TOML drivers.
+  - Shared `~/.tapy/policy.toml` (`tapy tap --init-policy`) with `block_destructive`, `destructive_action` (`"deny"` | `"ask"`), `block_mutate`, `redact_responses`, `block_patterns`, `protected_paths`, `allow_tools`, and `block_tools`.
+  - Real-time colorized live stream (`tapy tap --live`).
+- **Tamper-Evident Audit Ledger & 1-Command Undo (`tapy audit`, `tapy undo`, `src/audit.rs`):**
+  - Pure-Rust FIPS 180-4 SHA-256 hash-chained `~/.tapy/audit.jsonl` recording actions across `tapy`, wrapped MCPs, agent hooks, and live wiretaps with automatic secret redaction and integrity verification (`tapy audit --verify`).
+  - Automatic pre-mutation rollback snapshots (`~/.tapy/undo/*.json`) for file writes/edits (`file://`, `project://`, and agent `Write`/`Edit` hooks) and Redis `SET`/`DEL`, restorable in 1 command via `tapy undo`.
+- **4 New Built-In Drivers (27 Total):**
+  - `mysql://` / `mariadb://` (`src/drivers/mysql.rs`) — MySQL/MariaDB tables, schema, `MYSQL_PWD` credential isolation, URI redaction, and read-only session transactions.
+  - `duckdb://` / `db://duckdb://` (`src/drivers/duckdb.rs`) — DuckDB `.duckdb`, Parquet, CSV, and JSON querying (`tables`, `schema`, `summarize`, `-readonly` on reads).
+  - `tailscale://` / `ts://` (`src/drivers/tailscale.rs`) — Tailnet status, peers, IP, `netcheck`, `ping`, `whois`, and gated `up`/`exit-node`/`down`/`logout`/`funnel`.
+  - `vercel://` / `fly://` / `cf://` (`src/drivers/deploy.rs`) — Vercel, Fly.io, and Cloudflare Wrangler deployments & logs (auto-detected via `vercel.json`, `fly.toml`, `wrangler.toml`).
+
+### Changed
+- **~3x Faster `tapy sniff` (`src/sniffers/git.rs`):** Replaced 3 sequential `git` subprocess spawns with direct `.git/HEAD` + `.git/config` reads (including worktree/submodule `commondir`) and parallelized `git status` + `git log`, cutting warm sniff from `~41ms` to `~13ms` (`git` sniffer `40.3ms → 10.9ms`).
+
+### Security
+- **Hardened Pure-`std` JSON Parser (`src/json.rs`):** Fixed UTF-16 low-surrogate `u32` underflow panic (`\uD800\u0041`) and UTF-8 boundary panic in `\u` hex slicing (`\ué`), added `MAX_JSON_DEPTH = 128`, strict RFC 8259 number validation, and control-character rejection.
+- **Hardened Pure-`std` Redis RESP2 Client (`src/drivers/redis.rs`):** Added bounded line (`64 KiB`), bulk (`8 MiB`), array (`10,000`), and nesting (`32`) caps, strict `\r\n` validation, and moved `EVAL`, `EVALSHA`, `SCRIPT`, `MODULE`, `ACL`, `SLAVEOF`, `REPLICAOF`, `MIGRATE`, `RESTORE`, `SWAPDB` to `SafetyTier::Destructive`.
+
+---
+
 ## [0.2.0] — 2026-11-30
 
 ### Added

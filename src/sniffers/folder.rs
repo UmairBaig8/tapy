@@ -287,6 +287,32 @@ impl FolderSniffer {
             return;
         }
 
+        // 2b. Edge / PaaS deploy manifests (Vercel, Fly.io, Cloudflare Workers)
+        if matches!(
+            lower.as_str(),
+            "vercel.json" | "fly.toml" | "wrangler.toml" | "wrangler.json" | "wrangler.jsonc"
+        ) {
+            let (uri, label) = if lower == "vercel.json" {
+                ("vercel://".to_string(), "Vercel project")
+            } else if lower == "fly.toml" {
+                ("fly://".to_string(), "Fly.io app")
+            } else {
+                ("cf://".to_string(), "Cloudflare Worker / Pages")
+            };
+            if seen_uris.insert(uri.clone()) {
+                targets.push(Target {
+                    uri,
+                    kind: TargetKind::Api,
+                    name: format!("{label} ({rel})"),
+                    summary: format!("{label} detected via {rel} — inspect deployments & logs"),
+                    source_sniffer: "folder",
+                    confidence: Confidence::High,
+                    hints: vec!["deploy".into(), lower.clone()],
+                });
+            }
+            return;
+        }
+
         // 3. Arduino / Hardware / IoT firmware projects
         if lower.ends_with(".ino") || lower == "platformio.ini" || lower == "sketch.yaml" {
             let uri = format!("hardware://sketch/{}", path.display());

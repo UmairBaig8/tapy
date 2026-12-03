@@ -72,6 +72,16 @@ impl TargetDriver for RedisDriver {
             return Err("Redis command cannot be empty".to_string());
         }
         let tier = classify_redis_cmd(&tokens[0].to_ascii_uppercase());
+        // Capture pre-mutation Redis value for `tapy undo` on SET / DEL.
+        let cmd_up = tokens[0].to_ascii_uppercase();
+        if matches!(cmd_up.as_str(), "SET" | "DEL") {
+            if let Some(key) = tokens.get(1) {
+                let prev = send_redis_cmd(&addr, &["GET".into(), key.clone()])
+                    .ok()
+                    .filter(|v| v != "(nil)");
+                let _ = crate::audit::save_redis_undo_snapshot(&addr, key, prev, "cli");
+            }
+        }
         let output = send_redis_cmd(&addr, &tokens)?;
         Ok(ActionResult {
             ok: true,
@@ -129,6 +139,10 @@ pub fn encode_resp_command(args: &[String]) -> Vec<u8> {
         out.extend_from_slice(b"\r\n");
     }
     out
+}
+
+pub fn send_raw_redis_cmd(addr: &str, args: &[String]) -> Result<String, String> {
+    send_redis_cmd(addr, args)
 }
 
 fn send_redis_cmd(addr: &str, args: &[String]) -> Result<String, String> {

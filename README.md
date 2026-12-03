@@ -6,14 +6,14 @@
 
 ### **Tap into anything. Talk to it.**
 
-**One ~1.2 MB, zero-dependency Rust binary** that auto-sniffs your machine in `~13 ms` and connects your AI brains to **23+ local, cloud, database, container, browser, macOS, hardware, and custom targets** — guarded by a compiled 3-tier Rust safety gate.
+**One ~1.3 MB, zero-dependency Rust binary** that auto-sniffs your machine in `~13 ms`, connects your AI brains to **27+ local, cloud, database, container, browser, macOS, hardware, and custom targets**, and **wiretaps** MCP servers, coding agents, HTTP APIs, and Redis with a compiled 3-tier safety gate, SHA-256 audit log, and 1-command undo.
 
 <p>
   <a href="https://github.com/UmairBaig8/tapy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/UmairBaig8/tapy/ci.yml?branch=main&style=flat-square&label=CI&labelColor=14161D&color=34D399" alt="CI" /></a>
   <a href="https://crates.io/crates/tapy"><img src="https://img.shields.io/crates/v/tapy?style=flat-square&label=crates.io&labelColor=14161D&color=22D3EE" alt="crates.io" /></a>
   <a href="https://github.com/UmairBaig8/tapy/releases/latest"><img src="https://img.shields.io/github/v/release/UmairBaig8/tapy?style=flat-square&labelColor=14161D&color=22D3EE" alt="Release" /></a>
   <a href="./Cargo.toml"><img src="https://img.shields.io/badge/Cargo%20Deps-0-22D3EE?style=flat-square&labelColor=14161D" alt="Zero Dependencies" /></a>
-  <a href="#built-in-universal-drivers-23--custom"><img src="https://img.shields.io/badge/Drivers-23%20%2B%20Custom-34D399?style=flat-square&labelColor=14161D" alt="23+ Drivers" /></a>
+  <a href="#built-in-universal-drivers-27--custom"><img src="https://img.shields.io/badge/Drivers-27%20%2B%20Custom-34D399?style=flat-square&labelColor=14161D" alt="27+ Drivers" /></a>
   <a href="https://umairbaig8.github.io/tapy/"><img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Linux-818CF8?style=flat-square&labelColor=14161D" alt="Platforms" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-989EAB?style=flat-square&labelColor=14161D" alt="MIT License" /></a>
 </p>
@@ -23,9 +23,9 @@
   <a href="https://umairbaig8.github.io/tapy/docs.html"><strong>Full Docs</strong></a> ·
   <a href="https://dev.to/umairbaig8/zero-external-crates-building-a-12-mb-23-driver-ai-sidecar-in-pure-rust-std-6dj"><strong>Architecture Deep Dive</strong></a> ·
   <a href="#install-zero-prerequisites">Install</a> ·
-  <a href="#complete-cli-reference-22-commands">CLI Reference</a> ·
-  <a href="#why-tapy">Why tapy?</a> ·
-  <a href="#built-in-universal-drivers-23--custom">23+ Drivers</a> ·
+  <a href="#universal-wiretap-audit--undo-tapy-tap">Wiretap &amp; Undo</a> ·
+  <a href="#complete-cli-reference-25-commands">CLI Reference</a> ·
+  <a href="#built-in-universal-drivers-27--custom">27+ Drivers</a> ·
   <a href="#security--3-tier-safety-gate">Safety</a> ·
   <a href="./CONTRIBUTING.md">Contributing</a>
 </p>
@@ -40,9 +40,9 @@
 
 <br />
 
-| `0` Cargo Crates | `~1.2 MB` Binary | `~13 ms` Sniff (`$0`) | `$0` Idle `watch` | `~150` Token Memory | `23+` Drivers + Custom |
+| `0` Cargo Crates | `~1.3 MB` Binary | `~13 ms` Sniff (`$0`) | `0 ms` Wiretap Gate | `~150` Token Memory | `27+` Drivers + Custom |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| Pure Rust `std` only | Instant cold starts | 7 parallel sniffers (warm) | Polls silently until diff | Top-K distilled recall | Built-in + TOML AI builder |
+| Pure Rust `std` only | Instant cold starts | 7 parallel sniffers (warm) | MCP, Agents, HTTP & Redis | Top-K distilled recall | Built-in + TOML AI builder |
 
 ---
 
@@ -175,6 +175,26 @@ Dumping raw chat logs into every turn wastes tokens and degrades accuracy. `tapy
 - **Pure-Rust Top-K Relevance Retrieval:** Scores and injects only the most relevant facts for your current prompt, hard-capped to **`~150` tokens** (never raw chat history).
 - **Full Transparency & Control:** `tapy remember --global "prefer bun over npm"`, `tapy remember "staging DB runs on port 5433"`, `tapy memory` (shows exact injected token estimate), `tapy memory --clear`.
 
+### Universal Wiretap, Audit & Undo (`tapy tap`)
+Put `tapy`'s compiled Rust safety gate, `~/.tapy/policy.toml`, secret redaction, SHA-256 hash-chained audit ledger, and 1-command rollback in front of **any wire on your machine** — not just calls inside `tapy`:
+
+```bash
+tapy tap                              # Status dashboard (MCPs, coding agents, live ports, Docker)
+tapy tap on [name|mcp|agents]         # 1-command wrap for existing MCPs & agent hooks (auto .tapy.bak)
+tapy tap off [name|mcp|agents]        # Cleanly untap & restore configs
+tapy tap --live                       # Real-time colorized stream across ALL active taps
+
+tapy tap ollama                       # Wiretap local Ollama LLM HTTP traffic (:11435 -> :11434)
+tapy tap :3000 --read-only            # Wiretap any local HTTP API (blocks DELETE / mutations with 403)
+tapy tap redis                        # Wiretap local Redis RESP2 TCP (blocks FLUSHALL/DEL on the wire)
+tapy tap docker://api                 # Live container log stream with secret redaction & error audit
+tapy tap k8s://prod/api-pod           # Live Kubernetes pod logs or cluster events
+tapy tap run -- <cmd> [args...]       # Guard & audit any CLI subprocess
+
+tapy audit --verify                   # Verify SHA-256 hash-chain integrity across ~/.tapy/audit.jsonl
+tapy undo                             # 1-command rollback of the last file edit or Redis write
+```
+
 ### Continuous Reactive Watch, Screen Vision & Voice
 - **`tapy watch`:** Polls any Read-tier target (`http://`, `docker://`, `k8s://`, `aws://`, `postgres://`, `redis://`, `mqtt://`, `file://`, `custom://`) at your interval. Spends **$0 tokens while state is unchanged** and invokes your AI brain only when a diff triggers.
 - **`tapy see`:** Captures a Retina screenshot (auto-scaled via `sips -Z 1440`) or inspects `--image <path>` with multimodal vision.
@@ -182,7 +202,7 @@ Dumping raw chat logs into every turn wastes tokens and degrades accuracy. `tapy
 
 ---
 
-## Complete CLI Reference (22 Commands)
+## Complete CLI Reference (25 Commands)
 
 > Browse searchable docs with every flag, `config.toml` key, and env var at **[umairbaig8.github.io/tapy/docs.html](https://umairbaig8.github.io/tapy/docs.html)**.
 
@@ -196,10 +216,13 @@ Dumping raw chat logs into every turn wastes tokens and degrades accuracy. `tapy
 | `tapy inspect <uri>` | `--dir DIR` | Lazily bind any driver & introspect live capabilities/schema |
 | `tapy act <uri> <act> [body]` | `-y`, `--non-interactive`, `--dir DIR` | Execute any driver action directly through the 3-tier safety gate |
 | `tapy watch <target> [act]` | `--every 10s`, `--on "rule"`, `-y` | Continuous reactive polling (`$0` tokens while unchanged) |
+| `tapy tap [target]` | `on\|off [name]`, `--live`, `--hook`, `--listen`, `--read-only`, `--init-policy`, `run -- <cmd>` | Universal wiretap & safety firewall (MCP, agents, HTTP, Redis, Docker, K8s, CLI, TCP & all drivers) |
+| `tapy audit` | `--last N`, `--blocked`, `--mutations`, `--source SRC`, `--verify`, `--live`, `--json` | Tamper-evident SHA-256 hash-chained action log (`~/.tapy/audit.jsonl`) |
+| `tapy undo [id]` | `--list`, `--dry-run`, `-y` | 1-command rollback of reversible file writes (incl. agent hooks) & Redis mutations |
 | `tapy see [question]` | `vision`, `--image PATH` | Retina screen capture or image file multimodal vision |
 | `tapy listen` | `voice`, `--ptt`, `--once`, `--quiet`, `-y` | Hands-free macOS voice loop (`SFSpeechRecognizer` + TTS) |
 | `tapy speak "<text>"` | `--voice NAME` | Speak text aloud via native macOS TTS |
-| `tapy drivers` | `--create [desc]`, `--init NAME` | List 23 built-in + custom drivers; AI-build or scaffold TOML driver |
+| `tapy drivers` | `--create [desc]`, `--init NAME` | List 27 built-in + custom drivers; AI-build or scaffold TOML driver |
 | `tapy remember "<note>"` | `--global` / `-g`, `--dir DIR` | Save distilled global user preference or project fact |
 | `tapy memory` | `--dir DIR`, `--clear`, `--clear-global` | View stored distilled memory & exact injected token budget (`~150` cap) |
 | `tapy radar [DIR]` | `--dirty`, `--json` | Parallel multi-repo Git & tech stack radar |
@@ -241,16 +264,16 @@ flowchart LR
     M["Distilled Memory Store<br/>(Global + Project · ~150 tok Top-K)"] --> A
     R["Multi-Brain Router<br/>quick -> apple-ai/ollama<br/>coding/vision -> agy/claude/codex<br/>(+ auto failover chains)"] <--> A
     A --> G{"Universal 3-Tier<br/>Safety Gate (Rust)"}
-    G -->|"Read (Auto)"| D["23 Built-In Drivers<br/>+ Custom ~/.tapy/drivers/*.toml"]
+    G -->|"Read (Auto)"| D["27 Built-In Drivers<br/>+ Custom ~/.tapy/drivers/*.toml"]
     G -->|"Mutate ([y/N])"| D
     G -->|"Destructive (CONFIRM)<br/>Blocked over MCP/HTTP"| D
 ```
 
 ---
 
-## Built-In Universal Drivers (23 + Custom)
+## Built-In Universal Drivers (27 + Custom)
 
-Every built-in and custom driver implements the same lazy `introspect()` + safety-gated `act()` contract:
+Every built-in and custom driver implements the same lazy `introspect()` + safety-gated `act()` contract (and works with `tapy tap <uri>`):
 
 | Category | Driver | URI Scheme | Read (Auto) | Mutate (`[y/N]`) | Destructive (`CONFIRM`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -259,12 +282,16 @@ Every built-in and custom driver implements the same lazy `introspect()` + safet
 | **Code** | **GitHub** | `gh://[owner/repo]` | `prs`, `pr_diff`, `runs`, `run_logs`, `issues` | `issue_create`, `pr_comment`, `run_rerun` | `pr_merge`, `pr_close`, `issue_close` |
 | **Code** | **Project** | `project://...` | `list`, `read`, `scripts` | `run_script`, root-jailed `write` | — |
 | **Data** | **SQLite** | `db://sqlite:///app.db` | `SELECT`, `PRAGMA` (`-readonly`) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `ALTER` |
+| **Data** | **DuckDB** | `duckdb:///app.duckdb` | `tables`, `schema`, `summarize`, `SELECT` (`-readonly`) | `INSERT`, `UPDATE`, `CREATE`, `COPY` | `DROP`, `DELETE`, `TRUNCATE`, `ATTACH` |
 | **Data** | **PostgreSQL** | `postgres://...` | `tables`, `schema`, `SELECT` (read-only tx) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `ALTER` |
+| **Data** | **MySQL / MariaDB** | `mysql://...` | `tables`, `schema`, `SHOW`, `SELECT` (read-only tx) | `INSERT`, `UPDATE`, `CREATE` | `DROP`, `DELETE`, `TRUNCATE`, `GRANT`, `FLUSH` |
 | **Data** | **Redis** | `redis://host[:port]` | `PING`, `INFO`, `GET`, `KEYS`, `LRANGE` | `SET`, `LPUSH`, `PUBLISH`, `EXPIRE` | `DEL`, `FLUSHDB`, `FLUSHALL`, `EVAL`, `SCRIPT`, `ACL`, `MODULE` |
 | **Data** | **MQTT** | `mqtt://host[:port]` | `ping`, `sub <topic> [secs]` | `pub <topic> <msg>` | — |
 | **Infra** | **Docker** | `docker://[container]` | `ps`, `logs`, `stats`, `env` (redacted), `top` | `start`, `stop`, `restart`, `exec` | `rm`, `kill`, `prune` |
 | **Infra** | **Kubernetes** | `k8s://[ns[/pod]]` | `pods`, `events`, `logs`, `describe`, `nodes` | `restart`, `scale`, `apply` | `delete`, `drain` |
 | **Cloud** | **AWS** | `aws://[prof@]svc` | `whoami`, `ec2`, `s3`, `lambda`, `logs`, `ecs`, `rds`, `alarms`, `cost` | `ec2_start`, `ec2_stop`, `lambda_invoke`, `s3_cp`, `ecs_redeploy` | `ec2_terminate`, `s3_rm`, `rds_delete`, `lambda_delete` |
+| **Cloud** | **Deploy (Edge/PaaS)** | `vercel://` · `fly://` · `cf://` | `status`, `ls`, `logs`, `whoami`, `kv`, `d1` | `deploy`, `restart`, `scale`, `rollback` | `deploy --prod`, `destroy`, `rm`, `delete` |
+| **Network** | **Tailscale** | `tailscale://[peer]` | `status`, `peers`, `ip`, `netcheck`, `ping`, `whois` | `up`, `set`, `exit-node` | `down`, `logout`, `funnel` |
 | **Infra** | **SSH** | `ssh://[user@]host` | `status`, `disk`, `mem`, `ps`, `services`, `logs`, `tail` | `run <cmd>`, `restart_service` | `reboot`, destructive shell cmds |
 | **System** | **Processes** | `proc://[top\|port:N]` | `top`, `mem`, `find`, `port`, `ports`, `info` | `term`, `reload` | `kill` (blocks PID `<= 1`) |
 | **System** | **Network** | `net://[host[:port]]` | `dns`, `tcp`, `cert` (TLS expiry), `ping`, `headers`, `lan`, `ip` | — | — |
@@ -368,7 +395,8 @@ tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm f
 - **Hardened Pure-`std` Wire Parsers:** Strict RFC 8259 JSON parser (depth limit `128`, strict UTF-16 surrogate validation) and bounded Redis RESP2 wire framing (`8 MiB` bulk cap, `64 KiB` line cap, nesting limit `32`, strict CRLF checks).
 - **Automatic Credential Redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are scrubbed before returning output.
 - **Hardened Loopback Bridge:** `127.0.0.1` only, per-session 128-bit `/dev/urandom` `X-Tapy-Token`, strict `Origin` / `Sec-Fetch-Site` CSRF checks.
-- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 50 unit tests.
+- **Tamper-Evident Audit & 1-Command Undo:** Every call across `tapy`, wrapped MCPs, agent hooks, and live wiretaps is SHA-256 hash-chained in `~/.tapy/audit.jsonl` (`tapy audit --verify`), with pre-edit file & Redis rollback snapshots (`tapy undo`).
+- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 62 unit tests.
 
 See [SECURITY.md](./SECURITY.md) for our vulnerability disclosure policy.
 

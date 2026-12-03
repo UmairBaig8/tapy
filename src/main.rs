@@ -1,4 +1,5 @@
 mod agent;
+mod audit;
 mod catalog;
 mod context;
 mod dock;
@@ -12,6 +13,7 @@ mod server;
 mod setup;
 mod sniffers;
 mod spinner;
+mod tap;
 mod update;
 mod vision;
 mod voice;
@@ -81,6 +83,9 @@ fn main() {
         Some("dock") | Some("ui") => run_dock_cmd(&args[1..]),
         Some("listen") | Some("voice") => run_listen_cmd(&args[1..]),
         Some("speak") => run_speak_cmd(&args[1..]),
+        Some("tap") => tap::run_tap_cmd(&args[1..]),
+        Some("audit") => audit::run_audit_cmd(&args[1..]),
+        Some("undo") => audit::run_undo_cmd(&args[1..]),
         Some("-y") | Some("--yes") | Some("--agent") | Some("--skill") => run_ask(&args),
         Some(first) if first.starts_with('-') || Path::new(first).exists() => run_sniff(&args),
         Some(_) => run_ask(&args),
@@ -1272,10 +1277,13 @@ USAGE:
   tapy clean <rel_cache> [--dir DIR]   Safely remove an allowlisted cache dir (requires CONFIRM)
   tapy inspect <uri|name> [--dir DIR]  Lazily bind a target driver & introspect capabilities
   tapy act <uri|name> <action> [body]  Execute an action through the 3-tier safety gate
-  tapy drivers [--create [desc] | --init NAME] List 23 built-in + custom drivers, AI-build or scaffold a driver
+  tapy drivers [--create [desc] | --init NAME] List 27 built-in + custom drivers, AI-build or scaffold a driver
   tapy \"<natural language>\"            One-shot agent: auto-sniff, lazily bind, and answer
   tapy chat [DIR]                      Interactive multi-turn sidecar REPL
   tapy watch <target> [act] [--every 10s] [--on \"rule\"] Continuous reactive watch ($0 idle tokens)
+  tapy tap [on|off [target] | --live | <uri> | -- <cmd>] Universal wiretap & safety firewall (MCP, agents, HTTP, Redis, CLI, TCP)
+  tapy audit [--blocked|--mutations|--verify|--live]     Tamper-evident SHA-256 hash-chained action ledger
+  tapy undo [id] [--list|--dry-run|-y]                   1-command rollback of reversible file & Redis mutations
   tapy see [question] [--image PATH]   Screen vision: capture desktop or inspect image with AI
   tapy dock [--hotkey cmd-shift-t|opt-space] [--autostart|--stop|--foreground|--web] macOS Menu Bar + Floating Sidecar
   tapy listen [--ptt|--once|--quiet|-y] Voice / Push-to-Talk mode (native macOS Speech + TTS)

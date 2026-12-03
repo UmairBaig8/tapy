@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Documentation — tapy v0.2.0</title>
-<meta name="description" content="Complete CLI reference, 23+ universal drivers, custom TOML driver guide, multi-brain routing, macOS Dock, distilled memory, MCP server, and security docs for tapy." />
+<meta name="description" content="Complete CLI reference, 27+ universal drivers, universal wiretap (tapy tap), SHA-256 audit & undo, custom TOML driver guide, multi-brain routing, macOS Dock, distilled memory, MCP server, and security docs for tapy." />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -351,13 +351,14 @@
     <div class="side-group">
       <div class="side-title">Start</div>
       <a class="side-link active" href="#install">Installation &amp; Updating</a>
-      <a class="side-link" href="#cli-reference">Complete CLI Reference (22)</a>
+      <a class="side-link" href="#cli-reference">Complete CLI Reference (25)</a>
       <a class="side-link" href="#sniff">Context Sniffing (tapy)</a>
       <a class="side-link" href="#agent">Natural Language &amp; Chat</a>
     </div>
 
     <div class="side-group">
       <div class="side-title">Core Superpowers</div>
+      <a class="side-link" href="#tap-audit-undo">Universal Wiretap, Audit &amp; Undo</a>
       <a class="side-link" href="#brains">Multi-Brain Setup &amp; Routing</a>
       <a class="side-link" href="#dock">macOS Menu Bar &amp; Dock HUD</a>
       <a class="side-link" href="#watch-vision-voice">Watch, Screen Vision &amp; Voice</a>
@@ -367,7 +368,7 @@
 
     <div class="side-group">
       <div class="side-title">Drivers &amp; Integrations</div>
-      <a class="side-link" href="#drivers">23 Built-In Drivers (inspect/act)</a>
+      <a class="side-link" href="#drivers">27 Built-In Drivers (inspect/act)</a>
       <a class="side-link" href="#custom-drivers">Custom TOML Drivers</a>
       <a class="side-link" href="#mcp-hub">MCP Server, Skill &amp; Agent Hub</a>
     </div>
@@ -407,7 +408,7 @@ tapy update --check</code></pre>
     <!-- ── 2. COMPLETE CLI REFERENCE ───────────────────────── -->
     <section class="doc-section" id="cli-reference">
       <div class="kicker">Command Reference</div>
-      <h2>All 22 CLI Commands &amp; Aliases</h2>
+      <h2>All 25 CLI Commands &amp; Aliases</h2>
       <p>Every subcommand supported by <code>tapy</code> (run <code>tapy --help</code> anytime for the condensed CLI summary).</p>
 
       <div class="table-box">
@@ -416,7 +417,7 @@ tapy update --check</code></pre>
             <tr><th>Command</th><th>Aliases</th><th>Purpose</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>tapy [PATH] [FLAGS]</code></td><td><code>sniff</code></td><td>Parallel 7-sniffer context discovery (&lt;60ms, $0 tokens)</td></tr>
+            <tr><td><code>tapy [PATH] [FLAGS]</code></td><td><code>sniff</code></td><td>Parallel 7-sniffer context discovery (~13ms warm, $0 tokens)</td></tr>
             <tr><td><code>tapy "&lt;prompt&gt;"</code></td><td><code>ask</code></td><td>One-shot ReAct sidecar agent with automatic lazy driver binding</td></tr>
             <tr><td><code>tapy chat [DIR]</code></td><td>—</td><td>Interactive multi-turn REPL with distilled memory</td></tr>
             <tr><td><code>tapy setup</code></td><td>—</td><td>Interactive multi-brain router wizard, status check &amp; login autostart</td></tr>
@@ -424,10 +425,13 @@ tapy update --check</code></pre>
             <tr><td><code>tapy inspect &lt;uri|name&gt;</code></td><td>—</td><td>Lazily bind any driver and introspect its live schema &amp; actions</td></tr>
             <tr><td><code>tapy act &lt;uri|name&gt; &lt;act&gt; [body]</code></td><td>—</td><td>Execute a driver action directly through the 3-tier safety gate</td></tr>
             <tr><td><code>tapy watch &lt;target&gt; [act]</code></td><td>—</td><td>Continuous reactive polling ($0 tokens while unchanged; AI wakes on diff)</td></tr>
+            <tr><td><code>tapy tap [target]</code></td><td>—</td><td>Universal wiretap &amp; safety firewall (MCP, coding agents, HTTP/Ollama, Redis, Docker, K8s, CLI, TCP &amp; all drivers)</td></tr>
+            <tr><td><code>tapy audit</code></td><td>—</td><td>Tamper-evident SHA-256 hash-chained action ledger (<code>--blocked</code>, <code>--mutations</code>, <code>--verify</code>, <code>--live</code>)</td></tr>
+            <tr><td><code>tapy undo [id]</code></td><td>—</td><td>1-command rollback of reversible file writes (incl. agent hooks) &amp; Redis mutations (<code>--list</code>, <code>--dry-run</code>)</td></tr>
             <tr><td><code>tapy see [question]</code></td><td><code>vision</code></td><td>Retina screenshot capture or <code>--image PATH</code> multimodal vision</td></tr>
             <tr><td><code>tapy listen</code></td><td><code>voice</code></td><td>Hands-free macOS voice loop (<code>SFSpeechRecognizer</code> + TTS)</td></tr>
             <tr><td><code>tapy speak "&lt;text&gt;"</code></td><td>—</td><td>Speak text aloud using macOS native TTS (<code>--voice NAME</code>)</td></tr>
-            <tr><td><code>tapy drivers</code></td><td>—</td><td>List 23 built-in + custom drivers; <code>--create</code> AI builder or <code>--init</code> scaffold</td></tr>
+            <tr><td><code>tapy drivers</code></td><td>—</td><td>List 27 built-in + custom drivers; <code>--create</code> AI builder or <code>--init</code> scaffold</td></tr>
             <tr><td><code>tapy remember "&lt;note&gt;"</code></td><td>—</td><td>Save distilled project memory or <code>--global</code> user profile preference</td></tr>
             <tr><td><code>tapy memory</code></td><td>—</td><td>Inspect injected token budget, global profile, project notes, or <code>--clear</code></td></tr>
             <tr><td><code>tapy radar [DIR]</code></td><td>—</td><td>Parallel multi-repo Git &amp; tech stack radar across a workspace</td></tr>
@@ -618,11 +622,43 @@ tapy clean "old-app/.venv" --dir ~/WSpace   # Allowlisted cache delete (always r
       </div>
     </section>
 
-    <!-- ── 10. 23 BUILT-IN DRIVERS ─────────────────────────── -->
+    <!-- ── 4b. UNIVERSAL WIRETAP, AUDIT & UNDO ────────────── -->
+    <section class="doc-section" id="tap-audit-undo">
+      <div class="kicker">Universal Wiretap &amp; Rollback</div>
+      <h2>Wiretap Anything, Audit &amp; Undo (<code>tapy tap</code> / <code>audit</code> / <code>undo</code>)</h2>
+      <p>Put <code>tapy</code>'s compiled Rust <code>SafetyTier</code> enum, <code>~/.tapy/policy.toml</code>, secret redaction, SHA-256 hash-chained audit ledger, and 1-command rollback in front of <strong>MCP servers, coding agents (Claude Code, Cursor, Gemini CLI, Antigravity), localhost HTTP/Ollama servers, Redis RESP2, Docker, Kubernetes, files/logs, CLIs, and every built-in or custom driver</strong>.</p>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash — wiretap, live stream, audit &amp; undo</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy tap                                     # Dashboard: MCPs, coding agents, live ports &amp; Docker
+tapy tap on [name|mcp|agents|claude|agy]     # 1-command wrap with automatic .tapy.bak backups
+tapy tap off [name|mcp|agents]               # Cleanly unwrap &amp; restore original configs
+tapy tap --live                              # Colorized real-time stream across ALL active taps
+tapy tap --init-policy                       # Scaffold customizable ~/.tapy/policy.toml
+
+# Wiretap live network, container, log, or CLI targets:
+tapy tap ollama                              # HTTP wiretap for Ollama (:11435 -&gt; :11434)
+tapy tap :3000 --read-only                   # HTTP API wiretap (blocks DELETE/mutations with 403)
+tapy tap redis                               # RESP2 TCP wiretap (blocks FLUSHALL/DEL with -ERR)
+tapy tap docker://api                        # Live container logs with secret redaction &amp; error audit
+tapy tap k8s://prod/api-pod                  # Live Kubernetes pod logs or cluster events
+tapy tap file:///var/log/app.log             # Live tail -f log wiretap
+tapy tap app                                 # Stream live macOS frontmost app switches
+tapy tap run -- &lt;cmd&gt; [args...]              # Guard &amp; audit any CLI command
+
+# Tamper-evident audit ledger &amp; 1-command rollback:
+tapy audit --blocked                         # Show blocked attempts across agents, MCPs &amp; taps
+tapy audit --verify                          # Verify SHA-256 hash-chain integrity of audit.jsonl
+tapy undo --list                             # List reversible file &amp; Redis snapshots
+tapy undo                                    # Roll back the last file edit or Redis write</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 10. 27 BUILT-IN DRIVERS ─────────────────────────── -->
     <section class="doc-section" id="drivers">
       <div class="kicker">Universal Driver Contract</div>
-      <h2>23 Built-In Drivers (<code>inspect</code> &amp; <code>act</code>)</h2>
-      <p>Every driver can be invoked via natural language (<code>tapy "..."</code>) or deterministically with <code>tapy inspect &lt;uri&gt;</code> and <code>tapy act &lt;uri&gt; &lt;action&gt; [payload]</code>.</p>
+      <h2>27 Built-In Drivers (<code>inspect</code>, <code>act</code> &amp; <code>tap</code>)</h2>
+      <p>Every driver can be invoked via natural language (<code>tapy "..."</code>), deterministically with <code>tapy inspect &lt;uri&gt;</code> / <code>tapy act &lt;uri&gt; &lt;action&gt; [payload]</code>, or wiretapped live with <code>tapy tap &lt;uri&gt;</code>.</p>
 
       <div class="table-box">
         <table>
@@ -633,12 +669,16 @@ tapy clean "old-app/.venv" --dir ~/WSpace   # Allowlisted cache delete (always r
             <tr><td><strong>GitHub</strong></td><td><code>gh://[owner/repo]</code></td><td><code>prs</code>, <code>pr_view</code>, <code>pr_diff</code>, <code>runs</code>, <code>run_logs</code>, <code>issues</code></td><td><code>issue_create</code>, <code>pr_comment</code>, <code>run_rerun</code></td><td><code>pr_merge</code>, <code>pr_close</code>, <code>issue_close</code></td></tr>
             <tr><td><strong>Project</strong></td><td><code>project://...</code></td><td><code>list</code>, <code>read</code>, <code>scripts</code></td><td><code>run_script</code>, root-jailed <code>write</code></td><td>—</td></tr>
             <tr><td><strong>SQLite</strong></td><td><code>db://sqlite:///app.db</code></td><td><code>SELECT</code>, <code>PRAGMA</code> (<code>-readonly</code>)</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>CREATE</code></td><td><code>DROP</code>, <code>DELETE</code>, <code>ALTER</code></td></tr>
+            <tr><td><strong>DuckDB</strong></td><td><code>duckdb:///app.duckdb</code></td><td><code>tables</code>, <code>schema</code>, <code>summarize</code>, <code>SELECT</code> (<code>-readonly</code>)</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>CREATE</code>, <code>COPY</code></td><td><code>DROP</code>, <code>DELETE</code>, <code>TRUNCATE</code>, <code>ATTACH</code></td></tr>
             <tr><td><strong>PostgreSQL</strong></td><td><code>postgres://...</code></td><td><code>tables</code>, <code>schema</code>, <code>SELECT</code> (read-only tx)</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>CREATE</code></td><td><code>DROP</code>, <code>DELETE</code>, <code>ALTER</code></td></tr>
-            <tr><td><strong>Redis</strong></td><td><code>redis://host[:port]</code></td><td><code>PING</code>, <code>INFO</code>, <code>GET</code>, <code>KEYS</code>, <code>LRANGE</code></td><td><code>SET</code>, <code>LPUSH</code>, <code>PUBLISH</code>, <code>EXPIRE</code></td><td><code>DEL</code>, <code>FLUSHDB</code>, <code>FLUSHALL</code></td></tr>
+            <tr><td><strong>MySQL / MariaDB</strong></td><td><code>mysql://...</code></td><td><code>tables</code>, <code>schema</code>, <code>SHOW</code>, <code>SELECT</code> (read-only tx)</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>CREATE</code></td><td><code>DROP</code>, <code>DELETE</code>, <code>TRUNCATE</code>, <code>GRANT</code>, <code>FLUSH</code></td></tr>
+            <tr><td><strong>Redis</strong></td><td><code>redis://host[:port]</code></td><td><code>PING</code>, <code>INFO</code>, <code>GET</code>, <code>KEYS</code>, <code>LRANGE</code></td><td><code>SET</code>, <code>LPUSH</code>, <code>PUBLISH</code>, <code>EXPIRE</code></td><td><code>DEL</code>, <code>FLUSHDB</code>, <code>FLUSHALL</code>, <code>EVAL</code>, <code>SCRIPT</code>, <code>ACL</code>, <code>MODULE</code></td></tr>
             <tr><td><strong>MQTT</strong></td><td><code>mqtt://host[:port]</code></td><td><code>ping</code>, <code>sub &lt;topic&gt; [secs]</code></td><td><code>pub &lt;topic&gt; &lt;msg&gt;</code></td><td>—</td></tr>
             <tr><td><strong>Docker</strong></td><td><code>docker://[ctr]</code></td><td><code>ps</code>, <code>logs</code>, <code>stats</code>, <code>env</code> (redacted), <code>top</code></td><td><code>start</code>, <code>stop</code>, <code>restart</code>, <code>exec</code></td><td><code>rm</code>, <code>kill</code>, <code>prune</code></td></tr>
             <tr><td><strong>Kubernetes</strong></td><td><code>k8s://[ns[/pod]]</code></td><td><code>pods</code>, <code>events</code>, <code>logs</code>, <code>describe</code>, <code>nodes</code></td><td><code>restart</code>, <code>scale</code>, <code>apply</code></td><td><code>delete</code>, <code>drain</code></td></tr>
             <tr><td><strong>AWS</strong></td><td><code>aws://[prof@]svc</code></td><td><code>whoami</code>, <code>ec2</code>, <code>s3</code>, <code>lambda</code>, <code>logs</code>, <code>ecs</code>, <code>rds</code>, <code>alarms</code>, <code>cost</code></td><td><code>ec2_start</code>, <code>ec2_stop</code>, <code>lambda_invoke</code>, <code>s3_cp</code>, <code>ecs_redeploy</code></td><td><code>ec2_terminate</code>, <code>s3_rm</code>, <code>rds_delete</code>, <code>lambda_delete</code></td></tr>
+            <tr><td><strong>Deploy (Edge/PaaS)</strong></td><td><code>vercel://</code> · <code>fly://</code> · <code>cf://</code></td><td><code>status</code>, <code>ls</code>, <code>logs</code>, <code>whoami</code>, <code>kv</code>, <code>d1</code></td><td><code>deploy</code>, <code>restart</code>, <code>scale</code>, <code>rollback</code></td><td><code>deploy --prod</code>, <code>destroy</code>, <code>rm</code>, <code>delete</code></td></tr>
+            <tr><td><strong>Tailscale</strong></td><td><code>tailscale://[peer]</code></td><td><code>status</code>, <code>peers</code>, <code>ip</code>, <code>netcheck</code>, <code>ping</code>, <code>whois</code></td><td><code>up</code>, <code>set</code>, <code>exit-node</code></td><td><code>down</code>, <code>logout</code>, <code>funnel</code></td></tr>
             <tr><td><strong>SSH</strong></td><td><code>ssh://[user@]host</code></td><td><code>status</code>, <code>disk</code>, <code>mem</code>, <code>ps</code>, <code>services</code>, <code>logs</code>, <code>tail</code></td><td><code>run &lt;cmd&gt;</code>, <code>restart_service</code></td><td><code>reboot</code>, destructive shell cmds</td></tr>
             <tr><td><strong>Processes</strong></td><td><code>proc://[top|port:N]</code></td><td><code>top</code>, <code>mem</code>, <code>find</code>, <code>port</code>, <code>ports</code>, <code>info</code></td><td><code>term</code>, <code>reload</code></td><td><code>kill</code> (blocks PID &lt;= 1)</td></tr>
             <tr><td><strong>Network</strong></td><td><code>net://[host[:port]]</code></td><td><code>dns</code>, <code>tcp</code>, <code>cert</code> (TLS expiry), <code>ping</code>, <code>headers</code>, <code>lan</code>, <code>ip</code></td><td>—</td><td>—</td></tr>
@@ -664,7 +704,7 @@ tapy clean "old-app/.venv" --dir ~/WSpace   # Allowlisted cache delete (always r
 
       <div class="code-wrap">
         <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
-        <pre><code>tapy drivers                                                          # List 23 built-in + custom drivers
+        <pre><code>tapy drivers                                                          # List 27 built-in + custom drivers
 tapy drivers --create "tap my Slack webhook in \$SLACK_WEBHOOK_URL"   # Interactive AI TOML builder
 tapy drivers --init mytool                                            # Scaffold ~/.tapy/drivers/mytool.toml</code></pre>
       </div>

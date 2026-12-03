@@ -30,20 +30,27 @@ impl Sniffer for McpSniffer {
         discover_mcp_servers(root)
             .into_iter()
             .filter(|srv| srv.name != "tapy")
-            .map(|srv| Target {
-                uri: format!("mcp://{}", srv.name),
-                kind: TargetKind::Mcp,
-                name: format!("MCP: {}", srv.name),
-                summary: format!(
-                    "External MCP server (`{} {}`) from {}",
-                    srv.command,
-                    srv.args.join(" "),
-                    srv.source_file
-                )
-                .replace("  ", " "),
-                source_sniffer: "mcp",
-                confidence: Confidence::Medium,
-                hints: vec!["mcp".into(), srv.command],
+            .map(|srv| {
+                let tap_tag = if crate::tap::is_mcp_entry_tapped(&srv.command, &srv.args) {
+                    " [tapped]"
+                } else {
+                    ""
+                };
+                Target {
+                    uri: format!("mcp://{}", srv.name),
+                    kind: TargetKind::Mcp,
+                    name: format!("MCP: {}{tap_tag}", srv.name),
+                    summary: format!(
+                        "External MCP server (`{} {}`) from {}",
+                        srv.command,
+                        srv.args.join(" "),
+                        srv.source_file
+                    )
+                    .replace("  ", " "),
+                    source_sniffer: "mcp",
+                    confidence: Confidence::Medium,
+                    hints: vec!["mcp".into(), srv.command],
+                }
             })
             .collect()
     }
@@ -55,6 +62,7 @@ pub fn discover_mcp_servers(root: &Path) -> Vec<McpServerConfig> {
     if let Some(home) = env::var_os("HOME").map(PathBuf::from) {
         paths.push(home.join(".claude.json"));
         paths.push(home.join(".cursor/mcp.json"));
+        paths.push(home.join(".gemini/antigravity/mcp_config.json"));
     }
     paths.push(tapy_home().join("mcp.json"));
     paths.push(root.join("mcp.json"));

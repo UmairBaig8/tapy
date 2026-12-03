@@ -110,6 +110,47 @@ fn probe_help(bin: &str) -> Result<String, String> {
     Err(format!("Could not introspect '{bin}' via --help/-h"))
 }
 
+/// Classifies a full shell/CLI command string (used by `tapy tap --hook` and `tapy tap run`).
+pub fn classify_cli_command(cmd_line: &str) -> SafetyTier {
+    let trimmed = cmd_line.trim();
+    if trimmed.is_empty() {
+        return SafetyTier::Read;
+    }
+    let low = trimmed.to_ascii_lowercase();
+    if low.contains("rm -rf")
+        || low.contains("rm -fr")
+        || low.contains("mkfs")
+        || low.contains("dd if=")
+        || low.contains("shutdown")
+        || low.contains("reboot")
+        || low.contains("kill -9")
+        || low.contains("| sh")
+        || low.contains("| bash")
+    {
+        return SafetyTier::Destructive;
+    }
+    let tokens = tokenize_args(trimmed);
+    let Some(bin) = tokens.first() else {
+        return SafetyTier::Read;
+    };
+    let bin_name = std::path::Path::new(bin)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(bin.as_str());
+    if matches!(
+        bin_name,
+        "ls" | "pwd" | "cat" | "head" | "tail" | "wc" | "which" | "whoami" | "date" | "uname"
+            | "echo" | "rg" | "grep" | "find" | "stat" | "file" | "ps" | "df" | "du"
+    ) && !low.contains('>')
+    {
+        return SafetyTier::Read;
+    }
+    if matches!(bin_name, "rm" | "rmdir" | "kill" | "killall" | "pkill") {
+        return SafetyTier::Destructive;
+    }
+    classify_cli(bin_name, &tokens[1..])
+}
+
 fn classify_cli(bin: &str, args: &[String]) -> SafetyTier {
     if args.is_empty() {
         return SafetyTier::Read;

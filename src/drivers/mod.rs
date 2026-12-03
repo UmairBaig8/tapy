@@ -4,7 +4,9 @@ pub mod aws;
 pub mod browser;
 pub mod cli;
 pub mod custom;
+pub mod deploy;
 pub mod docker;
+pub mod duckdb;
 pub mod files;
 pub mod git;
 pub mod github;
@@ -12,6 +14,7 @@ pub mod http;
 pub mod k8s;
 pub mod mcp_client;
 pub mod mqtt;
+pub mod mysql;
 pub mod net;
 pub mod postgres;
 pub mod proc;
@@ -21,6 +24,7 @@ pub mod serial;
 pub mod sqlite;
 pub mod ssh;
 pub mod system;
+pub mod tailscale;
 pub mod workspace;
 
 use std::fmt;
@@ -198,12 +202,16 @@ impl Default for DriverRegistry {
             Box::new(git::GitDriver),
             Box::new(github::GithubDriver),
             Box::new(sqlite::SqliteDriver),
+            Box::new(duckdb::DuckDbDriver),
             Box::new(postgres::PostgresDriver),
+            Box::new(mysql::MysqlDriver),
             Box::new(redis::RedisDriver),
             Box::new(mqtt::MqttDriver),
             Box::new(docker::DockerDriver),
             Box::new(k8s::K8sDriver),
             Box::new(aws::AwsDriver),
+            Box::new(deploy::DeployDriver),
+            Box::new(tailscale::TailscaleDriver),
             Box::new(ssh::SshDriver),
             Box::new(proc::ProcDriver),
             Box::new(net::NetDriver),
@@ -259,20 +267,112 @@ impl DriverRegistry {
     }
 
     pub fn execute(&self, req: &ActionRequest, policy: SafetyPolicy) -> Result<ActionResult, String> {
+        let t0 = std::time::Instant::now();
         let driver = self
             .find(&req.uri)
             .ok_or_else(|| format!("No built-in driver registered for URI '{}'", req.uri))?;
         let tier = driver.classify_safety(req);
-        let approved = policy.approve(tier, req)?;
+        let approved = match policy.approve(tier, req) {
+            Ok(a) => a,
+            Err(err) => {
+                let _ = crate::audit::append_audit(crate::audit::AuditInput {
+                    source: if policy.non_interactive { "mcp" } else { "cli" },
+                    target: &req.uri,
+                    action: &req.action,
+                    tier,
+                    decision: "blocked",
+                    payload: &req.payload,
+                    reason: &err,
+                    duration_ms: t0.elapsed().as_millis() as u64,
+                    undo_id: None,
+                });
+                return Err(err);
+            }
+        };
         if !approved {
+            let _ = crate::audit::append_audit(crate::audit::AuditInput {
+                source: if policy.non_interactive { "mcp" } else { "cli" },
+                target: &req.uri,
+                action: &req.action,
+                tier,
+                decision: "cancelled",
+                payload: &req.payload,
+                reason: "cancelled by user safety gate",
+                duration_ms: t0.elapsed().as_millis() as u64,
+                undo_id: None,
+            });
             return Ok(ActionResult {
                 ok: false,
                 tier,
                 output: format!("Action cancelled by safety gate (tier: {tier})."),
             });
         }
-        driver.act(req)
+
+        // Capture pre-mutation file snapshot for `tapy undo` on file/project writes.
+        let undo_id = maybe_capture_driver_undo(req);
+        let res = driver.act(req);
+        let elapsed = t0.elapsed().as_millis() as u64;
+        let source = if policy.non_interactive { "mcp" } else { "cli" };
+        match &res {
+            Ok(ar) => {
+                let _ = crate::audit::append_audit(crate::audit::AuditInput {
+                    source,
+                    target: &req.uri,
+                    action: &req.action,
+                    tier,
+                    decision: if ar.ok { "allowed" } else { "error" },
+                    payload: &req.payload,
+                    reason: "",
+                    duration_ms: elapsed,
+                    undo_id,
+                });
+            }
+            Err(err) => {
+                let _ = crate::audit::append_audit(crate::audit::AuditInput {
+                    source,
+                    target: &req.uri,
+                    action: &req.action,
+                    tier,
+                    decision: "error",
+                    payload: &req.payload,
+                    reason: err,
+                    duration_ms: elapsed,
+                    undo_id,
+                });
+            }
+        }
+        res
     }
+}
+
+fn maybe_capture_driver_undo(req: &ActionRequest) -> Option<String> {
+    if let Some(path_str) = req.uri.strip_prefix("file://") {
+        let act = req.action.trim().to_ascii_lowercase();
+        if matches!(act.as_str(), "append" | "truncate" | "delete" | "write") {
+            return crate::audit::save_file_undo_snapshot(
+                std::path::Path::new(path_str),
+                "cli",
+                &format!("file:// {act} {path_str}"),
+            );
+        }
+    }
+    if req.uri.starts_with("project://") && req.action.trim().eq_ignore_ascii_case("write") {
+        // Payload format for project:// write: `<rel_path>\n<content>` or `<rel_path> <content>`.
+        if let Some(first_line) = req.payload.lines().next() {
+            let rel = first_line.trim();
+            if !rel.is_empty() && !rel.contains("..") {
+                let p = std::path::Path::new(rel);
+                if p.exists() || p.parent().is_some_and(|d| d.exists()) {
+                    return crate::audit::save_file_undo_snapshot(
+                        p,
+                        "cli",
+                        &format!("project:// write {rel}"),
+                    );
+                }
+            }
+        }
+    }
+    None
 }
 
 pub fn truncate(s: &str, max_chars: usize) -> String {
