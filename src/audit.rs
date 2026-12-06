@@ -1713,12 +1713,28 @@ pub fn run_undo_cmd(args: &[String]) {
     let use_checkpoint = args.iter().any(|a| a == "--checkpoint" || a == "--shadow");
     let dry_run = args.iter().any(|a| a == "--dry-run");
     let auto_yes = args.iter().any(|a| a == "-y" || a == "--yes");
-    let requested = args
-        .iter()
-        .find(|a| !a.starts_with('-') && !matches!(a.as_str(), "list" | "diff" | "gc"));
+    let dir_override = flag_value(args, "--dir");
+    let mut requested: Option<&String> = None;
+    let mut skip_next = false;
+    for a in args {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+        if a == "--dir" {
+            skip_next = true;
+            continue;
+        }
+        if !a.starts_with('-') && !matches!(a.as_str(), "list" | "diff" | "gc") {
+            requested = Some(a);
+            break;
+        }
+    }
 
     let home = tapy_home();
-    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let cwd = dir_override
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
 
     if run_gc {
         match gc_undo_store_in(&home) {
@@ -1846,8 +1862,36 @@ pub fn run_undo_cmd(args: &[String]) {
         }
     }
 
+    let local_root_str = shadow_status
+        .as_ref()
+        .map(|st| st.root.display().to_string())
+        .unwrap_or_else(|| {
+            cwd.canonicalize()
+                .unwrap_or_else(|_| cwd.clone())
+                .display()
+                .to_string()
+        });
+    let snap_is_local = |s: &UndoSnapshot| -> bool {
+        s.path.as_deref().is_some_and(|p| {
+            let norm = Path::new(p)
+                .canonicalize()
+                .unwrap_or_else(|_| PathBuf::from(p));
+            norm.starts_with(&local_root_str)
+        })
+    };
+
+    // Prefer a pending snapshot in the current project; if none exists locally and the current
+    // project has active Shadow Git changes, act on the local Shadow Git timeline rather than
+    // jumping to an unrelated global snapshot from another directory.
     let chosen = if let Some(id) = requested {
         snaps.iter().find(|s| s.id == *id)
+    } else if let Some(local) = snaps.iter().find(|s| !s.restored && snap_is_local(s)) {
+        Some(local)
+    } else if shadow_status
+        .as_ref()
+        .is_some_and(|st| st.active && !st.dirty_files.is_empty())
+    {
+        None
     } else {
         snaps.iter().find(|s| !s.restored)
     };

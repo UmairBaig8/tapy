@@ -205,10 +205,25 @@ pub fn run_setup(args: &[String]) {
         "   \x1b[32m✓\x1b[0m Floating UI (`tapy dock` · Menu Bar + {saved_hk} · {autostart_status})"
     );
     println!("   \x1b[32m✓\x1b[0m Voice mode  (`tapy listen [--ptt|--once|--quiet|-y]` · native macOS Speech + TTS)");
-    let shadow_mode = if cfg.shadow_undo == Some(false) {
-        "auto OFF (`shadow_undo = false`)"
+    let cwd = std::env::current_dir().ok();
+    let setup_shadow = if !status_only {
+        cwd.as_deref().and_then(crate::shadow::auto_baseline_for_setup)
     } else {
-        "auto ON — shadow Git + 0-byte CoW · real .git untouched"
+        None
+    };
+    let shadow_mode = if cfg.shadow_undo == Some(false) {
+        "auto OFF (`shadow_undo = false`)".to_string()
+    } else if let Some(ref c) = setup_shadow {
+        format!(
+            "auto ON — baseline {} ready for {} · real .git untouched",
+            c.short_sha,
+            c.root
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("project")
+        )
+    } else {
+        "auto ON — shadow Git + 0-byte CoW · real .git untouched".to_string()
     };
     println!("   \x1b[32m✓\x1b[0m Native Undo ({shadow_mode})");
     println!("   \x1b[32m✓\x1b[0m MCP & self  (`tapy mcp` · `tapy skill` · `tapy update`)");

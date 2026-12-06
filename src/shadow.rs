@@ -198,8 +198,8 @@ pub fn resolve_auto_shadow_root_in(home: &Path, target: &Path) -> Option<PathBuf
     }
 
     match ctx.scope {
-        ContextScope::Project { .. } => Some(candidate),
-        ContextScope::Standalone | ContextScope::Workspace { .. } => {
+        ContextScope::Project { .. } | ContextScope::Standalone => Some(candidate),
+        ContextScope::Workspace { .. } => {
             if is_shadow_active_in(home, &candidate) {
                 Some(candidate)
             } else {
@@ -207,6 +207,23 @@ pub fn resolve_auto_shadow_root_in(home: &Path, target: &Path) -> Option<PathBuf
             }
         }
     }
+}
+
+/// Silently creates an initial Shadow Git baseline when `tapy setup` runs inside a
+/// normal project or newly created folder (skips `$HOME`, `/`, `/tmp`, and multi-repo workspaces).
+pub fn auto_baseline_for_setup_in(home: &Path, dir: &Path) -> Option<ShadowCommit> {
+    let root = resolve_auto_shadow_root_in(home, dir)?;
+    if is_shadow_active_in(home, &root) {
+        return shadow_log_in(home, &root, 1).into_iter().next();
+    }
+    create_checkpoint_in(home, &root, "initial baseline (setup)", "setup")
+        .ok()
+        .flatten()
+        .or_else(|| shadow_log_in(home, &root, 1).into_iter().next())
+}
+
+pub fn auto_baseline_for_setup(dir: &Path) -> Option<ShadowCommit> {
+    auto_baseline_for_setup_in(&tapy_home(), dir)
 }
 
 /// Resolves the target directory for explicit user commands (`tapy checkpoint`, `tapy shadow`).
@@ -445,20 +462,22 @@ pub fn create_checkpoint_in(
         .next()
         .ok_or_else(|| "shadow commit created but could not read HEAD".to_string())?;
 
-    let _ = append_audit_in(
-        home,
-        AuditInput {
-            source,
-            target: &canonical.display().to_string(),
-            action: "shadow_checkpoint",
-            tier: SafetyTier::Read,
-            decision: "allowed",
-            payload: &format!("{} {}", latest.short_sha, latest.message),
-            reason: "",
-            duration_ms: 0,
-            undo_id: None,
-        },
-    );
+    if !msg.starts_with("auto:") {
+        let _ = append_audit_in(
+            home,
+            AuditInput {
+                source,
+                target: &canonical.display().to_string(),
+                action: "shadow_checkpoint",
+                tier: SafetyTier::Read,
+                decision: "allowed",
+                payload: &format!("{} {}", latest.short_sha, latest.message),
+                reason: "",
+                duration_ms: 0,
+                undo_id: None,
+            },
+        );
+    }
 
     Ok(Some(latest))
 }
@@ -749,14 +768,23 @@ pub fn restore_shadow_in(
         ));
     }
 
-    // 1. Restore all tracked files in target_rev.
-    let out = shadow_git_cmd(&shadow_dir, &canonical)
-        .args(["checkout", target_rev, "--", "."])
+    // 1. Restore all tracked files in target_rev (skip checkout if target_rev is an empty-tree baseline).
+    let has_tree_files = Command::new("git")
+        .arg("--git-dir")
+        .arg(&shadow_dir)
+        .args(["ls-tree", "--name-only", target_rev])
         .output()
-        .map_err(|e| format!("shadow git checkout failed: {e}"))?;
-    if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        return Err(format!("shadow git checkout failed: {stderr}"));
+        .map(|o| o.status.success() && !String::from_utf8_lossy(&o.stdout).trim().is_empty())
+        .unwrap_or(false);
+    if has_tree_files {
+        let out = shadow_git_cmd(&shadow_dir, &canonical)
+            .args(["checkout", target_rev, "--", "."])
+            .output()
+            .map_err(|e| format!("shadow git checkout failed: {e}"))?;
+        if !out.status.success() {
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(format!("shadow git checkout failed: {stderr}"));
+        }
     }
 
     // 2. Remove files that were tracked after target_rev (e.g. if restoring to HEAD~1) or untracked.
