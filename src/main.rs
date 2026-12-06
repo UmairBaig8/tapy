@@ -1286,7 +1286,7 @@ USAGE:
   tapy watch <target> [act] [--every 10s] [--on \"rule\"] Continuous reactive watch ($0 idle tokens)
   tapy tap [on|off [target] | --live | <uri> | -- <cmd>] Universal wiretap & safety firewall (MCP, agents, HTTP, Redis, CLI, TCP)
   tapy audit [--blocked|--mutations|--verify|--live]     Tamper-evident SHA-256 hash-chained action ledger
-  tapy undo [id|file] [--list|--diff|-p|--checkpoint|--gc|--dir DIR|-y] 1-command native rollback (Shadow Git, hunk/line -p, CoW, Git/Docker/Redis)
+  tapy undo [id|file] [--list|--diff|-p|--pick N|--lines N|--checkpoint|--gc|--dir DIR|-y] Native rollback (human & AI line undo)
   tapy checkpoint [\"msg\"] [--dir DIR]                    Save an instant per-project Shadow Git checkpoint (real .git untouched)
   tapy shadow [status|on|off|log|diff|restore] [--dir DIR] Inspect or manage automatic per-project Shadow Git timeline
   tapy see [question] [--image PATH]   Screen vision: capture desktop or inspect image with AI

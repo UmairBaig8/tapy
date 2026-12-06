@@ -676,14 +676,261 @@ fn relativize_under(root: &Path, target: &Path) -> Result<PathBuf, String> {
         })
 }
 
-/// Interactive hunk / single-line undo using native `git checkout -p` against Shadow Git
-/// (`y` undo hunk, `n` keep, `s` split into smaller hunks, `e` manually edit single lines).
-pub fn patch_restore_shadow_in(
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChangeKind {
+    Added,
+    Deleted,
+    Modified,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileChangeItem {
+    pub seq: usize,
+    pub kind: ChangeKind,
+    /// 1-based line range in the current file (for Deleted, `line_start` is the preceding line, 0 = top).
+    pub line_start: usize,
+    pub line_end: usize,
+    /// 0-based splice parameters into current file lines to UNDO this item.
+    pub splice_start: usize,
+    pub splice_remove: usize,
+    pub restore_lines: Vec<String>,
+    pub preview: String,
+}
+
+fn format_line_preview(s: &str) -> String {
+    if s.is_empty() {
+        "(blank line)".to_string()
+    } else if s.chars().count() > 72 {
+        let head: String = s.chars().take(69).collect();
+        format!("{head}...")
+    } else {
+        s.to_string()
+    }
+}
+
+fn parse_hunk_header(header: &str) -> Option<(usize, usize, usize, usize)> {
+    // Format: @@ -old_start[,old_count] +new_start[,new_count] @@...
+    let rest = header.strip_prefix("@@ -")?;
+    let (ranges, _) = rest.split_once(" @@")?;
+    let (old_part, new_part) = ranges.split_once(" +")?;
+    let parse_pair = |p: &str| -> Option<(usize, usize)> {
+        if let Some((a, b)) = p.split_once(',') {
+            Some((a.parse().ok()?, b.parse().ok()?))
+        } else {
+            Some((p.parse().ok()?, 1))
+        }
+    };
+    let (os, oc) = parse_pair(old_part)?;
+    let (ns, nc) = parse_pair(new_part)?;
+    Some((os, oc, ns, nc))
+}
+
+/// Parses `git diff -U0` output into human- and AI-friendly atomic line change items.
+pub fn parse_unified_diff_items(diff_text: &str) -> Vec<FileChangeItem> {
+    let mut items = Vec::new();
+    let mut seq = 0usize;
+    let lines: Vec<&str> = diff_text.lines().collect();
+    let mut i = 0usize;
+
+    while i < lines.len() {
+        if !lines[i].starts_with("@@ -") {
+            i += 1;
+            continue;
+        }
+        let Some((_, old_count, new_start, new_count)) = parse_hunk_header(lines[i]) else {
+            i += 1;
+            continue;
+        };
+        i += 1;
+
+        let mut old_lines: Vec<String> = Vec::new();
+        let mut new_lines: Vec<String> = Vec::new();
+        while i < lines.len()
+            && !lines[i].starts_with("@@ -")
+            && !lines[i].starts_with("diff --git ")
+        {
+            let l = lines[i];
+            if let Some(rest) = l.strip_prefix('-') {
+                old_lines.push(rest.to_string());
+            } else if let Some(rest) = l.strip_prefix('+') {
+                new_lines.push(rest.to_string());
+            }
+            // Ignore `\ No newline at end of file` and any context lines.
+            i += 1;
+        }
+
+        if old_count == 0 && new_count > 0 {
+            // Pure additions: each added line is an independent selectable item.
+            for (k, nl) in new_lines.iter().enumerate() {
+                let ln = new_start + k;
+                items.push(FileChangeItem {
+                    seq,
+                    kind: ChangeKind::Added,
+                    line_start: ln,
+                    line_end: ln,
+                    splice_start: ln.saturating_sub(1),
+                    splice_remove: 1,
+                    restore_lines: Vec::new(),
+                    preview: format!("+ line {:<4} {}", ln, format_line_preview(nl)),
+                });
+                seq += 1;
+            }
+        } else if old_count > 0 && new_count == 0 {
+            // Pure deletions: each deleted line can be re-inserted cleanly at `new_start`.
+            for ol in &old_lines {
+                let loc = if new_start == 0 {
+                    "top of file".to_string()
+                } else {
+                    format!("after line {new_start}")
+                };
+                items.push(FileChangeItem {
+                    seq,
+                    kind: ChangeKind::Deleted,
+                    line_start: new_start,
+                    line_end: new_start,
+                    splice_start: new_start,
+                    splice_remove: 0,
+                    restore_lines: vec![ol.clone()],
+                    preview: format!("- ({loc}) {}", format_line_preview(ol)),
+                });
+                seq += 1;
+            }
+        } else if old_lines.len() == new_lines.len() && !old_lines.is_empty() {
+            // 1-to-1 modified lines: each line can be reverted independently!
+            for (k, (ol, nl)) in old_lines.iter().zip(new_lines.iter()).enumerate() {
+                let ln = new_start + k;
+                items.push(FileChangeItem {
+                    seq,
+                    kind: ChangeKind::Modified,
+                    line_start: ln,
+                    line_end: ln,
+                    splice_start: ln.saturating_sub(1),
+                    splice_remove: 1,
+                    restore_lines: vec![ol.clone()],
+                    preview: format!(
+                        "~ line {:<4} \"{}\" -> \"{}\"",
+                        ln,
+                        format_line_preview(ol),
+                        format_line_preview(nl)
+                    ),
+                });
+                seq += 1;
+            }
+        } else if !old_lines.is_empty() || !new_lines.is_empty() {
+            // Mixed block (different old vs new line counts): emit every `-` and `+` line
+            // independently so humans and AI can undo ANY single line cleanly without touching others!
+            let del_splice_start = new_start.saturating_sub(1);
+            for ol in &old_lines {
+                items.push(FileChangeItem {
+                    seq,
+                    kind: ChangeKind::Deleted,
+                    line_start: 0,
+                    line_end: 0,
+                    splice_start: del_splice_start,
+                    splice_remove: 0,
+                    restore_lines: vec![ol.clone()],
+                    preview: format!("- (at line {new_start}) {}", format_line_preview(ol)),
+                });
+                seq += 1;
+            }
+            for (k, nl) in new_lines.iter().enumerate() {
+                let ln = new_start + k;
+                items.push(FileChangeItem {
+                    seq,
+                    kind: ChangeKind::Added,
+                    line_start: ln,
+                    line_end: ln,
+                    splice_start: ln.saturating_sub(1),
+                    splice_remove: 1,
+                    restore_lines: Vec::new(),
+                    preview: format!("+ line {:<4} {}", ln, format_line_preview(nl)),
+                });
+                seq += 1;
+            }
+        }
+    }
+    items
+}
+
+/// Parses human/AI selection specs like `"3"`, `"1,3"`, `"2-5"`, `"1, 3-4"`, or `"all"`.
+pub fn parse_selection_spec(spec: &str, max_val: usize) -> Result<Vec<usize>, String> {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() {
+        return Ok(Vec::new());
+    }
+    if trimmed.eq_ignore_ascii_case("all") || trimmed == "*" {
+        return Ok((1..=max_val).collect());
+    }
+    let mut out = Vec::new();
+    for token in trimmed.split([',', ' ']).filter(|t| !t.is_empty()) {
+        if let Some((a, b)) = token.split_once('-') {
+            let start: usize = a
+                .trim()
+                .parse()
+                .map_err(|_| format!("Invalid range start '{a}'"))?;
+            let end: usize = b
+                .trim()
+                .parse()
+                .map_err(|_| format!("Invalid range end '{b}'"))?;
+            if start == 0 || end == 0 || start > end || end > max_val {
+                return Err(format!("Range '{token}' out of bounds (valid: 1..={max_val})"));
+            }
+            for n in start..=end {
+                if !out.contains(&n) {
+                    out.push(n);
+                }
+            }
+        } else {
+            let n: usize = token
+                .parse()
+                .map_err(|_| format!("Invalid selection '{token}' (use numbers like 3, 1,3, 1-3, or all)"))?;
+            if n == 0 || n > max_val {
+                return Err(format!("Selection {n} out of bounds (valid: 1..={max_val})"));
+            }
+            if !out.contains(&n) {
+                out.push(n);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Applies selected `FileChangeItem`s to file content (bottom-up so line indices never shift).
+pub fn apply_selected_change_items(content: &str, selected: &[&FileChangeItem]) -> String {
+    let eol = if content.contains("\r\n") { "\r\n" } else { "\n" };
+    let had_trailing_nl = content.ends_with('\n');
+    let mut lines: Vec<String> = content.lines().map(String::from).collect();
+
+    let mut ordered: Vec<&FileChangeItem> = selected.to_vec();
+    ordered.sort_by(|a, b| {
+        b.splice_start
+            .cmp(&a.splice_start)
+            .then_with(|| b.seq.cmp(&a.seq))
+    });
+
+    for item in ordered {
+        let start = item.splice_start.min(lines.len());
+        let end = (start + item.splice_remove).min(lines.len());
+        lines.splice(start..end, item.restore_lines.iter().cloned());
+    }
+
+    if lines.is_empty() {
+        return String::new();
+    }
+    let mut out = lines.join(eol);
+    if had_trailing_nl {
+        out.push_str(eol);
+    }
+    out
+}
+
+/// Lists line-level changes in `file_path` vs Shadow Git checkpoint (human & AI friendly).
+pub fn list_file_changes_in(
     home: &Path,
     root: &Path,
     rev: Option<&str>,
-    file_filter: Option<&Path>,
-) -> Result<String, String> {
+    file_path: &Path,
+) -> Result<(PathBuf, String, Vec<FileChangeItem>), String> {
     let canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let shadow_dir = shadow_git_dir_for(home, &canonical);
     if !shadow_dir.join("HEAD").is_file() || !shadow_has_head(&shadow_dir) {
@@ -697,61 +944,178 @@ pub fn patch_restore_shadow_in(
         return Err(format!("Invalid shadow revision '{target_rev}'"));
     }
 
-    let mut cmd = shadow_git_cmd(&shadow_dir, &canonical);
-    cmd.args([
-        "restore",
-        "-p",
-        &format!("--source={target_rev}"),
-        "--worktree",
-    ]);
-
-    let target_label = if let Some(fp) = file_filter {
-        let rel = relativize_under(&canonical, fp)?;
-        let rel_str = rel.to_string_lossy().to_string();
-        let in_rev = Command::new("git")
-            .arg("--git-dir")
-            .arg(&shadow_dir)
-            .args(["cat-file", "-e", &format!("{target_rev}:{rel_str}")])
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
-        if !in_rev {
-            return Err(format!(
-                "'{}' is a newly created file since checkpoint {target_rev} (no prior lines to patch). Use `tapy undo {}` to remove it, or `tapy checkpoint` first to track line edits.",
-                rel_str, rel_str
-            ));
-        }
-        cmd.arg("--").arg(&rel);
-        rel_str
-    } else {
-        canonical.display().to_string()
-    };
-
-    let status = cmd
+    let rel = relativize_under(&canonical, file_path)?;
+    let rel_str = rel.to_string_lossy().to_string();
+    let in_rev = Command::new("git")
+        .arg("--git-dir")
+        .arg(&shadow_dir)
+        .args(["cat-file", "-e", &format!("{target_rev}:{rel_str}")])
         .status()
-        .map_err(|e| format!("shadow git checkout -p failed: {e}"))?;
-    if !status.success() {
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if !in_rev {
         return Err(format!(
-            "interactive patch undo exited with status {status}"
+            "'{rel_str}' is a newly created file since checkpoint {target_rev}. Use `tapy undo {rel_str}` to remove it, or `tapy checkpoint` first to track line edits."
         ));
     }
+
+    let short_sha = Command::new("git")
+        .arg("--git-dir")
+        .arg(&shadow_dir)
+        .args(["rev-parse", "--short", target_rev])
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| target_rev.to_string());
+
+    let out = shadow_git_cmd(&shadow_dir, &canonical)
+        .args(["diff", "-U0", target_rev, "--"])
+        .arg(&rel)
+        .output()
+        .map_err(|e| format!("shadow git diff failed: {e}"))?;
+    let diff_text = String::from_utf8_lossy(&out.stdout).to_string();
+    let items = parse_unified_diff_items(&diff_text);
+    Ok((canonical.join(&rel), short_sha, items))
+}
+
+/// Formats the clean numbered change list shared by humans (`-p`) and AI agents (`-p --dry-run`).
+pub fn format_file_changes_list(
+    file_label: &str,
+    short_sha: &str,
+    items: &[FileChangeItem],
+) -> String {
+    let mut out = format!(
+        "\x1b[1;36mtapy undo\x1b[0m · \x1b[1m{file_label}\x1b[0m \x1b[2m(vs checkpoint {short_sha})\x1b[0m\n\n"
+    );
+    if items.is_empty() {
+        out.push_str("  No line changes since last checkpoint.\n");
+        return out;
+    }
+    for (idx, item) in items.iter().enumerate() {
+        let color = match item.kind {
+            ChangeKind::Added => "\x1b[32m",
+            ChangeKind::Deleted => "\x1b[31m",
+            ChangeKind::Modified => "\x1b[33m",
+        };
+        out.push_str(&format!(
+            "  \x1b[1m[{:>2}]\x1b[0m  {color}{}\x1b[0m\n",
+            idx + 1,
+            item.preview
+        ));
+    }
+    out
+}
+
+/// Non-interactive or interactive human- & AI-friendly line undo (zero vim / zero patch failures).
+/// - `pick_spec`: selects by 1-based item numbers (`[1]`, `[2]`, ...) e.g. `"3"`, `"1,3"`, `"1-3"`, `"all"`
+/// - `lines_spec`: selects directly by current file line numbers e.g. `"5"`, `"5,10-13"`
+pub fn partial_undo_file_in(
+    home: &Path,
+    root: &Path,
+    rev: Option<&str>,
+    file_path: &Path,
+    pick_spec: Option<&str>,
+    lines_spec: Option<&str>,
+    dry_run: bool,
+) -> Result<String, String> {
+    let (full_path, short_sha, items) = list_file_changes_in(home, root, rev, file_path)?;
+    let display_name = file_path.display().to_string();
+
+    if items.is_empty() {
+        return Ok(format!(
+            "No line changes in {display_name} since checkpoint {short_sha}."
+        ));
+    }
+
+    let selected_indices: Vec<usize> = if let Some(lspec) = lines_spec {
+        let max_line = items
+            .iter()
+            .map(|it| it.line_end.max(it.line_start))
+            .max()
+            .unwrap_or(1)
+            .max(1);
+        let wanted = parse_selection_spec(lspec, max_line)?;
+        let idxs: Vec<usize> = items
+            .iter()
+            .enumerate()
+            .filter(|(_, it)| {
+                wanted
+                    .iter()
+                    .any(|&ln| ln >= it.line_start && ln <= it.line_end)
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if idxs.is_empty() {
+            return Err(format!(
+                "No changed lines matched --lines {lspec} in {display_name}. Run `tapy undo {display_name} -p --dry-run` to see changed line numbers."
+            ));
+        }
+        idxs
+    } else if let Some(pspec) = pick_spec {
+        parse_selection_spec(pspec, items.len())?
+            .into_iter()
+            .map(|n| n - 1)
+            .collect()
+    } else if dry_run {
+        return Ok(format_file_changes_list(&display_name, &short_sha, &items));
+    } else {
+        // Human-friendly interactive numbered picker (no vim, no cryptic patch syntax!).
+        print!("{}", format_file_changes_list(&display_name, &short_sha, &items));
+        eprint!("\nUndo which? (e.g. 3, 1,3, 1-3, all, or Enter to cancel): ");
+        let _ = io::stderr().flush();
+        let mut line = String::new();
+        io::stdin()
+            .read_line(&mut line)
+            .map_err(|e| format!("failed reading input: {e}"))?;
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("q") || trimmed.eq_ignore_ascii_case("cancel") {
+            return Ok("Undo cancelled.".to_string());
+        }
+        parse_selection_spec(trimmed, items.len())?
+            .into_iter()
+            .map(|n| n - 1)
+            .collect()
+    };
+
+    if selected_indices.is_empty() {
+        return Ok("Nothing selected — file unchanged.".to_string());
+    }
+
+    let selected: Vec<&FileChangeItem> = selected_indices.iter().map(|&i| &items[i]).collect();
+    if dry_run {
+        let list: Vec<String> = selected.iter().map(|it| format!("  {}", it.preview)).collect();
+        return Ok(format!(
+            "[dry-run] Would undo {} change(s) in {display_name} (keeping all other edits):\n{}",
+            selected.len(),
+            list.join("\n")
+        ));
+    }
+
+    let current = fs::read_to_string(&full_path)
+        .map_err(|e| format!("failed reading {}: {e}", full_path.display()))?;
+    let updated = apply_selected_change_items(&current, &selected);
+    fs::write(&full_path, updated.as_bytes())
+        .map_err(|e| format!("failed writing {}: {e}", full_path.display()))?;
 
     let _ = append_audit_in(
         home,
         AuditInput {
             source: "undo",
-            target: &target_label,
-            action: "shadow_patch_restore",
+            target: &full_path.display().to_string(),
+            action: "shadow_partial_undo",
             tier: SafetyTier::Mutate,
             decision: "allowed",
-            payload: target_rev,
+            payload: &format!("{} change(s) vs {short_sha}", selected.len()),
             reason: "",
             duration_ms: 0,
             undo_id: None,
         },
     );
+
     Ok(format!(
-        "Interactive patch undo complete for {target_label} (checkpoint {target_rev})"
+        "Undid {} change(s) in {display_name} (kept all other edits)",
+        selected.len()
     ))
 }
 
@@ -1314,5 +1678,45 @@ mod tests {
     fn shadow_never_auto_enables_on_protected_roots() {
         assert!(is_forbidden_shadow_root(Path::new("/")));
         assert!(is_forbidden_shadow_root(Path::new("/tmp")));
+    }
+
+    #[test]
+    fn partial_line_undo_removes_only_selected_lines_and_keeps_others() {
+        let base = env::temp_dir().join(format!("tapy_partial_undo_{}", now_ms()));
+        let home = base.join("tapy_home");
+        let proj = base.join("proj");
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&home).unwrap();
+        fs::create_dir_all(&proj).unwrap();
+
+        let file = proj.join("test.md");
+        fs::write(&file, "hello again\nkeep_me\n").unwrap();
+        create_checkpoint_in(&home, &proj, "baseline", "test").unwrap();
+
+        // Add 3 lines & modify 1 line.
+        fs::write(
+            &file,
+            "hello again\nfollow for more\nfefefe\nefffff\nkeep_me_edited\n",
+        )
+        .unwrap();
+
+        // Undo ONLY `+efffff` (line 4) via --lines 4; all other additions & edits must stay!
+        let msg = partial_undo_file_in(&home, &proj, None, &file, None, Some("4"), false).unwrap();
+        assert!(msg.contains("Undid 1 change"));
+        assert_eq!(
+            fs::read_to_string(&file).unwrap(),
+            "hello again\nfollow for more\nfefefe\nkeep_me_edited\n"
+        );
+
+        // Now undo ALL remaining changes via --pick all -> restores exact original baseline!
+        let msg2 =
+            partial_undo_file_in(&home, &proj, None, &file, Some("all"), None, false).unwrap();
+        assert!(msg2.contains("Undid"));
+        assert_eq!(
+            fs::read_to_string(&file).unwrap(),
+            "hello again\nkeep_me\n"
+        );
+
+        let _ = fs::remove_dir_all(&base);
     }
 }

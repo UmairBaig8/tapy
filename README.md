@@ -223,7 +223,7 @@ tapy undo --gc                        # Pack ~/.tapy/shadows/*.git & undo.git vi
 | `tapy watch <target> [act]` | `--every 10s`, `--on "rule"`, `-y` | Continuous reactive polling (`$0` tokens while unchanged) |
 | `tapy tap [target]` | `on\|off [name]`, `--live`, `--hook`, `--listen`, `--read-only`, `--init-policy`, `run -- <cmd>` | Universal wiretap & safety firewall (MCP, agents, HTTP, Redis, Docker, K8s, CLI, TCP & all drivers) |
 | `tapy audit` | `--last N`, `--blocked`, `--mutations`, `--source SRC`, `--verify`, `--live`, `--json` | Tamper-evident SHA-256 hash-chained action log (`~/.tapy/audit.jsonl`) |
-| `tapy undo [id\|file]` | `--list`, `--diff`, `--checkpoint`, `--gc`, `--dry-run`, `-y` | 1-command native rollback: auto per-project Shadow Git (`~/.tapy/shadows/*.git`, real `.git` untouched), 0-byte APFS/reflink CoW DB clones, plus native Git/Docker/Redis undo |
+| `tapy undo [id\|file]` | `--list`, `--diff`, `-p`, `--pick N`, `--lines N`, `--checkpoint`, `--gc`, `--dir DIR`, `-y` | 1-command native rollback: auto Shadow Git (human & AI line undo), 0-byte APFS/reflink CoW DB clones, plus native Git/Docker/Redis undo |
 | `tapy checkpoint ["msg"]` | `snap`, `--dir DIR` | Save an instant per-project Shadow Git checkpoint (manual, Bash & LLM changes; zero project dotfiles) |
 | `tapy shadow [sub]` | `status`, `on`, `off`, `log`, `diff`, `restore`, `--dir DIR` | Inspect, explicitly toggle, diff, or cleanly delete a project's Shadow Git timeline |
 | `tapy see [question]` | `vision`, `--image PATH` | Retina screen capture or image file multimodal vision |
@@ -403,7 +403,7 @@ tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm f
 - **Automatic Credential Redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are scrubbed before returning output.
 - **Hardened Loopback Bridge:** `127.0.0.1` only, per-session 128-bit `/dev/urandom` `X-Tapy-Token`, strict `Origin` / `Sec-Fetch-Site` CSRF checks.
 - **Tamper-Evident Audit & 1-Command Undo:** Every call across `tapy`, wrapped MCPs, agent hooks, and live wiretaps is SHA-256 hash-chained in `~/.tapy/audit.jsonl` (`tapy audit --verify`), with pre-edit file & Redis rollback snapshots (`tapy undo`).
-- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 76 unit tests.
+- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 77 unit tests.
 
 See [SECURITY.md](./SECURITY.md) for our vulnerability disclosure policy.
 

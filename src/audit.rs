@@ -1710,6 +1710,8 @@ pub fn run_undo_cmd(args: &[String]) {
     let list_only = args.iter().any(|a| a == "--list" || a == "list");
     let show_diff = args.iter().any(|a| a == "--diff" || a == "diff");
     let patch_mode = args.iter().any(|a| a == "-p" || a == "--patch");
+    let pick_spec = flag_value(args, "--pick");
+    let lines_spec = flag_value(args, "--lines").or_else(|| flag_value(args, "--line"));
     let run_gc = args.iter().any(|a| a == "--gc" || a == "gc");
     let use_checkpoint = args.iter().any(|a| a == "--checkpoint" || a == "--shadow");
     let dry_run = args.iter().any(|a| a == "--dry-run");
@@ -1722,7 +1724,7 @@ pub fn run_undo_cmd(args: &[String]) {
             skip_next = false;
             continue;
         }
-        if a == "--dir" {
+        if matches!(a.as_str(), "--dir" | "--pick" | "--lines" | "--line") {
             skip_next = true;
             continue;
         }
@@ -1794,8 +1796,8 @@ pub fn run_undo_cmd(args: &[String]) {
         return;
     }
 
-    // Interactive hunk / single-line undo (`tapy undo [file] -p` / `--patch`) via native `git checkout -p`.
-    if patch_mode {
+    // Human- & AI-friendly partial line undo (`tapy undo <file> -p`, `--pick 1,3`, or `--lines 5,10-13`).
+    if patch_mode || pick_spec.is_some() || lines_spec.is_some() {
         let Some(ref st) = shadow_status else {
             eprintln!("\x1b[1;31merror:\x1b[0m No shadow project context found.");
             std::process::exit(1);
@@ -1807,9 +1809,68 @@ pub fn run_undo_cmd(args: &[String]) {
             );
             std::process::exit(1);
         }
-        let target_file = requested.map(|s| Path::new(s.as_str()));
-        match crate::shadow::patch_restore_shadow_in(&home, &st.root, None, target_file) {
-            Ok(msg) => println!("\x1b[1;32m✓\x1b[0m {msg}"),
+
+        // Resolve target file (explicit arg, or auto-pick if only 1 modified tracked file exists).
+        let target_path: PathBuf = if let Some(f) = requested {
+            PathBuf::from(f)
+        } else {
+            let modified: Vec<String> = st
+                .dirty_files
+                .iter()
+                .filter(|l| !l.starts_with("?? ") && l.len() > 3)
+                .map(|l| l[3..].trim().to_string())
+                .collect();
+            if modified.is_empty() {
+                println!("No modified tracked files to line-undo in {}.", st.root.display());
+                return;
+            } else if modified.len() == 1 {
+                st.root.join(&modified[0])
+            } else if dry_run || pick_spec.is_some() || lines_spec.is_some() {
+                eprintln!(
+                    "\x1b[1;31merror:\x1b[0m Multiple modified files ({}). Specify a file: `tapy undo <file> -p`",
+                    modified.join(", ")
+                );
+                std::process::exit(1);
+            } else {
+                println!("\x1b[1;36mtapy undo\x1b[0m · Modified files in {}:\n", st.root.display());
+                for (i, m) in modified.iter().enumerate() {
+                    println!("  \x1b[1m[{}]\x1b[0m  {m}", i + 1);
+                }
+                eprint!("\nPick a file [1-{}]: ", modified.len());
+                let _ = io::stderr().flush();
+                let mut line = String::new();
+                if io::stdin().read_line(&mut line).is_err() {
+                    println!("Undo cancelled.");
+                    return;
+                }
+                let Ok(idx) = line.trim().parse::<usize>() else {
+                    println!("Undo cancelled.");
+                    return;
+                };
+                if idx == 0 || idx > modified.len() {
+                    println!("Undo cancelled.");
+                    return;
+                }
+                st.root.join(&modified[idx - 1])
+            }
+        };
+
+        match crate::shadow::partial_undo_file_in(
+            &home,
+            &st.root,
+            None,
+            &target_path,
+            pick_spec.as_deref(),
+            lines_spec.as_deref(),
+            dry_run,
+        ) {
+            Ok(msg) => {
+                if msg.starts_with('\x1b') || msg.starts_with("[dry-run]") || msg.starts_with("Undo cancelled") {
+                    println!("{msg}");
+                } else {
+                    println!("\x1b[1;32m✓\x1b[0m {msg}");
+                }
+            }
             Err(err) => {
                 eprintln!("\x1b[1;31merror:\x1b[0m {err}");
                 std::process::exit(1);
