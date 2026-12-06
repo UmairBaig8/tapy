@@ -50,12 +50,16 @@ impl TargetDriver for AppDriver {
                 "info (read) — app bundle, PID, and state".into(),
                 "windows (read) — list open window titles".into(),
                 "menus (read) — list top-level menu bar items (Accessibility)".into(),
-                "ui_tree (read) — list front-window buttons, inputs & labels (Accessibility)".into(),
-                "focus (mutate) — bring app to front".into(),
+                "ui_tree (read) — list front-window buttons, inputs & labels (Accessibility)"
+                    .into(),
+                "focus (mutate) — launch or bring app window to front (un-minimizes)".into(),
+                "minimize | maximize | hide (mutate) — control app window state".into(),
                 "click <button_name> (mutate) — click a named button in front window".into(),
-                "menu <Menu > Item> (mutate) — trigger a menu bar command (e.g. File > Save)".into(),
+                "menu <Menu > Item> (mutate) — trigger a menu bar command (e.g. File > Save)"
+                    .into(),
                 "type <text> (mutate) — type text into focused field".into(),
-                "shortcut <mods+key> (mutate) — press hotkey (e.g. cmd+s, cmd+shift+p, enter)".into(),
+                "shortcut <mods+key> (mutate) — press hotkey (e.g. cmd+s, cmd+shift+p, enter)"
+                    .into(),
                 "open_url <url> (mutate) — open URL/file in this app".into(),
                 "quit (destructive) — quit the application".into(),
             ];
@@ -63,18 +67,22 @@ impl TargetDriver for AppDriver {
                 caps.insert(2, "active_tab (read) — read active tab title & URL".into());
                 caps.insert(
                     3,
-                    "read_page (read) — read in-page DOM buttons, inputs & text from active tab (no CDP needed)".into(),
+                    "switch_tab <1..N|next|prev|last|new|close> (mutate) — switch/open/close browser tab".into(),
                 );
                 caps.insert(
                     4,
-                    "click_page <css_or_text> (mutate) — click an in-page button/link in active tab".into(),
+                    "read_page (read) — read in-page DOM buttons, inputs & text from active tab (no CDP needed)".into(),
                 );
                 caps.insert(
                     5,
-                    "fill_page <css> = <value> (mutate) — fill an input in active tab".into(),
+                    "click_page <css_or_text> (mutate) — click an in-page button/link in active tab".into(),
                 );
                 caps.insert(
                     6,
+                    "fill_page <css> = <value> (mutate) — fill an input in active tab".into(),
+                );
+                caps.insert(
+                    7,
                     "eval_js <js> (mutate) — run JavaScript in active browser tab".into(),
                 );
             }
@@ -93,8 +101,10 @@ impl TargetDriver for AppDriver {
         match req.action.trim().to_ascii_lowercase().as_str() {
             "info" | "windows" | "active_tab" | "tab" | "list" | "menus" | "ui_tree" | "ui"
             | "read_page" | "page" => SafetyTier::Read,
-            "focus" | "activate" | "open_url" | "open" | "click" | "menu" | "type" | "keystroke"
-            | "shortcut" | "hotkey" | "click_page" | "fill_page" | "eval_js" => SafetyTier::Mutate,
+            "focus" | "activate" | "show" | "minimize" | "minimise" | "maximize" | "maximise"
+            | "hide" | "switch_tab" | "tab_switch" | "new_tab" | "close_tab" | "open_url"
+            | "open" | "click" | "menu" | "type" | "keystroke" | "shortcut" | "hotkey"
+            | "click_page" | "fill_page" | "eval_js" => SafetyTier::Mutate,
             "quit" | "kill" | "close" => SafetyTier::Destructive,
             _ => SafetyTier::Mutate,
         }
@@ -118,11 +128,16 @@ impl TargetDriver for AppDriver {
                     .ok_or_else(|| format!("Application '{app_id}' is not currently running"))?,
                 "windows" => list_app_windows(app_id)?,
                 "active_tab" | "tab" => read_browser_active_tab(app_id)?,
+                "switch_tab" | "tab_switch" => switch_browser_tab(app_id, req.payload.trim())?,
+                "new_tab" => switch_browser_tab(app_id, "new")?,
+                "close_tab" => switch_browser_tab(app_id, "close")?,
                 "read_page" | "page" => read_browser_page_dom(app_id)?,
                 "click_page" => {
                     let target = req.payload.trim();
                     if target.is_empty() {
-                        return Err("click_page requires a CSS selector or visible button text".into());
+                        return Err(
+                            "click_page requires a CSS selector or visible button text".into()
+                        );
                     }
                     click_browser_page(app_id, target)?
                 }
@@ -139,7 +154,10 @@ impl TargetDriver for AppDriver {
                 }
                 "menus" => list_app_menus(app_id)?,
                 "ui_tree" | "ui" => read_ui_tree(app_id)?,
-                "focus" | "activate" => focus_app(app_id)?,
+                "focus" | "activate" | "show" => focus_app(app_id)?,
+                "minimize" | "minimise" => minimize_app(app_id)?,
+                "maximize" | "maximise" => maximize_app(app_id)?,
+                "hide" => hide_app(app_id)?,
                 "click" => {
                     let btn = req.payload.trim();
                     if btn.is_empty() {
@@ -163,7 +181,9 @@ impl TargetDriver for AppDriver {
                 "shortcut" | "hotkey" => {
                     let combo = req.payload.trim();
                     if combo.is_empty() {
-                        return Err("shortcut requires a combo like 'cmd+s' or 'cmd+shift+p'".to_string());
+                        return Err(
+                            "shortcut requires a combo like 'cmd+s' or 'cmd+shift+p'".to_string()
+                        );
                     }
                     press_shortcut(app_id, combo)?
                 }
@@ -200,10 +220,7 @@ fn extract_app_id(uri: &str) -> Result<&str, String> {
 
 fn is_supported_browser(app_id: &str) -> bool {
     let low = app_id.to_ascii_lowercase();
-    low.contains("chrome")
-        || low.contains("safari")
-        || low.contains("brave")
-        || low.contains("arc")
+    low.contains("chrome") || low.contains("safari") || low.contains("brave") || low.contains("arc")
 }
 
 /// Parses a shortcut spec like `cmd+shift+p` or `enter` into `(key_or_code_expr, modifiers)`.
@@ -224,7 +241,11 @@ pub fn parse_shortcut_spec(combo: &str) -> Result<(String, Vec<&'static str>), S
             "shift" => mods.push("shift down"),
             "alt" | "opt" | "option" => mods.push("option down"),
             "ctrl" | "control" => mods.push("control down"),
-            other => return Err(format!("Unknown modifier '{other}' (use cmd, shift, opt, ctrl)")),
+            other => {
+                return Err(format!(
+                    "Unknown modifier '{other}' (use cmd, shift, opt, ctrl)"
+                ))
+            }
         }
     }
 
@@ -437,7 +458,9 @@ fn trigger_menu_path(app_id: &str, menu_path: &str) -> Result<String, String> {
         .filter(|s| !s.is_empty())
         .collect();
     if parts.len() < 2 {
-        return Err("Menu path must have at least 2 segments separated by '>' (e.g. 'File > Save')".into());
+        return Err(
+            "Menu path must have at least 2 segments separated by '>' (e.g. 'File > Save')".into(),
+        );
     }
     let _ = focus_app(app_id);
     let proc_sel = resolve_process_selector(app_id);
@@ -531,7 +554,16 @@ fn eval_browser_js(app_id: &str, js: &str) -> Result<String, String> {
     };
 
     let out = Command::new("osascript")
-        .args(["-e", "on run argv", "-e", &exec_line, "-e", "end run", "--", js])
+        .args([
+            "-e",
+            "on run argv",
+            "-e",
+            &exec_line,
+            "-e",
+            "end run",
+            "--",
+            js,
+        ])
         .output()
         .map_err(|e| format!("failed to run osascript: {e}"))?;
 
@@ -654,16 +686,183 @@ fn fill_browser_page(app_id: &str, selector: &str, value: &str) -> Result<String
 }
 
 #[cfg(target_os = "macos")]
-fn focus_app(app_id: &str) -> Result<String, String> {
-    let out = Command::new("open")
-        .args(["-b", app_id])
-        .output()
-        .map_err(|e| format!("failed to focus {app_id}: {e}"))?;
-    if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        return Err(format!("could not focus '{app_id}': {err}"));
+fn app_target_clause(app_id: &str) -> String {
+    let esc = escape_as(app_id);
+    if app_id.contains('.') && !app_id.contains(' ') {
+        format!("application id \"{esc}\"")
+    } else {
+        format!("application \"{esc}\"")
     }
-    Ok(format!("Focused application '{app_id}'."))
+}
+
+#[cfg(target_os = "macos")]
+fn focus_app(app_id: &str) -> Result<String, String> {
+    let is_bundle = app_id.contains('.') && !app_id.contains(' ');
+    let flag = if is_bundle { "-b" } else { "-a" };
+    let out = Command::new("/usr/bin/open")
+        .args([flag, app_id])
+        .output()
+        .map_err(|e| format!("failed to open {app_id}: {e}"))?;
+    if !out.status.success() {
+        let fallback_flag = if flag == "-b" { "-a" } else { "-b" };
+        let retry = Command::new("/usr/bin/open")
+            .args([fallback_flag, app_id])
+            .output();
+        if !matches!(retry, Ok(ref r) if r.status.success()) {
+            let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(format!("could not open '{app_id}': {err}"));
+        }
+    }
+    // Force-raise and un-minimize already-open windows so the app actually comes to the front!
+    let clause = app_target_clause(app_id);
+    let raise_script = format!(
+        "try\n\
+           tell {clause}\n\
+             reopen\n\
+             activate\n\
+           end tell\n\
+         end try\n\
+         try\n\
+           tell application \"System Events\"\n\
+             set p to first process whose name is \"{name}\" or bundle identifier is \"{name}\"\n\
+             set visible of p to true\n\
+             set frontmost of p to true\n\
+             if (count of windows of p) > 0 then\n\
+               try\n\
+                 set value of attribute \"AXMinimized\" of window 1 of p to false\n\
+               end try\n\
+             end if\n\
+           end tell\n\
+         end try",
+        clause = clause,
+        name = escape_as(app_id),
+    );
+    let _ = run_osascript(&raise_script);
+    Ok(format!("Brought {app_id} to front."))
+}
+
+#[cfg(target_os = "macos")]
+fn minimize_app(app_id: &str) -> Result<String, String> {
+    let name = escape_as(app_id);
+    let clause = app_target_clause(app_id);
+    let script = format!(
+        "try\n\
+           tell application \"System Events\"\n\
+             set p to first process whose name is \"{name}\" or bundle identifier is \"{name}\"\n\
+             if (count of windows of p) > 0 then\n\
+               set value of attribute \"AXMinimized\" of window 1 of p to true\n\
+               return \"ok\"\n\
+             end if\n\
+           end tell\n\
+         end try\n\
+         try\n\
+           tell {clause} to set miniaturized of front window to true\n\
+           return \"ok\"\n\
+         end try\n\
+         try\n\
+           tell application \"System Events\"\n\
+             set p to first process whose name is \"{name}\" or bundle identifier is \"{name}\"\n\
+             set visible of p to false\n\
+             return \"hidden\"\n\
+           end tell\n\
+         end try\n\
+         return \"none\""
+    );
+    let res = run_osascript(&script)?;
+    if res.trim() == "none" {
+        return Err(format!("Could not find an open window for {app_id}."));
+    }
+    Ok(format!("Minimized {app_id}."))
+}
+
+#[cfg(target_os = "macos")]
+fn maximize_app(app_id: &str) -> Result<String, String> {
+    let _ = focus_app(app_id)?;
+    let name = escape_as(app_id);
+    let script = format!(
+        "tell application \"Finder\" to set b to bounds of window of desktop\n\
+         set sw to item 3 of b\n\
+         set sh to item 4 of b\n\
+         tell application \"System Events\"\n\
+           set p to first process whose name is \"{name}\" or bundle identifier is \"{name}\"\n\
+           if (count of windows of p) > 0 then\n\
+             set position of window 1 of p to {{0, 25}}\n\
+             set size of window 1 of p to {{sw, sh - 25}}\n\
+           end if\n\
+         end tell"
+    );
+    let _ = run_osascript(&script);
+    Ok(format!("Maximized {app_id}."))
+}
+
+#[cfg(target_os = "macos")]
+fn hide_app(app_id: &str) -> Result<String, String> {
+    let name = escape_as(app_id);
+    let script = format!(
+        "tell application \"System Events\"\n\
+           set p to first process whose name is \"{name}\" or bundle identifier is \"{name}\"\n\
+           set visible of p to false\n\
+         end tell"
+    );
+    run_osascript(&script)?;
+    Ok(format!("Hid {app_id}."))
+}
+
+#[cfg(target_os = "macos")]
+fn switch_browser_tab(app_id: &str, spec: &str) -> Result<String, String> {
+    let clause = app_target_clause(app_id);
+    let low = app_id.to_ascii_lowercase();
+    let is_safari = low.contains("safari");
+    let s = spec.trim().to_ascii_lowercase();
+    let script = if s == "new" {
+        if is_safari {
+            format!("tell {clause}\nactivate\nset current tab of front window to (make new tab at end of tabs of front window)\nend tell")
+        } else {
+            format!(
+                "tell {clause}\nactivate\nmake new tab at end of tabs of front window\nend tell"
+            )
+        }
+    } else if s == "close" {
+        if is_safari {
+            format!("tell {clause} to close current tab of front window")
+        } else {
+            format!("tell {clause} to close active tab of front window")
+        }
+    } else if s == "next" {
+        if is_safari {
+            format!("tell {clause}\nactivate\nset idx to index of current tab of front window\nset tot to count of tabs of front window\nif idx < tot then set current tab of front window to tab (idx + 1) of front window\nend tell")
+        } else {
+            format!("tell {clause}\nactivate\nset idx to active tab index of front window\nset tot to count of tabs of front window\nif idx < tot then\nset active tab index of front window to (idx + 1)\nelse\nset active tab index of front window to 1\nend if\nend tell")
+        }
+    } else if s == "prev" || s == "previous" {
+        if is_safari {
+            format!("tell {clause}\nactivate\nset idx to index of current tab of front window\nif idx > 1 then set current tab of front window to tab (idx - 1) of front window\nend tell")
+        } else {
+            format!("tell {clause}\nactivate\nset idx to active tab index of front window\nset tot to count of tabs of front window\nif idx > 1 then\nset active tab index of front window to (idx - 1)\nelse\nset active tab index of front window to tot\nend if\nend tell")
+        }
+    } else if s == "last" {
+        if is_safari {
+            format!("tell {clause}\nactivate\nset current tab of front window to last tab of front window\nend tell")
+        } else {
+            format!("tell {clause}\nactivate\nset active tab index of front window to (count of tabs of front window)\nend tell")
+        }
+    } else {
+        let idx: usize = s.parse().map_err(|_| {
+            format!("switch_tab requires 1..N, next, prev, last, new, or close (got '{spec}')")
+        })?;
+        if idx == 0 {
+            return Err("Tab index starts at 1.".into());
+        }
+        if is_safari {
+            format!("tell {clause}\nactivate\nset current tab of front window to tab {idx} of front window\nend tell")
+        } else {
+            format!(
+                "tell {clause}\nactivate\nset active tab index of front window to {idx}\nend tell"
+            )
+        }
+    };
+    run_osascript(&script)?;
+    Ok(format!("Switched tab ({spec}) in {app_id}."))
 }
 
 #[cfg(target_os = "macos")]
@@ -695,7 +894,14 @@ mod tests {
         let drv = AppDriver;
         assert!(drv.can_handle("app://com.google.Chrome"));
 
-        for read_act in ["info", "windows", "menus", "ui_tree", "active_tab", "read_page"] {
+        for read_act in [
+            "info",
+            "windows",
+            "menus",
+            "ui_tree",
+            "active_tab",
+            "read_page",
+        ] {
             let req = ActionRequest {
                 uri: "app://com.google.Chrome".into(),
                 action: read_act.into(),

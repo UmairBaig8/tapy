@@ -89,9 +89,7 @@ pub fn policy_path() -> PathBuf {
 }
 
 pub fn load_policy(custom_path: Option<&Path>) -> TapPolicy {
-    let path = custom_path
-        .map(PathBuf::from)
-        .unwrap_or_else(policy_path);
+    let path = custom_path.map(PathBuf::from).unwrap_or_else(policy_path);
     let Ok(raw) = fs::read_to_string(&path) else {
         return TapPolicy::default();
     };
@@ -113,7 +111,10 @@ pub fn parse_policy_toml(raw: &str) -> TapPolicy {
         match key {
             "block_destructive" => pol.block_destructive = val.eq_ignore_ascii_case("true"),
             "destructive_action" => {
-                let clean = val.trim_matches('"').trim_matches('\'').to_ascii_lowercase();
+                let clean = val
+                    .trim_matches('"')
+                    .trim_matches('\'')
+                    .to_ascii_lowercase();
                 if matches!(clean.as_str(), "deny" | "ask") {
                     pol.destructive_action = clean;
                 }
@@ -188,6 +189,49 @@ block_tools = []
 "#;
     fs::write(&path, template).map_err(|e| format!("failed writing policy.toml: {e}"))?;
     Ok(path)
+}
+
+/// Toggles `block_mutate` (Read-Only Lock) inside `~/.tapy/policy.toml`, creating the default policy if missing.
+pub fn set_policy_read_only(read_only: bool) -> Result<bool, String> {
+    set_policy_read_only_in(&policy_path(), read_only)
+}
+
+pub fn set_policy_read_only_in(path: &Path, read_only: bool) -> Result<bool, String> {
+    if !path.is_file() {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("failed creating policy dir: {e}"))?;
+        }
+        let default_content = format!(
+            "# ~/.tapy/policy.toml — Universal Safety & Wiretap Policy\nblock_destructive = true\ndestructive_action = \"deny\"\nblock_mutate = {}\nredact_responses = true\n",
+            if read_only { "true" } else { "false" }
+        );
+        fs::write(path, default_content).map_err(|e| format!("failed writing policy.toml: {e}"))?;
+        return Ok(read_only);
+    }
+    let raw = fs::read_to_string(path).map_err(|e| format!("failed reading policy.toml: {e}"))?;
+    let val = if read_only { "true" } else { "false" };
+    let mut found = false;
+    let mut lines: Vec<String> = raw
+        .lines()
+        .map(|line| {
+            let trimmed = line.trim();
+            if !trimmed.starts_with('#')
+                && trimmed.starts_with("block_mutate")
+                && trimmed.contains('=')
+            {
+                found = true;
+                format!("block_mutate = {val}")
+            } else {
+                line.to_string()
+            }
+        })
+        .collect();
+    if !found {
+        lines.push(format!("block_mutate = {val}"));
+    }
+    let updated = format!("{}\n", lines.join("\n"));
+    fs::write(path, updated).map_err(|e| format!("failed updating policy.toml: {e}"))?;
+    Ok(read_only)
 }
 
 pub fn glob_match(pattern: &str, text: &str) -> bool {
@@ -304,6 +348,15 @@ pub fn evaluate_tap_call(
     let mut tier = base_tier;
     if tier != SafetyTier::Destructive && has_destructive_sql_or_shell(&combined_low) {
         tier = SafetyTier::Destructive;
+    }
+
+    // Read-only is a hard lock; explicit allow rules must not turn mutations back on.
+    if read_only && tier != SafetyTier::Read {
+        return TapDecision {
+            tier,
+            allowed: false,
+            reason: format!("blocked {tier} action '{action}' in --read-only tap mode"),
+        };
     }
 
     // Allow-list override (still never bypasses explicit block_patterns/protected_paths above).
@@ -461,7 +514,12 @@ pub fn scan_agent_tap_status() -> Vec<DiscoveredAgentEntry> {
         ("claude", "Claude Code", ".claude/settings.json", ".claude"),
         ("cursor", "Cursor", ".cursor/hooks.json", ".cursor"),
         ("gemini", "Gemini CLI", ".gemini/settings.json", ".gemini"),
-        ("agy", "Antigravity", ".gemini/config/hooks.json", ".gemini/config"),
+        (
+            "agy",
+            "Antigravity",
+            ".gemini/config/hooks.json",
+            ".gemini/config",
+        ),
     ];
     let mut out = Vec::new();
     for &(id, label, rel_cfg, rel_dir) in specs {
@@ -495,11 +553,14 @@ fn command_in_path(bin: &str) -> bool {
 }
 
 /// Wraps matching MCP server entries inside a JSON config file with `tapy tap --name <srv> -- ...`.
-pub fn wrap_mcp_config_file(path: &Path, target_filter: Option<&str>) -> Result<Vec<String>, String> {
-    let raw = fs::read_to_string(path)
-        .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
-    let mut root = parse_json(&raw)
-        .map_err(|e| format!("failed parsing {}: {e}", path.display()))?;
+pub fn wrap_mcp_config_file(
+    path: &Path,
+    target_filter: Option<&str>,
+) -> Result<Vec<String>, String> {
+    let raw =
+        fs::read_to_string(path).map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+    let mut root =
+        parse_json(&raw).map_err(|e| format!("failed parsing {}: {e}", path.display()))?;
     let JsonValue::Object(ref mut root_map) = root else {
         return Err(format!("{} is not a JSON object", path.display()));
     };
@@ -521,14 +582,21 @@ pub fn wrap_mcp_config_file(path: &Path, target_filter: Option<&str>) -> Result<
         let JsonValue::Object(ref mut srv_map) = val else {
             continue;
         };
-        let Some(orig_cmd) = srv_map.get("command").and_then(|v| v.as_str()).map(String::from)
+        let Some(orig_cmd) = srv_map
+            .get("command")
+            .and_then(|v| v.as_str())
+            .map(String::from)
         else {
             continue;
         };
         let orig_args: Vec<String> = srv_map
             .get("args")
             .and_then(|v| v.as_array())
-            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
             .unwrap_or_default();
         if is_mcp_entry_tapped(&orig_cmd, &orig_args) {
             continue;
@@ -563,10 +631,10 @@ pub fn unwrap_mcp_config_file(
     path: &Path,
     target_filter: Option<&str>,
 ) -> Result<Vec<String>, String> {
-    let raw = fs::read_to_string(path)
-        .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
-    let mut root = parse_json(&raw)
-        .map_err(|e| format!("failed parsing {}: {e}", path.display()))?;
+    let raw =
+        fs::read_to_string(path).map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+    let mut root =
+        parse_json(&raw).map_err(|e| format!("failed parsing {}: {e}", path.display()))?;
     let JsonValue::Object(ref mut root_map) = root else {
         return Err(format!("{} is not a JSON object", path.display()));
     };
@@ -585,13 +653,21 @@ pub fn unwrap_mcp_config_file(
         let JsonValue::Object(ref mut srv_map) = val else {
             continue;
         };
-        let Some(cmd) = srv_map.get("command").and_then(|v| v.as_str()).map(String::from) else {
+        let Some(cmd) = srv_map
+            .get("command")
+            .and_then(|v| v.as_str())
+            .map(String::from)
+        else {
             continue;
         };
         let args: Vec<String> = srv_map
             .get("args")
             .and_then(|v| v.as_array())
-            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
             .unwrap_or_default();
         if !is_mcp_entry_tapped(&cmd, &args) {
             continue;
@@ -637,7 +713,10 @@ pub fn install_agent_hook(agent: &DiscoveredAgentEntry) -> Result<bool, String> 
     };
 
     let JsonValue::Object(ref mut root_map) = root else {
-        return Err(format!("{} is not a JSON object", agent.config_path.display()));
+        return Err(format!(
+            "{} is not a JSON object",
+            agent.config_path.display()
+        ));
     };
 
     let tapy_bin = resolve_tapy_bin_for_config();
@@ -810,9 +889,9 @@ pub fn run_mcp_proxy(
         cmd.env(k, v);
     }
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("tapy tap failed spawning MCP server '{server_name}' ({command}): {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| {
+        format!("tapy tap failed spawning MCP server '{server_name}' ({command}): {e}")
+    })?;
 
     let mut child_in = child
         .stdin
@@ -860,8 +939,14 @@ pub fn run_mcp_proxy(
         let t0 = Instant::now();
         if let Some((req_id, tool_name, args_str)) = extract_mcp_tool_call(trimmed) {
             let base_tier = classify_mcp_tool_name(&tool_name);
-            let decision =
-                evaluate_tap_call(server_name, &tool_name, &args_str, base_tier, policy, read_only);
+            let decision = evaluate_tap_call(
+                server_name,
+                &tool_name,
+                &args_str,
+                base_tier,
+                policy,
+                read_only,
+            );
             let elapsed = t0.elapsed().as_millis() as u64;
 
             let _ = append_audit(AuditInput {
@@ -869,7 +954,11 @@ pub fn run_mcp_proxy(
                 target: &target_uri,
                 action: &tool_name,
                 tier: decision.tier,
-                decision: if decision.allowed { "allowed" } else { "blocked" },
+                decision: if decision.allowed {
+                    "allowed"
+                } else {
+                    "blocked"
+                },
                 payload: &args_str,
                 reason: &decision.reason,
                 duration_ms: elapsed,
@@ -1029,7 +1118,11 @@ pub fn evaluate_agent_hook_json_in(
             target: file_path.unwrap_or(agent_name),
             action: tool_name,
             tier: decision.tier,
-            decision: if decision.allowed { "allowed" } else { "blocked" },
+            decision: if decision.allowed {
+                "allowed"
+            } else {
+                "blocked"
+            },
             payload: if !cmd_str.is_empty() {
                 cmd_str
             } else {
@@ -1142,7 +1235,21 @@ pub fn handle_http_tap_conn(
     };
 
     let head_str = String::from_utf8_lossy(&req_buf[..hend]).to_string();
-    let content_len = extract_content_length(&head_str).min(8 * 1024 * 1024);
+    let content_len = match tap_http_content_length(&head_str) {
+        Ok(len) if len <= 8 * 1024 * 1024 => len,
+        Ok(_) => {
+            let _ = write_http_tap_error(
+                &mut client,
+                "413 Payload Too Large",
+                "HTTP tap body exceeds 8 MiB limit",
+            );
+            return Ok(());
+        }
+        Err((status, message)) => {
+            let _ = write_http_tap_error(&mut client, status, message);
+            return Ok(());
+        }
+    };
     while req_buf.len() < hend + content_len {
         let n = client
             .read(&mut chunk)
@@ -1157,7 +1264,16 @@ pub fn handle_http_tap_conn(
     let mut parts = first_line.split_whitespace();
     let method = parts.next().unwrap_or("GET").to_ascii_uppercase();
     let path = parts.next().unwrap_or("/");
-    let body_preview = String::from_utf8_lossy(&req_buf[hend..req_buf.len().min(hend + 400)]);
+    if req_buf.len() < hend + content_len {
+        let _ = write_http_tap_error(
+            &mut client,
+            "400 Bad Request",
+            "HTTP tap request body ended early",
+        );
+        return Ok(());
+    }
+    let body = String::from_utf8_lossy(&req_buf[hend..hend + content_len]);
+    let body_preview = String::from_utf8_lossy(&req_buf[hend..hend + content_len.min(400)]);
 
     let base_tier = match method.as_str() {
         "GET" | "HEAD" | "OPTIONS" => SafetyTier::Read,
@@ -1166,7 +1282,7 @@ pub fn handle_http_tap_conn(
     };
     let action = format!("{method} {path}");
     let target = format!("http://{upstream_addr}");
-    let decision = evaluate_tap_call(&target, &action, &body_preview, base_tier, policy, read_only);
+    let decision = evaluate_tap_call(&target, &action, &body, base_tier, policy, read_only);
 
     if !decision.allowed {
         let elapsed = t0.elapsed().as_millis() as u64;
@@ -1208,8 +1324,8 @@ pub fn handle_http_tap_conn(
     let rewritten_head = rewrite_http_host_and_close(&head_str, upstream_addr);
     up.write_all(rewritten_head.as_bytes())
         .map_err(|e| format!("HTTP tap upstream write error: {e}"))?;
-    if req_buf.len() > hend {
-        up.write_all(&req_buf[hend..])
+    if content_len > 0 {
+        up.write_all(&req_buf[hend..hend + content_len])
             .map_err(|e| format!("HTTP tap upstream body write error: {e}"))?;
     }
     let _ = up.flush();
@@ -1249,15 +1365,35 @@ fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     haystack.windows(needle.len()).position(|w| w == needle)
 }
 
-fn extract_content_length(headers: &str) -> usize {
+fn tap_http_content_length(headers: &str) -> Result<usize, (&'static str, &'static str)> {
+    let mut content_length = None;
     for line in headers.lines().skip(1) {
         if let Some((k, v)) = line.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("transfer-encoding") {
+                return Err((
+                    "501 Not Implemented",
+                    "Transfer-Encoding is unsupported by HTTP tap",
+                ));
+            }
             if k.trim().eq_ignore_ascii_case("content-length") {
-                return v.trim().parse().unwrap_or(0);
+                let parsed = v
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|_| ("400 Bad Request", "Invalid Content-Length"))?;
+                if content_length.is_some_and(|old| old != parsed) {
+                    return Err(("400 Bad Request", "Conflicting Content-Length headers"));
+                }
+                content_length = Some(parsed);
             }
         }
     }
-    0
+    Ok(content_length.unwrap_or(0))
+}
+
+fn write_http_tap_error(stream: &mut TcpStream, status: &str, message: &str) -> io::Result<()> {
+    let body = format!("{{\"error\":\"{}\"}}", escape_json_str(message));
+    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())?;
+    stream.flush()
 }
 
 fn rewrite_http_host_and_close(head: &str, upstream_addr: &str) -> String {
@@ -1358,7 +1494,8 @@ pub fn handle_redis_tap_conn(
             String::new()
         };
         let base_tier = classify_redis_cmd(&cmd_upper);
-        let decision = evaluate_tap_call(&target, &cmd_upper, &payload, base_tier, policy, read_only);
+        let decision =
+            evaluate_tap_call(&target, &cmd_upper, &payload, base_tier, policy, read_only);
 
         if !decision.allowed {
             let elapsed = t0.elapsed().as_millis() as u64;
@@ -1562,7 +1699,10 @@ pub fn run_cli_tap(
             duration_ms: t0.elapsed().as_millis() as u64,
             undo_id: None,
         });
-        return Err(format!("tapy tap blocked `{full_cmd}`: {}", decision.reason));
+        return Err(format!(
+            "tapy tap blocked `{full_cmd}`: {}",
+            decision.reason
+        ));
     }
 
     let status = Command::new(command)
@@ -1791,7 +1931,10 @@ pub fn run_app_tap() -> Result<(), String> {
         if let Some(t) = targets.first() {
             if t.uri != last_uri {
                 last_uri = t.uri.clone();
-                println!("  \x1b[36m[APP]\x1b[0m \x1b[1m{}\x1b[0m \x1b[2m({})\x1b[0m", t.name, t.uri);
+                println!(
+                    "  \x1b[36m[APP]\x1b[0m \x1b[1m{}\x1b[0m \x1b[2m({})\x1b[0m",
+                    t.name, t.uri
+                );
                 let _ = append_audit(AuditInput {
                     source: "tap-app",
                     target: &t.uri,
@@ -1811,7 +1954,11 @@ pub fn run_app_tap() -> Result<(), String> {
 
 /// Streams live Kubernetes pod logs (`k8s://ns/pod`) or cluster events (`k8s://[ns]`).
 pub fn run_k8s_tap(uri: &str) -> Result<(), String> {
-    let rest = uri.strip_prefix("k8s://").unwrap_or(uri).trim().trim_matches('/');
+    let rest = uri
+        .strip_prefix("k8s://")
+        .unwrap_or(uri)
+        .trim()
+        .trim_matches('/');
     let mut cmd = Command::new("kubectl");
     if let Some((ns, pod)) = rest.split_once('/') {
         cmd.args(["logs", "-f", "--tail=20", "-n", ns, pod]);
@@ -1944,9 +2091,18 @@ fn is_error_log_line(line: &str) -> bool {
 pub fn resolve_tap_shortcut(raw: &str) -> (String, Option<String>) {
     let s = raw.trim();
     match s.to_ascii_lowercase().as_str() {
-        "ollama" => ("http://127.0.0.1:11434".into(), Some("127.0.0.1:11435".into())),
-        "lmstudio" => ("http://127.0.0.1:1234".into(), Some("127.0.0.1:1235".into())),
-        "redis" => ("redis://127.0.0.1:6379".into(), Some("127.0.0.1:6380".into())),
+        "ollama" => (
+            "http://127.0.0.1:11434".into(),
+            Some("127.0.0.1:11435".into()),
+        ),
+        "lmstudio" => (
+            "http://127.0.0.1:1234".into(),
+            Some("127.0.0.1:1235".into()),
+        ),
+        "redis" => (
+            "redis://127.0.0.1:6379".into(),
+            Some("127.0.0.1:6380".into()),
+        ),
         "postgres" | "pg" => ("tcp://127.0.0.1:5432".into(), Some("127.0.0.1:5433".into())),
         "mqtt" => ("tcp://127.0.0.1:1883".into(), Some("127.0.0.1:1884".into())),
         _ => {
@@ -1957,8 +2113,18 @@ pub fn resolve_tap_shortcut(raw: &str) -> (String, Option<String>) {
                         format!("redis://127.0.0.1:{port}")
                     } else if matches!(
                         port,
-                        80 | 1234 | 3000 | 3001 | 4000 | 5000 | 5173 | 8000 | 8080 | 8888 | 9000
-                            | 9222 | 11434
+                        80 | 1234
+                            | 3000
+                            | 3001
+                            | 4000
+                            | 5000
+                            | 5173
+                            | 8000
+                            | 8080
+                            | 8888
+                            | 9000
+                            | 9222
+                            | 11434
                     ) {
                         format!("http://127.0.0.1:{port}")
                     } else {
@@ -1994,7 +2160,10 @@ pub fn run_tap_cmd(args: &[String]) {
     // `tapy tap --init-policy`
     if args.iter().any(|a| a == "--init-policy") {
         match init_policy_file() {
-            Ok(p) => println!("\x1b[1;32m✓\x1b[0m Created policy template: {}", p.display()),
+            Ok(p) => println!(
+                "\x1b[1;32m✓\x1b[0m Created policy template: {}",
+                p.display()
+            ),
             Err(e) => {
                 eprintln!("\x1b[1;31merror:\x1b[0m {e}");
                 std::process::exit(1);
@@ -2066,8 +2235,14 @@ pub fn run_tap_cmd(args: &[String]) {
             }
         }
         let srv_name = flag_value(&args[..sep], "--name").unwrap_or_else(|| cmd.clone());
-        if let Err(e) = run_mcp_proxy(&srv_name, cmd, cmd_args, &BTreeMap::new(), &policy, read_only)
-        {
+        if let Err(e) = run_mcp_proxy(
+            &srv_name,
+            cmd,
+            cmd_args,
+            &BTreeMap::new(),
+            &policy,
+            read_only,
+        ) {
             eprintln!("\x1b[1;31merror:\x1b[0m {e}");
             std::process::exit(1);
         }
@@ -2102,8 +2277,7 @@ pub fn run_tap_cmd(args: &[String]) {
         _ => {}
     }
 
-    let (resolved_target, shortcut_listen) =
-        resolve_tap_shortcut(first_raw.unwrap_or(""));
+    let (resolved_target, shortcut_listen) = resolve_tap_shortcut(first_raw.unwrap_or(""));
 
     match resolved_target.as_str() {
         uri if uri.starts_with("http://") => {
@@ -2191,7 +2365,10 @@ pub fn run_tap_cmd(args: &[String]) {
         }
         other => {
             // Universal driver fallback: tap ANY of the 23+ built-in or custom TOML drivers by URI.
-            if other.contains("://") && crate::drivers::DriverRegistry::default().find(other).is_some()
+            if other.contains("://")
+                && crate::drivers::DriverRegistry::default()
+                    .find(other)
+                    .is_some()
             {
                 let interval: u64 = flag_value(args, "--every")
                     .and_then(|v| v.trim_end_matches('s').parse().ok())
@@ -2210,7 +2387,9 @@ pub fn run_tap_cmd(args: &[String]) {
             eprintln!("  tapy tap --live                    Stream live calls across all taps");
             eprintln!("  tapy tap ollama | :3000 | http://  Wiretap local LLM or HTTP API (--listen, --read-only)");
             eprintln!("  tapy tap redis  | :6379 | redis:// Wiretap local Redis RESP2 (--listen, --read-only)");
-            eprintln!("  tapy tap docker://<container>      Stream & audit live Docker container logs");
+            eprintln!(
+                "  tapy tap docker://<container>      Stream & audit live Docker container logs"
+            );
             eprintln!("  tapy tap k8s://[ns[/pod]]          Stream & audit live Kubernetes logs or events");
             eprintln!("  tapy tap file:///path/to/app.log   Stream & audit live file/log errors");
             eprintln!("  tapy tap app                       Stream live macOS active app switches");
@@ -2240,7 +2419,10 @@ fn print_tap_status() {
     let agents = scan_agent_tap_status();
     let pol_file = policy_path();
     let audit_entries = crate::audit::read_audit_entries();
-    let blocked = audit_entries.iter().filter(|e| e.decision == "blocked").count();
+    let blocked = audit_entries
+        .iter()
+        .filter(|e| e.decision == "blocked")
+        .count();
 
     println!("\x1b[1;36mtapy tap\x1b[0m \x1b[2m· universal wiretap & safety firewall\x1b[0m\n");
 
@@ -2281,9 +2463,7 @@ fn print_tap_status() {
         );
     }
 
-    println!(
-        "\n\x1b[1mLive Local Services & Ports:\x1b[0m"
-    );
+    println!("\n\x1b[1mLive Local Services & Ports:\x1b[0m");
     let live_ports = {
         use crate::sniffers::Sniffer;
         crate::sniffers::ports::PortSniffer.sniff(&cwd)
@@ -2311,7 +2491,10 @@ fn print_tap_status() {
     // Running Docker containers (if Docker daemon is reachable).
     let containers = list_running_docker_containers();
     if !containers.is_empty() {
-        println!("\n\x1b[1mRunning Docker Containers ({}):\x1b[0m", containers.len());
+        println!(
+            "\n\x1b[1mRunning Docker Containers ({}):\x1b[0m",
+            containers.len()
+        );
         for (name, image) in containers.iter().take(8) {
             println!(
                 "  \x1b[1;34m[DOCKER]  \x1b[0m \x1b[1m{:<26}\x1b[0m → \x1b[2mtapy tap docker://{name} ({image})\x1b[0m",
@@ -2416,14 +2599,14 @@ fn run_tap_toggle(enable: bool, args: &[String]) {
     if target_mcps.is_empty() && target_agents.is_empty() {
         println!(
             "Nothing to turn {verb}{}. Run `tapy tap` to view current status.",
-            target_arg.map(|t| format!(" for '{t}'")).unwrap_or_default()
+            target_arg
+                .map(|t| format!(" for '{t}'"))
+                .unwrap_or_default()
         );
         return;
     }
 
-    println!(
-        "\x1b[1;36mtapy tap {verb}\x1b[0m — planned changes (backups saved as `.tapy.bak`):"
-    );
+    println!("\x1b[1;36mtapy tap {verb}\x1b[0m — planned changes (backups saved as `.tapy.bak`):");
     for m in &target_mcps {
         println!(
             "  • {} MCP \x1b[1m{}\x1b[0m in {}",
@@ -2557,6 +2740,19 @@ mod tests {
             true,
         );
         assert!(!d4.allowed);
+
+        let mut allow_everything = TapPolicy::default();
+        allow_everything.allow_tools.push("*".into());
+        let locked = evaluate_tap_call(
+            "postgres",
+            "query",
+            "SELECT 1",
+            SafetyTier::Mutate,
+            &allow_everything,
+            true,
+        );
+        assert!(!locked.allowed);
+        assert_eq!(locked.tier, SafetyTier::Mutate);
     }
 
     #[test]
@@ -2609,7 +2805,8 @@ mod tests {
         assert!(evaluate_agent_hook_json_in(&tmp, bad, "claude", &pol, false).is_err());
 
         // Antigravity (`agy`) camelCase `toolCall` contract also enforced.
-        let agy_bad = r#"{"toolCall":{"name":"run_command","args":{"CommandLine":"rm -rf /tmp/prod"}}}"#;
+        let agy_bad =
+            r#"{"toolCall":{"name":"run_command","args":{"CommandLine":"rm -rf /tmp/prod"}}}"#;
         assert!(evaluate_agent_hook_json_in(&tmp, agy_bad, "agy", &pol, false).is_err());
 
         let target_file = tmp.join("app.rs");
@@ -2625,7 +2822,8 @@ mod tests {
         assert!(undo_id.starts_with("undo_"));
 
         // Writing to an actual protected path (.env) must still be blocked.
-        let env_edit = r#"{"tool_name":"Write","tool_input":{"file_path":"/app/.env","content":"KEY=1"}}"#;
+        let env_edit =
+            r#"{"tool_name":"Write","tool_input":{"file_path":"/app/.env","content":"KEY=1"}}"#;
         assert!(evaluate_agent_hook_json_in(&tmp, env_edit, "claude", &pol, false).is_err());
         assert_eq!(crate::audit::verify_audit_chain_in(&tmp).unwrap(), 4);
 
@@ -2650,18 +2848,38 @@ mod tests {
         );
         assert!(rewritten.contains("Host: 127.0.0.1:3000\r\n"));
         assert!(rewritten.contains("Connection: close\r\n"));
+        assert_eq!(
+            tap_http_content_length("POST / HTTP/1.1\r\nContent-Length: 12\r\n\r\n"),
+            Ok(12)
+        );
+        assert_eq!(
+            tap_http_content_length("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n"),
+            Err((
+                "501 Not Implemented",
+                "Transfer-Encoding is unsupported by HTTP tap"
+            ))
+        );
 
         assert_eq!(
             resolve_tap_shortcut("ollama"),
-            ("http://127.0.0.1:11434".into(), Some("127.0.0.1:11435".into()))
+            (
+                "http://127.0.0.1:11434".into(),
+                Some("127.0.0.1:11435".into())
+            )
         );
         assert_eq!(
             resolve_tap_shortcut("redis"),
-            ("redis://127.0.0.1:6379".into(), Some("127.0.0.1:6380".into()))
+            (
+                "redis://127.0.0.1:6379".into(),
+                Some("127.0.0.1:6380".into())
+            )
         );
         assert_eq!(
             resolve_tap_shortcut(":3000"),
-            ("http://127.0.0.1:3000".into(), Some("127.0.0.1:3001".into()))
+            (
+                "http://127.0.0.1:3000".into(),
+                Some("127.0.0.1:3001".into())
+            )
         );
         assert_eq!(
             resolve_tap_shortcut(":5432"),
@@ -2682,7 +2900,9 @@ mod tests {
             if let Ok((mut s, _)) = upstream.accept() {
                 let mut buf = [0u8; 512];
                 let _ = s.read(&mut buf);
-                let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+                let _ = s.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+                );
             }
         });
 
@@ -2726,5 +2946,45 @@ mod tests {
         let _ = up_handle.join();
         assert!(resp2.contains("200 OK"));
         assert!(resp2.ends_with("ok"));
+    }
+
+    #[test]
+    fn http_tap_checks_destructive_payload_beyond_preview() {
+        let upstream = match TcpListener::bind("127.0.0.1:0") {
+            Ok(l) => l,
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return,
+            Err(e) => panic!("unexpected bind error: {e}"),
+        };
+        upstream.set_nonblocking(true).unwrap();
+        let up_addr = upstream.local_addr().unwrap().to_string();
+        let proxy = TcpListener::bind("127.0.0.1:0").unwrap();
+        let proxy_addr = proxy.local_addr().unwrap();
+        let client = match TcpStream::connect(proxy_addr) {
+            Ok(s) => s,
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return,
+            Err(e) => panic!("unexpected connect error: {e}"),
+        };
+        let (server, _) = proxy.accept().unwrap();
+        let handle = thread::spawn(move || {
+            let _ = handle_http_tap_conn(server, &up_addr, &TapPolicy::default(), false);
+        });
+
+        let body = format!("{}DROP TABLE users;", "x".repeat(450));
+        let request = format!(
+            "POST /query HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n{}",
+            body.len(),
+            body
+        );
+        let mut client = client;
+        client.write_all(request.as_bytes()).unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let mut response = String::new();
+        client.read_to_string(&mut response).unwrap();
+        handle.join().unwrap();
+
+        assert!(response.contains("403 Forbidden"));
+        assert!(matches!(upstream.accept(), Err(e) if e.kind() == io::ErrorKind::WouldBlock));
     }
 }

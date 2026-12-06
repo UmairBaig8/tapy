@@ -38,8 +38,13 @@ pub fn run_turn(
     history.push(ChatMessage::user(user_input));
 
     let initial_intent = classify_prompt_intent(user_input, extra_persona.is_some());
-    let quick_chain = LlmBackend::discover_chain_for_task(TaskIntent::Quick)
-        .unwrap_or_else(|_| vec![backend.clone()]);
+    let quick_chain: Vec<LlmBackend> = LlmBackend::discover_chain_for_task(TaskIntent::Quick)
+        .unwrap_or_else(|_| vec![backend.clone()])
+        .into_iter()
+        // Never use small on-device Apple Intelligence 3B inside the multi-tool JSON agent loop
+        // (it hallucinates fake JSON or roleplays "Sure thing!" instead of calling real drivers).
+        .filter(|b| !matches!(b.provider, crate::llm::ProviderKind::AppleIntelligence))
+        .collect();
     let coding_chain = LlmBackend::discover_chain_for_task(TaskIntent::Coding)
         .unwrap_or_else(|_| vec![backend.clone()]);
 
@@ -48,13 +53,14 @@ pub fn run_turn(
     let mut duplicate_streak = 0usize;
 
     for step in 0..MAX_TOOL_STEPS {
-        // Multi-chain routing: step 0 uses intent-matched brain (e.g. $0 local apple-ai/phi for quick queries);
-        // if a Quick turn escalates into multi-step tool synthesis (step >= 1), auto-promote to Coding chain!
-        let active_chain = if step == 0 && initial_intent == TaskIntent::Quick {
-            &quick_chain
-        } else {
-            &coding_chain
-        };
+        // Multi-chain routing: step 0 uses quick tool-capable brain when available,
+        // auto-promoting to full Coding chain for tool synthesis (step >= 1) or when quick_chain is empty.
+        let active_chain =
+            if step == 0 && initial_intent == TaskIntent::Quick && !quick_chain.is_empty() {
+                &quick_chain
+            } else {
+                &coding_chain
+            };
         let lead = &active_chain[0];
         let spin_label = if step == 0 {
             format!("thinking with {}…", lead.label)
@@ -73,7 +79,21 @@ pub fn run_turn(
             return Ok(answer);
         };
 
-        let tool = cmd.get_str("tool").unwrap_or("final");
+        let Some(tool) = cmd.get_str("tool") else {
+            // Small local models (e.g. Apple Intelligence 3B) sometimes hallucinate fake JSON like
+            // `{"action": "open_chrome", "result": true}` instead of calling a real tapy tool.
+            // Never return fake JSON as a final answer — escalate cleanly to the strong coding brain!
+            if step + 1 < MAX_TOOL_STEPS {
+                history.pop();
+                history.push(ChatMessage::user(
+                    "Invalid response format: you did NOT execute any real tool. You MUST call a real tool using {\"tool\":\"act\",\"uri\":\"...\",\"action\":\"...\",\"payload\":\"...\"} (or {\"tool\":\"introspect\",...}) first, or return {\"tool\":\"final\",\"answer\":\"...\"} in plain English.",
+                ));
+                continue;
+            }
+            let answer = raw_reply.trim().to_string();
+            let _ = append_history(root_path, user_input, &answer);
+            return Ok(answer);
+        };
         let nudge = if step + 2 >= MAX_TOOL_STEPS {
             "\n[IMPORTANT] Final tool step reached. On your next response you MUST return {\"tool\": \"final\", \"answer\": \"...\"} summarizing your findings."
         } else {
@@ -83,13 +103,25 @@ pub fn run_turn(
         match tool {
             "final" => {
                 // Passive zero-extra-call learning: capture optional distilled facts & 1-line summary.
-                if let Some(u) = cmd.get_str("learn_user").map(str::trim).filter(|s| !s.is_empty()) {
+                if let Some(u) = cmd
+                    .get_str("learn_user")
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
                     let _ = remember_global(u);
                 }
-                if let Some(p) = cmd.get_str("learn_project").map(str::trim).filter(|s| !s.is_empty()) {
+                if let Some(p) = cmd
+                    .get_str("learn_project")
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
                     let _ = remember_note(root_path, p);
                 }
-                if let Some(sum) = cmd.get_str("summary").map(str::trim).filter(|s| !s.is_empty()) {
+                if let Some(sum) = cmd
+                    .get_str("summary")
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
                     let _ = append_session_summary(root_path, sum);
                 }
                 let answer = cmd
@@ -303,19 +335,41 @@ fn build_relevant_driver_hints(ctx: &ContextMap, query: &str) -> String {
     let has_uri = |prefix: &str| ctx.targets.iter().any(|t| t.uri.starts_with(prefix));
     let mut hints: Vec<&str> = Vec::new();
 
-    if has_uri("workspace://") || q.contains("workspace") || q.contains("bloat") || q.contains("dirty") || q.contains("radar") {
+    if has_uri("workspace://")
+        || q.contains("workspace")
+        || q.contains("bloat")
+        || q.contains("dirty")
+        || q.contains("radar")
+    {
         hints.push("* workspace:///... -> find|dirty|bloat|radar");
     }
-    if has_uri("git://") || q.contains("git") || q.contains("diff") || q.contains("branch") || q.contains("commit") {
+    if has_uri("git://")
+        || q.contains("git")
+        || q.contains("diff")
+        || q.contains("branch")
+        || q.contains("commit")
+    {
         hints.push("* git:///... -> status|diff|log|branches");
     }
-    if has_uri("project://") || q.contains("file") || q.contains("script") || q.contains("project") || q.contains("run") {
+    if has_uri("project://")
+        || q.contains("file")
+        || q.contains("script")
+        || q.contains("project")
+        || q.contains("run")
+    {
         hints.push("* project://... -> list|read|scripts|run_script|write");
     }
-    if has_uri("http://") || has_uri("https://") || q.contains("http") || q.contains("api") || q.contains("server") || q.contains("port") {
+    if has_uri("http://")
+        || has_uri("https://")
+        || q.contains("http")
+        || q.contains("api")
+        || q.contains("server")
+        || q.contains("port")
+    {
         hints.push("* http://... -> GET /path | POST /path");
     }
-    if has_uri("db://sqlite://") || q.contains("sqlite") || q.contains("table") || q.contains("sql") {
+    if has_uri("db://sqlite://") || q.contains("sqlite") || q.contains("table") || q.contains("sql")
+    {
         hints.push("* db://sqlite:///... -> query \"SELECT ...\"");
     }
     if q.contains("postgres") || q.contains("psql") || q.contains("pg") {
@@ -333,40 +387,93 @@ fn build_relevant_driver_hints(ctx: &ContextMap, query: &str) -> String {
     if q.contains("k8s") || q.contains("kube") || q.contains("pod") {
         hints.push("* k8s://[ns[/pod]] -> pods|events|logs|describe|restart");
     }
-    if q.contains("aws") || q.contains("ec2") || q.contains("s3") || q.contains("lambda") || q.contains("cost") || q.contains("cloud") {
+    if q.contains("aws")
+        || q.contains("ec2")
+        || q.contains("s3")
+        || q.contains("lambda")
+        || q.contains("cost")
+        || q.contains("cloud")
+    {
         hints.push("* aws://[prof@]svc -> whoami|ec2|s3|lambda|logs|ecs|rds|alarms|cost|raw");
     }
     if q.contains("ssh") || q.contains("remote") || q.contains("vps") {
         hints.push("* ssh://[user@]host -> status|disk|logs|tail|services|run");
     }
-    if q.contains("gh") || q.contains("github") || q.contains("pr") || q.contains("issue") || q.contains("ci") {
+    if q.contains("gh")
+        || q.contains("github")
+        || q.contains("pr")
+        || q.contains("issue")
+        || q.contains("ci")
+    {
         hints.push("* gh://[owner/repo] -> prs|pr_diff|runs|run_logs|issues");
     }
-    if q.contains("proc") || q.contains("cpu") || q.contains("ram") || q.contains("memory") || q.contains("port") || q.contains("kill") {
+    if q.contains("proc")
+        || q.contains("cpu")
+        || q.contains("ram")
+        || q.contains("memory")
+        || q.contains("port")
+        || q.contains("kill")
+    {
         hints.push("* proc://[top|port:N] -> top|mem|find|port|ports|term|kill");
     }
-    if q.contains("net") || q.contains("dns") || q.contains("cert") || q.contains("tls") || q.contains("ping") || q.contains("ip") || q.contains("lan") {
+    if q.contains("net")
+        || q.contains("dns")
+        || q.contains("cert")
+        || q.contains("tls")
+        || q.contains("ping")
+        || q.contains("ip")
+        || q.contains("lan")
+    {
         hints.push("* net://[host[:port]] -> dns|tcp|cert|ping|headers|lan|ip");
     }
     if q.contains("log") || q.contains("csv") || q.contains("pdf") || q.contains("file://") {
         hints.push("* file:///path -> tail|head|grep|errors|csv|stats|read");
     }
-    if q.contains("calendar") || q.contains("reminder") || q.contains("note") || q.contains("finder") || q.contains("mail") || q.contains("apple://") {
+    if q.contains("calendar")
+        || q.contains("reminder")
+        || q.contains("note")
+        || q.contains("finder")
+        || q.contains("mail")
+        || q.contains("apple://")
+    {
         hints.push("* apple://calendar|reminders|notes|finder|mail -> today|upcoming|list|search|read|add|create|selection|unread");
     }
-    if has_uri("app://") || q.contains("chrome") || q.contains("safari") || q.contains("tab") || q.contains("page") || q.contains("window") || q.contains("video") || q.contains("youtube") {
+    if has_uri("app://")
+        || q.contains("chrome")
+        || q.contains("safari")
+        || q.contains("tab")
+        || q.contains("page")
+        || q.contains("window")
+        || q.contains("video")
+        || q.contains("youtube")
+    {
         hints.push("* app://<bundle> -> active_tab|read_page|click_page|fill_page|eval_js|ui_tree|menus|click|shortcut");
     }
     if has_uri("cdp://") || q.contains("cdp") || q.contains("dom") {
         hints.push("* cdp://127.0.0.1:9222 -> tabs|read_dom|click|fill|navigate|eval");
     }
-    if has_uri("serial://") || has_uri("hardware://") || q.contains("arduino") || q.contains("serial") {
-        hints.push("* serial:///dev/... -> read|send | hardware://sketch/... -> read|compile|upload");
+    if has_uri("serial://")
+        || has_uri("hardware://")
+        || q.contains("arduino")
+        || q.contains("serial")
+    {
+        hints.push(
+            "* serial:///dev/... -> read|send | hardware://sketch/... -> read|compile|upload",
+        );
     }
     if has_uri("mcp://") || q.contains("mcp") {
         hints.push("* mcp://<server> -> <tool_name> with JSON payload");
     }
-    if q.contains("battery") || q.contains("volume") || q.contains("mouse") || q.contains("clipboard") || q.contains("bluetooth") || q.contains("notify") || q.contains("macos") || q.contains("system") || q.contains("screen") {
+    if q.contains("battery")
+        || q.contains("volume")
+        || q.contains("mouse")
+        || q.contains("clipboard")
+        || q.contains("bluetooth")
+        || q.contains("notify")
+        || q.contains("macos")
+        || q.contains("system")
+        || q.contains("screen")
+    {
         hints.push("* sys://macos -> info|battery|volume|set_volume|mute|clipboard|accessories|mouse_pos|mouse_click|notify|dark_mode|screenshot");
     }
 
@@ -401,7 +508,12 @@ fn build_system_prompt(
         let mut s = String::from("\nCUSTOM DRIVERS:\n");
         for d in &custom_drivers {
             let acts: Vec<&str> = d.actions.keys().map(String::as_str).collect();
-            s.push_str(&format!("* {} ({}) [{}]\n", d.driver_name, d.scheme, acts.join("|")));
+            s.push_str(&format!(
+                "* {} ({}) [{}]\n",
+                d.driver_name,
+                d.scheme,
+                acts.join("|")
+            ));
         }
         s
     };

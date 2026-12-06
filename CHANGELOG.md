@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added
+- **3-Tab Native macOS Dock HUD (`src/overlay.html`, `src/overlay_helper.swift`, `src/server.rs`):**
+  - Segmented **`tapy` · `Wiretap` · `Undo`** tabs with live audit stream, detected agent badges, 1-click **Read-Only Lock** (`/api/policy/lock` toggling `block_mutate` in `~/.tapy/policy.toml`), and 1-click rollback (`/api/undo`).
+  - **Hands-Free Live Talk (`⌘⇧V`):** Interactive voice orb with cancellable barge-in TTS (`src/voice.rs`) and natural plain-text completions (`complete_text_with_fallback` + 30s cached brain discovery in `src/llm.rs`).
+  - **Hover Lens (`⌘⇧H`) & Drag Area Select (`⌘⇧X`):** Native macOS cursor hover explanation (`/api/hover`) and drag-to-select region capture (`/api/region`) displayed in a single live focus card.
+  - **Fast Offline Apple Neural Engine OCR (`src/screen_ocr_helper.swift`, `src/vision.rs`):** `~80–150 ms` `$0`-token Apple Vision OCR (`~/.tapy/bin/tapy-ocr`) used automatically for text-heavy screen questions before invoking full multimodal vision.
+- **Expanded macOS App & System Actions (`src/drivers/app.rs`, `src/drivers/system.rs`):** Added window `minimize`, `maximize`, `hide`, browser tab switching, and native media playback controls.
+
+### Security & Hardening
+- **HTTP Tap Full-Body Scanning (`src/tap.rs`):** Scans full `Content-Length` HTTP request bodies beyond preview truncation for destructive patterns and returns proper HTTP error frames on malformed headers.
+- **Audit & Undo Hardening (`src/audit.rs`, `src/drivers/redis.rs`):** Private `0600` Unix permissions on undo snapshot files, Redis undo preserves remaining `PTTL` expiry (`PX`), and `tapy audit --verify` distinguishes missing vs. unreadable audit logs.
+
+---
+
 ## [0.3.0] — 2026-12-04
 
 ### Added

@@ -76,12 +76,16 @@ pub fn run_listen(root: &Path, policy: SafetyPolicy, opts: ListenOptions) -> Res
                 if stdin.read_line(&mut line).unwrap_or(0) == 0 {
                     break;
                 }
-                if matches!(line.trim().to_ascii_lowercase().as_str(), "q" | "quit" | "exit") {
+                if matches!(
+                    line.trim().to_ascii_lowercase().as_str(),
+                    "q" | "quit" | "exit"
+                ) {
                     break;
                 }
             }
 
-            let Some(transcript) = capture_speech(&ears_bin, opts.silence_secs, opts.max_secs)? else {
+            let Some(transcript) = capture_speech(&ears_bin, opts.silence_secs, opts.max_secs)?
+            else {
                 if opts.once {
                     println!("\x1b[2m(no speech detected)\x1b[0m");
                     break;
@@ -223,24 +227,65 @@ fn capture_speech(
 
 /// Speaks text aloud using macOS native `say` (cleaned of markdown noise).
 pub fn speak_text(text: &str, voice: Option<&str>) -> Result<(), String> {
+    let Some(mut child) = spawn_speak_process(text, voice, Some(192))? else {
+        return Ok(());
+    };
+    let status = child
+        .wait()
+        .map_err(|e| format!("failed waiting on macOS `say`: {e}"))?;
+    if !status.success() {
+        return Err(format!("`say` exited with {status}"));
+    }
+    Ok(())
+}
+
+/// Spawns a cancellable macOS `say` process so callers (like `tapy dock`) can interrupt mid-sentence (barge-in).
+pub fn spawn_speak_process(
+    text: &str,
+    voice: Option<&str>,
+    rate_wpm: Option<u16>,
+) -> Result<Option<std::process::Child>, String> {
     let clean = clean_for_speech(text);
     if clean.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let mut cmd = Command::new("say");
+    if let Some(r) = rate_wpm {
+        cmd.args(["-r", &r.to_string()]);
+    }
     if let Some(v) = voice {
         if !v.trim().is_empty() {
             cmd.args(["-v", v.trim()]);
         }
     }
     cmd.arg(&clean);
-    let status = cmd
-        .status()
-        .map_err(|e| format!("failed running macOS `say`: {e}"))?;
-    if !status.success() {
-        return Err(format!("`say` exited with {status}"));
-    }
-    Ok(())
+    let child = cmd
+        .spawn()
+        .map_err(|e| format!("failed spawning macOS `say`: {e}"))?;
+    Ok(Some(child))
+}
+
+/// Returns true if a spoken transcript is an explicit conversational stop command.
+pub fn is_stop_phrase(text: &str) -> bool {
+    let low = text.trim().to_ascii_lowercase();
+    let trimmed = low.trim_end_matches(['.', '!', '?', ',']);
+    matches!(
+        trimmed,
+        "stop"
+            | "quit"
+            | "exit"
+            | "bye"
+            | "goodbye"
+            | "bye tapy"
+            | "stop listening"
+            | "never mind"
+            | "nevermind"
+            | "thanks"
+            | "thank you"
+            | "thanks tapy"
+            | "that's all"
+            | "done"
+    )
 }
 
 /// Strips markdown syntax, code fences, and long URLs so TTS sounds natural and concise.

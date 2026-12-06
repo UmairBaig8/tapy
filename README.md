@@ -154,12 +154,14 @@ tapy listen --once -y
 ## Flagship Capabilities
 
 ### Native macOS Menu Bar + App-Aware Sidecar (`tapy dock`)
-Press **`⌘⇧T`** (or **`⌥Space`**) from any app to summon a lightweight frosted-glass native `NSPanel` HUD — no Electron, zero memory bloat. `tapy dock` automatically inspects what is in front of you and shifts its live context chips in real time:
-- **Chrome / Safari / Arc / Brave:** Shows the active page title, URL, WebMCP tools, and clickable page actions.
+Press **`⌘⇧T`** (or **`⌥Space`**) from any app to summon a lightweight frosted-glass native `NSPanel` HUD — no Electron, zero memory bloat — organized into 3 live tabs (**`tapy` · `Wiretap` · `Undo`**):
+- **Live Talk (`⌘⇧V`), Hover Lens (`⌘⇧H`) & Drag Area Select (`⌘⇧X`):** Speak hands-free with barge-in TTS interruption, rest your cursor on anything for instant in-place explanation, or drag any screen region to inspect—backed by fast offline Apple Neural Engine OCR (`~80–150 ms`, `$0` tokens) before falling back to multimodal vision.
+- **Live Wiretap & 1-Click Read-Only Lock:** Watch every wiretapped agent/MCP/HTTP/Redis call stream in real time, flip `~/.tapy/policy.toml` into `Read-Only ON` with one click, and trigger 1-click rollback from the **Undo** tab.
+- **Chrome / Safari / Arc / Brave:** Shows the active page title, URL, WebMCP tools, tab switching, and clickable page actions.
 - **Terminal / iTerm / Ghostty / Warp:** Reads the live shell `cwd` and surfaces that project's Git status, dev servers, and databases.
 - **VS Code / Cursor / Antigravity / JetBrains / Xcode / Zed:** Matches your active IDE window to its workspace folder.
 - **Finder & Apple Apps:** Adapts to your front Finder folder, Calendar, Reminders, Notes, or Mail.
-- **macOS Desktop (No App Open):** Switches cleanly to OS-level controls (battery, audio, processes, network, calendar, screen vision).
+- **macOS Desktop (No App Open):** Switches cleanly to OS-level controls (battery, audio, media playback, processes, network, calendar, screen vision).
 
 ### Zero-Config Multi-Brain Routing
 Don't pay frontier prices for simple checks — and don't get stuck when one provider hits a rate limit. `tapy setup` auto-detects every brain on your machine and lets you assign **ordered comma-separated failover chains** across 3 intent lanes:
@@ -297,8 +299,8 @@ Every built-in and custom driver implements the same lazy `introspect()` + safet
 | **System** | **Network** | `net://[host[:port]]` | `dns`, `tcp`, `cert` (TLS expiry), `ping`, `headers`, `lan`, `ip` | — | — |
 | **Files** | **Files & Logs** | `file:///path` | `tail`, `head`, `grep`, `errors`, `csv`, `stats`, `read` (PDF/DOCX) | `append` | `truncate`, `delete` |
 | **macOS** | **Apple Apps** | `apple://calendar\|...` | `today`, `upcoming`, `list`, `search`, `read`, `selection`, `unread` | `add`, `create`, `complete`, `open`, `reveal` | `delete`, `send` |
-| **macOS** | **Desktop & Web** | `app://<bundle_id>` | `windows`, `menus`, `ui_tree`, `active_tab`, `read_page` | `click`, `menu`, `type`, `shortcut`, `click_page`, `fill_page`, `eval_js` | `quit` |
-| **macOS** | **System & Mouse** | `sys://macos` | `info`, `mouse_pos`, `volume`, `battery`, `clipboard`, `accessories` | `mouse_*`, `type`, `shortcut`, `set_volume`, `dark_mode`, `notify`, `screenshot` | `sleep`, `lock` |
+| **macOS** | **Desktop & Web** | `app://<bundle_id>` | `windows`, `menus`, `ui_tree`, `active_tab`, `read_page` | `click`, `menu`, `type`, `shortcut`, `minimize`, `maximize`, `hide`, `switch_tab`, `click_page`, `fill_page`, `eval_js` | `quit` |
+| **macOS** | **System & Mouse** | `sys://macos` | `info`, `mouse_pos`, `volume`, `battery`, `clipboard`, `accessories` | `mouse_*`, `type`, `shortcut`, `set_volume`, `media_*`, `dark_mode`, `notify`, `screenshot` | `sleep`, `lock` |
 | **Web** | **HTTP / OpenAPI** | `http(s)://...` | OpenAPI/Swagger probe, `GET`, `HEAD` | `POST`, `PUT`, `PATCH` | `DELETE` |
 | **Web** | **Chrome CDP** | `cdp://127.0.0.1:9222` | `tabs`, `read_dom`, WebMCP discovery | `navigate`, `click`, `fill`, `eval` | `close_tab` |
 | **Hardware** | **Arduino / Serial** | `serial:///dev/...` | `read`, `boards`, sketch `read` | `send`, `baud`, `compile` | `upload` |
@@ -396,7 +398,7 @@ tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm f
 - **Automatic Credential Redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are scrubbed before returning output.
 - **Hardened Loopback Bridge:** `127.0.0.1` only, per-session 128-bit `/dev/urandom` `X-Tapy-Token`, strict `Origin` / `Sec-Fetch-Site` CSRF checks.
 - **Tamper-Evident Audit & 1-Command Undo:** Every call across `tapy`, wrapped MCPs, agent hooks, and live wiretaps is SHA-256 hash-chained in `~/.tapy/audit.jsonl` (`tapy audit --verify`), with pre-edit file & Redis rollback snapshots (`tapy undo`).
-- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 62 unit tests.
+- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 71 unit tests.
 
 See [SECURITY.md](./SECURITY.md) for our vulnerability disclosure policy.
 

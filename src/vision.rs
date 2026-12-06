@@ -4,8 +4,12 @@ use std::process::Command;
 
 use crate::drivers::SafetyPolicy;
 use crate::llm::{complete_image_with_fallback, ChatMessage, LlmBackend, TaskIntent};
+use crate::memory::tapy_home;
 use crate::sniffers::{sniff_all, SniffOptions};
 use crate::spinner::Spinner;
+
+#[cfg(target_os = "macos")]
+const SCREEN_OCR_HELPER_SWIFT: &str = include_str!("screen_ocr_helper.swift");
 
 /// Pure-Rust RFC 4648 base64 encoder (zero external crate dependencies).
 pub fn encode_base64(input: &[u8]) -> String {
@@ -110,17 +114,14 @@ pub fn run_see(
             (p, false)
         }
         None => {
-            let tmp = std::env::temp_dir()
-                .join(format!("tapy-vision-{}.png", std::process::id()));
+            let tmp = std::env::temp_dir().join(format!("tapy-vision-{}.png", std::process::id()));
             eprintln!("\x1b[2m  ↳ [see]  capturing screen…\x1b[0m");
             capture_screen_png(&tmp)?;
             (tmp, true)
         }
     };
 
-    let size_kb = fs::metadata(&img_path)
-        .map(|m| m.len() / 1024)
-        .unwrap_or(0);
+    let size_kb = fs::metadata(&img_path).map(|m| m.len() / 1024).unwrap_or(0);
     let ctx = sniff_all(
         root,
         SniffOptions {
@@ -164,6 +165,150 @@ pub fn run_see(
     let (answer, _) = result?;
     println!("{answer}");
     Ok(())
+}
+
+/// Captures the live desktop screen and asks the configured Vision LLM chain to analyze it.
+/// Used by `tapy dock` (Explain / Suggest / Fix) and any programmatic caller.
+pub fn analyze_screen(
+    root: &Path,
+    prompt: &str,
+    extra_context: &str,
+) -> Result<(String, String), String> {
+    let chain = LlmBackend::discover_chain_for_task(TaskIntent::Vision)?;
+    let tmp = std::env::temp_dir().join(format!(
+        "tapy-dock-vision-{}-{}.png",
+        std::process::id(),
+        crate::audit::now_ms()
+    ));
+    capture_screen_png(&tmp)?;
+
+    let ctx = sniff_all(
+        root,
+        SniffOptions {
+            folder: false,
+            git: false,
+            ports: false,
+            hardware: false,
+            app: true,
+            cli: false,
+            show_all: false,
+        },
+    );
+    let active_app_hint = ctx
+        .targets
+        .iter()
+        .find(|t| t.uri.starts_with("app://"))
+        .map(|t| format!("Active frontmost app: {} ({})", t.name, t.summary))
+        .unwrap_or_default();
+
+    let system = build_screen_system_prompt(&active_app_hint, extra_context);
+    let messages = vec![ChatMessage::system(system), ChatMessage::user(prompt)];
+
+    let result = complete_image_with_fallback(&chain, &messages, &tmp);
+    let _ = fs::remove_file(&tmp);
+    let (answer, backend) = result?;
+    Ok((answer, backend.label.clone()))
+}
+
+/// Analyzes an already-captured image file (e.g. a user drag-selected screen region) with the Vision LLM chain.
+pub fn analyze_image_file(
+    img_path: &Path,
+    prompt: &str,
+    extra_context: &str,
+) -> Result<(String, String), String> {
+    if !img_path.is_file() {
+        return Err(format!("Image file not found: {}", img_path.display()));
+    }
+    let chain = LlmBackend::discover_chain_for_task(TaskIntent::Vision)?;
+    let mut system = String::from(
+        "You're tapy, a sharp, warm human teammate looking at the user's selected screen area. Answer directly in 1 to 2 short, casual spoken sentences (under 35 words). Plain English only — no markdown, no bullets, no JSON, and never start with 'This region shows', 'This image', or 'Based on'.",
+    );
+    if !extra_context.trim().is_empty() {
+        system.push('\n');
+        system.push_str(extra_context.trim());
+    }
+    let messages = vec![ChatMessage::system(system), ChatMessage::user(prompt)];
+    let (answer, backend) = complete_image_with_fallback(&chain, &messages, img_path)?;
+    Ok((answer, backend.label.clone()))
+}
+
+pub fn build_screen_system_prompt(active_app_hint: &str, extra_context: &str) -> String {
+    let mut system = String::from(
+        "You are tapy, a concise on-screen technical sidecar. Inspect the attached screenshot accurately and respond directly in crisp Markdown. Focus on what is actually visible (errors, code, browser pages, terminal output, UI state) and give concrete, actionable next steps. Never invent text or UI elements that are not visible.",
+    );
+    if !active_app_hint.trim().is_empty() {
+        system.push('\n');
+        system.push_str(active_app_hint.trim());
+    }
+    if !extra_context.trim().is_empty() {
+        system.push('\n');
+        system.push_str(extra_context.trim());
+    }
+    system
+}
+
+/// Compiles (once) and caches the native macOS Apple Vision Neural Engine OCR helper (`~/.tapy/bin/tapy-ocr`).
+#[cfg(target_os = "macos")]
+pub fn ensure_ocr_binary() -> Result<PathBuf, String> {
+    let bin_dir = tapy_home().join("bin");
+    fs::create_dir_all(&bin_dir)
+        .map_err(|e| format!("failed creating {}: {e}", bin_dir.display()))?;
+    let bin_path = bin_dir.join("tapy-ocr");
+    let stamp_path = bin_dir.join("tapy-ocr.sha256");
+    let want_hash = crate::audit::sha256_hex(SCREEN_OCR_HELPER_SWIFT.as_bytes());
+
+    if bin_path.is_file() {
+        if let Ok(existing) = fs::read_to_string(&stamp_path) {
+            if existing.trim() == want_hash {
+                return Ok(bin_path);
+            }
+        }
+    }
+
+    let src_path = bin_dir.join("screen_ocr_helper.swift");
+    fs::write(&src_path, SCREEN_OCR_HELPER_SWIFT)
+        .map_err(|e| format!("failed writing OCR helper source: {e}"))?;
+
+    let out = Command::new("swiftc")
+        .args(["-O", "-framework", "Vision", "-framework", "ImageIO"])
+        .arg(&src_path)
+        .arg("-o")
+        .arg(&bin_path)
+        .output()
+        .map_err(|e| format!("failed running swiftc for OCR helper: {e}"))?;
+
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("swiftc failed compiling tapy-ocr: {err}"));
+    }
+    let _ = fs::write(&stamp_path, want_hash);
+    Ok(bin_path)
+}
+
+/// Captures visible text on screen offline via Apple Neural Engine Vision OCR (~80-150ms, $0 tokens).
+pub fn read_screen_ocr_fast(max_chars: usize) -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let bin = ensure_ocr_binary()?;
+        let out = Command::new(&bin)
+            .args(["--max-chars", &max_chars.to_string()])
+            .output()
+            .map_err(|e| format!("failed executing tapy-ocr: {e}"))?;
+        if !out.status.success() {
+            let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(if err.is_empty() {
+                format!("tapy-ocr exited with {}", out.status)
+            } else {
+                err
+            });
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = max_chars;
+        Err("Fast native screen OCR is currently supported on macOS.".to_string())
+    }
 }
 
 pub fn mime_type_for_image(path: &Path) -> &'static str {

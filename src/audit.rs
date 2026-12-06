@@ -56,6 +56,7 @@ pub struct UndoSnapshot {
     pub redis_addr: Option<String>,
     pub redis_key: Option<String>,
     pub redis_prev: Option<String>,
+    pub redis_pttl_ms: Option<i64>,
     pub restored: bool,
 }
 
@@ -111,8 +112,10 @@ pub fn append_audit_in(home: &Path, input: AuditInput<'_>) -> Result<AuditEntry,
 
 pub fn verify_audit_chain_in(home: &Path) -> Result<usize, (usize, String)> {
     let path = home.join("audit.jsonl");
-    let Ok(raw) = fs::read_to_string(&path) else {
-        return Ok(0);
+    let raw = match fs::read_to_string(&path) {
+        Ok(raw) => raw,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(0),
+        Err(e) => return Err((0, format!("failed reading audit log: {e}"))),
     };
 
     let mut expected_prev = "genesis".to_string();
@@ -607,7 +610,10 @@ pub fn run_audit_cmd(args: &[String]) {
         return;
     }
 
-    if args.iter().any(|a| a == "--live" || a == "--follow" || a == "-f") {
+    if args
+        .iter()
+        .any(|a| a == "--live" || a == "--follow" || a == "-f")
+    {
         let src = flag_value(args, "--source");
         if let Err(err) = tail_audit_live(src.as_deref()) {
             eprintln!("\x1b[1;31merror:\x1b[0m {err}");
@@ -715,6 +721,7 @@ pub fn save_file_undo_snapshot_in(
         redis_addr: None,
         redis_key: None,
         redis_prev: None,
+        redis_pttl_ms: None,
         restored: false,
     };
     write_undo_snapshot_in(home, &snap).ok()?;
@@ -726,6 +733,7 @@ pub fn save_redis_undo_snapshot(
     addr: &str,
     key: &str,
     prev_value: Option<String>,
+    prev_pttl_ms: Option<i64>,
     source: &str,
 ) -> Option<String> {
     let dir = undo_dir();
@@ -743,6 +751,7 @@ pub fn save_redis_undo_snapshot(
         redis_addr: Some(addr.to_string()),
         redis_key: Some(key.to_string()),
         redis_prev: prev_value,
+        redis_pttl_ms: prev_pttl_ms,
         restored: false,
     };
     write_undo_snapshot(&snap).ok()?;
@@ -756,6 +765,12 @@ fn write_undo_snapshot(snap: &UndoSnapshot) -> Result<(), String> {
 fn write_undo_snapshot_in(home: &Path, snap: &UndoSnapshot) -> Result<(), String> {
     let dir = home.join("undo");
     fs::create_dir_all(&dir).map_err(|e| format!("failed creating undo dir: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o700))
+            .map_err(|e| format!("failed restricting undo dir permissions: {e}"))?;
+    }
     let mut map = BTreeMap::new();
     map.insert("id".into(), JsonValue::String(snap.id.clone()));
     map.insert("ts_ms".into(), JsonValue::Number(snap.ts_ms as f64));
@@ -779,9 +794,33 @@ fn write_undo_snapshot_in(home: &Path, snap: &UndoSnapshot) -> Result<(), String
     if let Some(v) = &snap.redis_prev {
         map.insert("redis_prev".into(), JsonValue::String(v.clone()));
     }
+    if let Some(ttl) = snap.redis_pttl_ms {
+        map.insert("redis_pttl_ms".into(), JsonValue::Number(ttl as f64));
+    }
 
     let file = dir.join(format!("{}.json", snap.id));
-    fs::write(&file, JsonValue::Object(map).to_json_string())
+    let data = JsonValue::Object(map).to_json_string();
+    let mut options = OpenOptions::new();
+    options.create(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut output = options
+        .open(&file)
+        .map_err(|e| format!("failed opening undo snapshot: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o600))
+            .map_err(|e| format!("failed restricting undo snapshot permissions: {e}"))?;
+    }
+    output
+        .set_len(0)
+        .map_err(|e| format!("failed truncating undo snapshot: {e}"))?;
+    output
+        .write_all(data.as_bytes())
         .map_err(|e| format!("failed writing undo snapshot: {e}"))
 }
 
@@ -805,6 +844,10 @@ fn read_undo_snapshot(path: &Path) -> Option<UndoSnapshot> {
         redis_addr: v.get_str("redis_addr").map(String::from),
         redis_key: v.get_str("redis_key").map(String::from),
         redis_prev: v.get_str("redis_prev").map(String::from),
+        redis_pttl_ms: v.get("redis_pttl_ms").and_then(|v| match v {
+            JsonValue::Number(n) => Some(*n as i64),
+            _ => None,
+        }),
         restored: bool_field("restored"),
     })
 }
@@ -924,10 +967,9 @@ pub fn apply_undo_snapshot(snap: &UndoSnapshot, dry_run: bool) -> Result<String,
                     None => format!("[dry-run] Would DEL newly created redis://{addr} key '{key}'"),
                 });
             }
-            let cmd = match &snap.redis_prev {
-                Some(prev) => vec!["SET".to_string(), key.to_string(), prev.clone()],
-                None => vec!["DEL".to_string(), key.to_string()],
-            };
+            let age_ms = now_ms().saturating_sub(snap.ts_ms).min(i64::MAX as u64) as i64;
+            let cmd =
+                redis_undo_command(key, snap.redis_prev.as_deref(), snap.redis_pttl_ms, age_ms);
             crate::drivers::redis::send_raw_redis_cmd(addr, &cmd)?;
             let mut updated = snap.clone();
             updated.restored = true;
@@ -946,6 +988,35 @@ pub fn apply_undo_snapshot(snap: &UndoSnapshot, dry_run: bool) -> Result<String,
             Ok(format!("Restored redis://{addr} key '{key}' ({})", snap.id))
         }
         other => Err(format!("Unsupported undo snapshot kind '{other}'")),
+    }
+}
+
+fn redis_undo_command(
+    key: &str,
+    previous: Option<&str>,
+    pttl_ms: Option<i64>,
+    age_ms: i64,
+) -> Vec<String> {
+    let Some(previous) = previous else {
+        return vec!["DEL".into(), key.into()];
+    };
+    match pttl_ms {
+        Some(ttl) if ttl == -2 => vec!["DEL".into(), key.into()],
+        Some(ttl) if ttl >= 0 => {
+            let remaining = ttl.saturating_sub(age_ms.max(0));
+            if remaining <= 0 {
+                vec!["DEL".into(), key.into()]
+            } else {
+                vec![
+                    "SET".into(),
+                    key.into(),
+                    previous.into(),
+                    "PX".into(),
+                    remaining.to_string(),
+                ]
+            }
+        }
+        _ => vec!["SET".into(), key.into(), previous.into()],
     }
 }
 
@@ -1062,10 +1133,7 @@ pub fn base64_encode(input: &[u8]) -> String {
 }
 
 pub fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
-    let clean: Vec<u8> = input
-        .bytes()
-        .filter(|b| !b.is_ascii_whitespace())
-        .collect();
+    let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if clean.len() % 4 != 0 {
         return Err("Invalid base64 length".to_string());
     }
@@ -1191,5 +1259,54 @@ mod tests {
         assert!(verify_audit_chain_in(&tmp).is_err());
 
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn audit_verify_distinguishes_missing_from_unreadable_log() {
+        let tmp = std::env::temp_dir().join(format!("tapy_audit_read_error_{}", now_ms()));
+        fs::create_dir_all(&tmp).unwrap();
+        assert_eq!(verify_audit_chain_in(&tmp).unwrap(), 0);
+        fs::create_dir(tmp.join("audit.jsonl")).unwrap();
+        assert!(verify_audit_chain_in(&tmp).is_err());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn undo_snapshots_have_private_unix_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = std::env::temp_dir().join(format!("tapy_undo_permissions_{}", now_ms()));
+        fs::create_dir_all(&tmp).unwrap();
+        let target = tmp.join("source.rs");
+        fs::write(&target, "private source").unwrap();
+        save_file_undo_snapshot_in(&tmp, &target, "test", "snapshot").unwrap();
+        let undo = tmp.join("undo");
+        let snapshot = fs::read_dir(&undo).unwrap().next().unwrap().unwrap().path();
+        assert_eq!(
+            fs::metadata(&undo).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert_eq!(
+            fs::metadata(snapshot).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn redis_undo_restores_value_with_remaining_expiry() {
+        assert_eq!(
+            redis_undo_command("k", Some("v"), Some(10_000), 2_500),
+            vec!["SET", "k", "v", "PX", "7500"]
+        );
+        assert_eq!(
+            redis_undo_command("k", Some("v"), Some(-1), 0),
+            vec!["SET", "k", "v"]
+        );
+        assert_eq!(
+            redis_undo_command("k", Some("v"), Some(10), 20),
+            vec!["DEL", "k"]
+        );
+        assert_eq!(redis_undo_command("k", None, None, 0), vec!["DEL", "k"]);
     }
 }

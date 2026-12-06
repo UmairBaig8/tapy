@@ -27,6 +27,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   html, body {
+    width: 100%;
+    max-width: 100vw;
     height: 100%;
     background: transparent;
     color: var(--text);
@@ -47,10 +49,14 @@
   .shell {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    max-width: 100vw;
     height: 100vh;
+    overflow: hidden;
     background: var(--surface);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
+  .context-bar, .composer-area, .stream, .pane, .dock-tabs { min-width: 0; max-width: 100%; }
 
   /* Top draggable native-style header (clears macOS close dot on left) */
   header {
@@ -560,15 +566,409 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.55; }
   }
+  @keyframes spinRing { from { transform: rotate(-18deg); } to { transform: rotate(342deg); } }
+  .brand-ring { transform-origin: 32px 32px; animation: spinRing 14s linear infinite; }
+
+  /* 3-Tab Segmented Dock Switcher (tapy · Wiretap · Undo) */
+  .dock-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--hairline);
+    background: rgba(0, 0, 0, 0.14);
+    flex-shrink: 0;
+  }
+  .dock-tab {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .dock-tab:hover { color: var(--text); background: var(--elevated); }
+  .dock-tab.active {
+    color: var(--text);
+    background: var(--elevated-hover);
+    border-color: var(--hairline-strong);
+  }
+  .tab-badge {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-secondary);
+  }
+  .tab-badge.danger { background: rgba(248, 113, 113, 0.2); color: var(--danger); }
+  .tab-badge.ok { background: rgba(52, 211, 153, 0.18); color: var(--ok); }
+
+  .pane { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+  .pane.active { display: flex; }
+
+  /* Living Presence Core (Ambient Assistant HUD) */
+  .hud-core {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--hairline);
+    flex-shrink: 0;
+    background: radial-gradient(circle at 28px 50%, rgba(34, 211, 238, 0.09), transparent 62%);
+    transition: background 0.25s ease;
+  }
+  .hud-core.state-listening { background: radial-gradient(circle at 28px 50%, rgba(34, 211, 238, 0.22), transparent 68%); }
+  .hud-core.state-speaking { background: radial-gradient(circle at 28px 50%, rgba(52, 211, 153, 0.20), transparent 68%); }
+  .hud-core.state-thinking { background: radial-gradient(circle at 28px 50%, rgba(34, 211, 238, 0.16), transparent 66%); }
+
+  .orb-btn {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: radial-gradient(circle at 35% 30%, rgba(34, 211, 238, 0.30), rgba(10, 14, 22, 0.85) 72%);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.16), inset 0 0 10px rgba(34, 211, 238, 0.18);
+    transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .orb-btn:hover {
+    transform: scale(1.05);
+    border-color: rgba(34, 211, 238, 0.72);
+    box-shadow: 0 0 24px rgba(34, 211, 238, 0.32), inset 0 0 14px rgba(34, 211, 238, 0.28);
+  }
+  .orb-ring-outer {
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(34, 211, 238, 0.24);
+    pointer-events: none;
+    animation: orbBreathe 3.2s ease-in-out infinite;
+  }
+  .orb-ring-inner {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.8px dashed rgba(34, 211, 238, 0.72);
+    display: grid;
+    place-items: center;
+    animation: orbSpin 18s linear infinite;
+  }
+  .orb-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .hud-core.state-listening .orb-btn {
+    border-color: rgba(34, 211, 238, 0.9);
+    box-shadow: 0 0 28px rgba(34, 211, 238, 0.48), inset 0 0 16px rgba(34, 211, 238, 0.36);
+  }
+  .hud-core.state-listening .orb-ring-outer {
+    border-color: rgba(34, 211, 238, 0.75);
+    animation: orbSonar 1.15s ease-out infinite;
+  }
+  .hud-core.state-thinking .orb-ring-inner {
+    animation: orbSpin 1.3s linear infinite;
+    border-color: rgba(34, 211, 238, 0.95);
+  }
+  .hud-core.state-speaking .orb-btn {
+    border-color: rgba(52, 211, 153, 0.85);
+    box-shadow: 0 0 26px rgba(52, 211, 153, 0.42), inset 0 0 14px rgba(52, 211, 153, 0.32);
+  }
+  .hud-core.state-speaking .orb-dot {
+    background: var(--ok);
+    box-shadow: 0 0 12px var(--ok);
+  }
+  .hud-core.state-speaking .orb-ring-outer {
+    border-color: rgba(52, 211, 153, 0.65);
+    animation: orbSonar 1.4s ease-out infinite;
+  }
+  @keyframes orbBreathe {
+    0%, 100% { transform: scale(0.96); opacity: 0.45; }
+    50% { transform: scale(1.06); opacity: 0.9; }
+  }
+  @keyframes orbSonar {
+    0% { transform: scale(0.92); opacity: 0.9; }
+    100% { transform: scale(1.34); opacity: 0; }
+  }
+  @keyframes orbSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .orb-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+  .orb-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .orb-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Single Live Focus Card (Hover / Selected Area updates in-place — zero chat spam!) */
+  .focus-card {
+    display: none;
+    margin: 8px 12px 2px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(255, 255, 255, 0.03));
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .focus-card.visible { display: flex; }
+  .focus-card.kind-area {
+    border-color: rgba(52, 211, 153, 0.36);
+    background: linear-gradient(135deg, rgba(52, 211, 153, 0.09), rgba(255, 255, 255, 0.03));
+  }
+  .focus-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .focus-pill {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--cyan);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .focus-card.kind-area .focus-pill { color: var(--ok); }
+  .focus-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .focus-act {
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--hairline-strong);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-secondary);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .focus-act:hover { color: var(--text); border-color: var(--cyan-border); background: rgba(34, 211, 238, 0.12); }
+  .focus-body {
+    font-size: 12.2px;
+    line-height: 1.45;
+    color: var(--text);
+    user-select: text;
+    word-break: break-word;
+  }
+
+  /* Minimal 2-Tool Spatial Strip above Composer */
+  .screen-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px 7px;
+    overflow-x: auto;
+  }
+  .screen-bar::-webkit-scrollbar { display: none; }
+  .j-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--hairline);
+    background: var(--elevated);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .j-btn:hover { color: var(--text); border-color: var(--cyan-border); background: rgba(34, 211, 238, 0.1); }
+  .j-btn:disabled { opacity: 0.4; cursor: default; }
+  .j-btn.alert { border-color: rgba(248, 113, 113, 0.4); color: var(--danger); background: rgba(248, 113, 113, 0.1); }
+  .j-btn.live-on { border-color: rgba(52, 211, 153, 0.55); color: var(--ok); background: rgba(52, 211, 153, 0.14); }
+  .j-btn.talk-on { border-color: rgba(34, 211, 238, 0.65); color: var(--cyan); background: rgba(34, 211, 238, 0.16); animation: pulse 1.6s ease-in-out infinite; }
+  .whisper-card {
+    padding: 8px 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(34, 211, 238, 0.32);
+    background: rgba(34, 211, 238, 0.08);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .whisper-tag { font-family: var(--mono); font-size: 10px; color: var(--cyan); margin-right: 5px; }
+
+  /* Wiretap & Undo Panels */
+  .panel-head {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .panel-status {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .panel-title { font-size: 12px; font-weight: 600; color: var(--text); }
+  .panel-sub { font-family: var(--mono); font-size: 10.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lock-btn {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--elevated);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .lock-btn:hover { background: var(--elevated-hover); }
+  .lock-btn.locked { border-color: rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.18); color: var(--danger); }
+
+  .tap-agents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--hairline);
+    flex-shrink: 0;
+  }
+  .agent-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--hairline);
+    color: var(--text-secondary);
+  }
+  .agent-chip.on { border-color: rgba(52, 211, 153, 0.35); color: var(--ok); background: rgba(52, 211, 153, 0.08); }
+
+  .feed-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    user-select: text;
+  }
+  .feed-list::-webkit-scrollbar { width: 5px; }
+  .feed-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+
+  .feed-row {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: var(--elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .feed-row.blocked { border-color: rgba(248, 113, 113, 0.38); background: rgba(248, 113, 113, 0.07); }
+  .feed-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .feed-badges { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .f-dec { font-size: 9.5px; font-weight: 600; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; }
+  .f-dec.allow { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+  .f-dec.block { background: rgba(248, 113, 113, 0.22); color: var(--danger); }
+  .f-tier { font-size: 9.5px; color: var(--text-tertiary); }
+  .f-tier.mut { color: var(--amber); }
+  .f-tier.dest { color: var(--danger); }
+  .f-src { color: var(--cyan); font-weight: 500; }
+  .f-time { color: var(--text-tertiary); font-size: 9.5px; flex-shrink: 0; }
+  .f-body { color: var(--text); word-break: break-word; font-size: 11px; line-height: 1.4; }
+  .f-reason { color: var(--text-secondary); font-size: 10px; }
+
+  .undo-row {
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: var(--elevated);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .undo-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .undo-label { font-family: var(--mono); font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .undo-meta { font-family: var(--mono); font-size: 10px; color: var(--text-tertiary); }
+  .undo-btn {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--cyan-border);
+    background: rgba(34, 211, 238, 0.12);
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .undo-btn:hover { background: rgba(34, 211, 238, 0.22); }
+  .undo-btn.done { border-color: var(--hairline); background: transparent; color: var(--text-tertiary); cursor: default; }
+
+  .empty-note {
+    margin: auto;
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    padding: 24px 16px;
+    line-height: 1.6;
+  }
 </style>
 </head>
 <body>
 <div class="shell">
   <header>
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <svg class="brand-mark" viewBox="6 6 52 52" fill="none" aria-hidden="true">
         <path d="M 52.5 22.0 A 22.8 22.8 0 1 1 42.0 11.5" stroke="#22D3EE" stroke-width="4.2" stroke-linecap="round"/>
-        <circle cx="32" cy="32" r="14.2" stroke="#22D3EE" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="13.5 8.8" transform="rotate(-18 32 32)"/>
+        <circle class="brand-ring" cx="32" cy="32" r="14.2" stroke="#22D3EE" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="13.5 8.8"/>
         <circle cx="32" cy="32" r="7" fill="#22D3EE"/>
         <circle cx="48.1" cy="15.9" r="3.6" fill="#34D399"/>
       </svg>
@@ -591,71 +991,102 @@
     </div>
   </header>
 
-  <section class="context-bar">
-    <div class="attached-row">
-      <div class="attached-left">
-        <span class="live-dot"></span>
-        <span class="attached-label" id="attachedLabel">Sniffing context…</span>
-      </div>
-      <span class="timing" id="ctxTiming"></span>
-    </div>
-    <div class="tag-row" id="tagRow"></div>
-  </section>
+  <nav class="dock-tabs" role="tablist">
+    <button class="dock-tab active" data-tab="chat" role="tab">tapy</button>
+    <button class="dock-tab" data-tab="tap" role="tab">Wiretap <span class="tab-badge" id="tapBadge">0</span></button>
+    <button class="dock-tab" data-tab="undo" role="tab">Undo <span class="tab-badge" id="undoBadge">0</span></button>
+  </nav>
 
-  <main class="stream" id="stream">
-    <div class="empty-state" id="emptyState">
-      <div class="empty-heading">
-        <h1>Talk to anything nearby</h1>
-        <p>Attached to your active app, browser, files, and Mac.</p>
+  <!-- PANE 1: TAPY (Ambient Screen-Aware Assistant HUD) -->
+  <div class="pane active" id="pane-chat">
+    <section class="context-bar">
+      <div class="attached-row">
+        <div class="attached-left">
+          <span class="live-dot" id="liveDot"></span>
+          <span class="attached-label" id="attachedLabel">Watching context…</span>
+        </div>
+        <span class="timing" id="ctxTiming"></span>
       </div>
-      <div class="action-list">
-        <button class="action-item" data-q="Read the current webpage in Chrome and list all buttons">
-          <span class="action-left">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-            <span>Inspect active browser page</span>
-          </span>
-          <span class="action-meta">app://</span>
-        </button>
-        <button class="action-item" data-q="What is my battery level, volume, and connected Bluetooth accessories?">
-          <span class="action-left">
-            <svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line></svg>
-            <span>System status, audio &amp; accessories</span>
-          </span>
-          <span class="action-meta">sys://</span>
-        </button>
-        <button class="action-item" data-q="Check which repos in this workspace have dirty or unpushed changes">
-          <span class="action-left">
-            <svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M13 6h3a2 2 0 0 1 2 2v7"></path><line x1="6" y1="9" x2="6" y2="21"></line></svg>
-            <span>Git radar — dirty &amp; unpushed repos</span>
-          </span>
-          <span class="action-meta">git://</span>
-        </button>
-        <button class="action-item" data-q="What is this project and how do I run it?">
-          <span class="action-left">
-            <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
-            <span>Explain current project &amp; scripts</span>
-          </span>
-          <span class="action-meta">project://</span>
-        </button>
-      </div>
-    </div>
-  </main>
+      <div class="tag-row" id="tagRow"></div>
+    </section>
 
-  <footer class="composer-area">
-    <form class="composer-box" id="composer">
-      <button type="button" class="mic-btn" id="micBtn" title="Speak command (Apple Speech)">
-        <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="17" x2="12" y2="22"></line></svg>
+    <section class="hud-core state-idle" id="hudCore">
+      <button type="button" class="orb-btn" id="orbBtn" title="Tap to talk hands-free with tapy (⌘⇧V · Esc stops)">
+        <span class="orb-ring-outer"></span>
+        <span class="orb-ring-inner"><span class="orb-dot"></span></span>
       </button>
-      <textarea id="promptInput" rows="1" placeholder="Ask or control anything…"></textarea>
-      <button type="submit" class="send-btn" id="sendBtn" disabled title="Send (Enter)">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
-      </button>
-    </form>
-    <div class="footer-hint">
-      <span id="statusHint">Auto-approve mutate on</span>
-      <span><span class="kbd">⌘K</span> focus · <span class="kbd">⌘L</span> clear</span>
+      <div class="orb-meta">
+        <div class="orb-title" id="orbTitle">tapy is ready</div>
+        <div class="orb-sub" id="orbSub">Tap orb or ⌘⇧V to talk · ⌘⇧X select area</div>
+      </div>
+    </section>
+
+    <section class="focus-card" id="focusCard">
+      <div class="focus-head">
+        <span class="focus-pill" id="focusPill">🎯 HOVER</span>
+        <div class="focus-actions">
+          <button type="button" class="focus-act" id="focusAskBtn" title="Ask tapy more about this">Ask</button>
+          <button type="button" class="focus-act" id="focusPinBtn" title="Save this to conversation">Pin</button>
+        </div>
+      </div>
+      <div class="focus-body" id="focusBody"></div>
+    </section>
+
+    <main class="stream" id="stream">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-heading">
+          <p id="emptySub">Zero-token local awareness — speak, point, or drag any area on screen.</p>
+        </div>
+        <div class="action-list" id="actionList"></div>
+      </div>
+    </main>
+
+    <footer class="composer-area">
+      <div class="screen-bar" id="screenBar">
+        <button type="button" class="j-btn" id="regionBtn" title="Drag any area on screen to explain (⌘⇧X)">✂️ Area</button>
+        <button type="button" class="j-btn" id="hoverLensBtn" title="Live cursor tooltip — explains what you point at on stop (⌘⇧H)">🎯 Hover</button>
+        <button type="button" class="j-btn alert" id="blockedAlertBtn" style="display:none"></button>
+      </div>
+      <form class="composer-box" id="composer">
+        <button type="button" class="mic-btn" id="micBtn" title="Quick voice question (Apple Speech)">
+          <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="17" x2="12" y2="22"></line></svg>
+        </button>
+        <textarea id="promptInput" rows="1" placeholder="Ask tapy anything…"></textarea>
+        <button type="submit" class="send-btn" id="sendBtn" disabled title="Send (Enter)">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+        </button>
+      </form>
+      <div class="footer-hint">
+        <span id="statusHint">Ready</span>
+        <span><span class="kbd">⌘⇧V</span> talk · <span class="kbd">⌘⇧X</span> area · <span class="kbd">⌘⇧H</span> hover</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- PANE 2: LIVE WIRETAP & AUDIT STREAM -->
+  <div class="pane" id="pane-tap">
+    <div class="panel-head">
+      <div class="panel-status">
+        <span class="panel-title" id="tapTitle">Live Wiretap &amp; SHA-256 Audit</span>
+        <span class="panel-sub" id="tapSub">Loading audit.jsonl…</span>
+      </div>
+      <button type="button" class="lock-btn" id="lockGateBtn" title="Toggle Read-Only Lock (block_mutate in ~/.tapy/policy.toml)">🔓 Unlocked</button>
     </div>
-  </footer>
+    <div class="tap-agents" id="tapAgents"></div>
+    <div class="feed-list" id="tapFeed"></div>
+  </div>
+
+  <!-- PANE 3: 1-CLICK UNDO SNAPSHOTS -->
+  <div class="pane" id="pane-undo">
+    <div class="panel-head">
+      <div class="panel-status">
+        <span class="panel-title">1-Click File &amp; Redis Undo</span>
+        <span class="panel-sub">Pre-mutation snapshots (files ≤ 4 MiB &amp; Redis keys)</span>
+      </div>
+      <button type="button" class="lock-btn" id="refreshUndoBtn">Refresh</button>
+    </div>
+    <div class="feed-list" id="undoList"></div>
+  </div>
 </div>
 
 <script>
@@ -667,6 +1098,8 @@
 
   const streamEl = document.getElementById('stream');
   const emptyStateEl = document.getElementById('emptyState');
+  const emptySub = document.getElementById('emptySub');
+  const actionList = document.getElementById('actionList');
   const promptInput = document.getElementById('promptInput');
   const sendBtn = document.getElementById('sendBtn');
   const micBtn = document.getElementById('micBtn');
@@ -679,12 +1112,62 @@
   const ctxTiming = document.getElementById('ctxTiming');
   const tagRow = document.getElementById('tagRow');
   const statusHint = document.getElementById('statusHint');
+  const hudCore = document.getElementById('hudCore');
+  const orbBtn = document.getElementById('orbBtn');
+  const orbTitle = document.getElementById('orbTitle');
+  const orbSub = document.getElementById('orbSub');
+  const focusCard = document.getElementById('focusCard');
+  const focusPill = document.getElementById('focusPill');
+  const focusBody = document.getElementById('focusBody');
+  const focusAskBtn = document.getElementById('focusAskBtn');
+  const focusPinBtn = document.getElementById('focusPinBtn');
+  const regionBtn = document.getElementById('regionBtn');
+  const hoverLensBtn = document.getElementById('hoverLensBtn');
+  const blockedAlertBtn = document.getElementById('blockedAlertBtn');
+  const tapBadge = document.getElementById('tapBadge');
+  const undoBadge = document.getElementById('undoBadge');
+  const tapSub = document.getElementById('tapSub');
+  const tapAgents = document.getElementById('tapAgents');
+  const tapFeed = document.getElementById('tapFeed');
+  const undoList = document.getElementById('undoList');
+  const lockGateBtn = document.getElementById('lockGateBtn');
+  const refreshUndoBtn = document.getElementById('refreshUndoBtn');
 
   let speakReplies = false;
   let autoApprove = true;
   let busy = false;
+  let liveTalkActive = false;
+  let hoverLensActive = false;
+  let liveScanActive = false;
+  let liveScanTimer = null;
+  let liveScanInFlight = false;
+  let activeTab = 'chat';
+  let readOnlyLocked = false;
   let lastAppName = "";
   let lastAppBundle = "";
+  let currentFocus = null;
+
+  function setOrbState(state, title, sub) {
+    hudCore.className = 'hud-core state-' + (state || 'idle');
+    if (title) orbTitle.textContent = title;
+    if (sub) orbSub.textContent = sub;
+  }
+
+  function showFocusCard(kind, pillText, summaryText) {
+    currentFocus = { kind, pillText, summaryText };
+    focusCard.classList.add('visible');
+    focusCard.classList.toggle('kind-area', kind === 'area');
+    focusPill.textContent = pillText;
+    focusBody.textContent = summaryText;
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.dock-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + tab));
+    if (tab === 'tap' || tab === 'undo') refreshTap();
+  }
+  document.querySelectorAll('.dock-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
   function updateSendButton() {
     sendBtn.disabled = busy || promptInput.value.trim().length === 0;
@@ -710,6 +1193,7 @@
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
+      switchTab('chat');
       promptInput.focus();
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'l') {
       e.preventDefault();
@@ -717,6 +1201,25 @@
     } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
       e.preventDefault();
       refreshContext();
+      refreshTap();
+    } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
+      e.preventDefault();
+      switchTab('chat');
+      sendSee('explain');
+    } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      switchTab('chat');
+      sendSee('suggest');
+    } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
+      e.preventDefault();
+      switchTab('chat');
+      toggleLiveTalk();
+    } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'x') {
+      e.preventDefault();
+      triggerAreaSelect();
+    } else if (e.key === 'Escape') {
+      stopSpeaking();
+      if (liveTalkActive) stopLiveTalk();
     }
   });
 
@@ -732,18 +1235,122 @@
   });
 
   clearBtn.addEventListener('click', clearChat);
-  resniffBtn.addEventListener('click', () => refreshContext());
+  resniffBtn.addEventListener('click', () => { refreshContext(); refreshTap(); });
+  orbBtn.addEventListener('click', () => toggleLiveTalk());
+  regionBtn.addEventListener('click', () => triggerAreaSelect());
+  hoverLensBtn.addEventListener('click', () => toggleHoverLens());
 
-  document.querySelectorAll('.action-item').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const q = btn.getAttribute('data-q');
-      if (q) sendPrompt(q);
-    });
+  focusAskBtn.addEventListener('click', () => {
+    if (!currentFocus) return;
+    switchTab('chat');
+    sendTalk('Tell me more about what I am focused on and what I should do next', false);
   });
+  focusPinBtn.addEventListener('click', () => {
+    if (!currentFocus) return;
+    switchTab('chat');
+    appendUserTurn(currentFocus.pillText);
+    appendBotTurn(currentFocus.summaryText, false);
+    statusHint.textContent = 'Pinned to conversation';
+  });
+
+  function triggerAreaSelect() {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tapyRegion) {
+      setOrbState('thinking', 'Select any area…', 'Drag a box on screen (Esc cancels)');
+      statusHint.textContent = 'Drag across any screen area (Esc cancels)…';
+      window.webkit.messageHandlers.tapyRegion.postMessage({ token: TAPY_TOKEN });
+    } else {
+      statusHint.textContent = 'Area selection requires native macOS Dock (`tapy dock`)';
+    }
+  }
+
+  window.__tapyHoverResult = (res) => {
+    if (!res || !res.summary) return;
+    const label = (res.app ? res.app + ' · ' : '') + (res.preview || 'Cursor');
+    showFocusCard('hover', '🎯 ' + label.slice(0, 44), res.summary);
+  };
+
+  window.__tapyRegionCancelled = () => {
+    if (!liveTalkActive) {
+      setOrbState('idle', hoverLensActive ? 'Following cursor' : 'tapy is ready', 'Tap orb or ⌘⇧V to talk · ⌘⇧X select area');
+    }
+    statusHint.textContent = 'Ready';
+  };
+
+  window.__tapyRegionResult = (res) => {
+    if (!res || !res.answer) return;
+    switchTab('chat');
+    const preview = (res.preview || 'Selected area').trim();
+    showFocusCard('area', '✂️ ' + preview.slice(0, 44), res.answer);
+    appendUserTurn('✂️ ' + preview);
+    appendBotTurn(res.answer, false);
+    const ms = Math.round(res.elapsedMs || 0);
+    setOrbState('idle', 'tapy is ready', 'Focused on selection · ask anything about it');
+    statusHint.textContent = (res.source || 'region') + (ms > 0 ? ' · ' + ms + 'ms' : '');
+    if (speakReplies) {
+      setOrbState('speaking', 'Speaking…', 'Press Esc to interrupt');
+      fetch('/api/speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+        body: JSON.stringify({ text: res.answer, sync: false })
+      }).catch(() => {}).finally(() => {
+        if (!liveTalkActive) setOrbState('idle', 'tapy is ready', 'Tap orb or ⌘⇧V to talk · ⌘⇧X select area');
+      });
+    }
+  };
+
+  function updateHoverUI(on) {
+    hoverLensActive = !!on;
+    hoverLensBtn.classList.toggle('live-on', hoverLensActive);
+    hoverLensBtn.textContent = hoverLensActive ? '🎯 Hover ON' : '🎯 Hover';
+    if (hoverLensActive) {
+      statusHint.textContent = 'Hover Lens ON · rest cursor anywhere (⌘⇧H off)';
+      if (!liveTalkActive) setOrbState('idle', 'Following cursor', 'Rest pointer on anything to explain');
+    } else if (!liveTalkActive) {
+      setOrbState('idle', 'tapy is ready', 'Tap orb or ⌘⇧V to talk · ⌘⇧X select area');
+    }
+  }
+
+  function toggleHoverLens() {
+    const next = !hoverLensActive;
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tapyHover) {
+      window.webkit.messageHandlers.tapyHover.postMessage({ enabled: next, token: TAPY_TOKEN });
+      updateHoverUI(next);
+    } else {
+      statusHint.textContent = 'Hover Lens requires native macOS Dock (`tapy dock`)';
+    }
+  }
+
+  window.__tapyHoverChanged = (enabled) => updateHoverUI(enabled);
+  blockedAlertBtn.addEventListener('click', () => switchTab('tap'));
+  refreshUndoBtn.addEventListener('click', () => refreshTap());
+
+  lockGateBtn.addEventListener('click', async () => {
+    const next = !readOnlyLocked;
+    lockGateBtn.disabled = true;
+    try {
+      const res = await fetch('/api/policy/lock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+        body: JSON.stringify({ read_only: next })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        readOnlyLocked = !!data.read_only;
+        updateLockButton();
+      }
+    } catch (_) {}
+    lockGateBtn.disabled = false;
+  });
+
+  function updateLockButton() {
+    lockGateBtn.classList.toggle('locked', readOnlyLocked);
+    lockGateBtn.textContent = readOnlyLocked ? '🔒 Read-Only ON' : '🔓 Unlocked';
+  }
 
   function clearChat() {
     Array.from(streamEl.querySelectorAll('.turn')).forEach(el => el.remove());
     emptyStateEl.style.display = 'flex';
+    fetch('/api/clear', { method: 'POST', headers: { 'X-Tapy-Token': TAPY_TOKEN } }).catch(() => {});
   }
 
   function escapeHtml(s) {
@@ -915,6 +1522,50 @@
           ' <span class="attached-sub">· ' + escapeHtml(data.scope || 'live') + '</span>';
       }
 
+      if (data.browser_url) {
+        emptySub.textContent = data.browser_url.replace(/^https?:\/\//, '').slice(0, 56);
+      } else if (data.window_title) {
+        emptySub.textContent = 'Watching: ' + data.window_title;
+      } else {
+        emptySub.textContent = 'Zero-token local awareness — click Explain or Suggest to inspect your screen.';
+      }
+
+      // Dynamic context-aware suggestions
+      if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+        actionList.innerHTML = '';
+        data.suggestions.forEach(s => {
+          const btn = document.createElement('button');
+          btn.className = 'action-item';
+          btn.innerHTML =
+            '<span class="action-left"><span>' + escapeHtml(s.title) + '</span></span>' +
+            '<span class="action-meta">' + escapeHtml(s.meta || '') + '</span>';
+          btn.addEventListener('click', () => {
+            if (s.kind === 'see_explain') sendSee('explain', s.prompt);
+            else if (s.kind === 'see_suggest') sendSee('suggest', s.prompt);
+            else if (s.kind === 'tab_tap') switchTab('tap');
+            else if (s.prompt) sendPrompt(s.prompt);
+          });
+          actionList.appendChild(btn);
+        });
+      }
+
+      // Sync wiretap/undo badges & blocked alert pill
+      if (data.tap_summary) {
+        const ts = data.tap_summary;
+        tapBadge.textContent = String(ts.blocked > 0 ? ts.blocked : ts.total || 0);
+        tapBadge.className = 'tab-badge' + (ts.blocked > 0 ? ' danger' : '');
+        undoBadge.textContent = String(ts.undoable || 0);
+        undoBadge.className = 'tab-badge' + (ts.undoable > 0 ? ' ok' : '');
+        readOnlyLocked = !!ts.read_only;
+        updateLockButton();
+        if (ts.blocked > 0 && ts.latest_blocked) {
+          blockedAlertBtn.style.display = 'inline-flex';
+          blockedAlertBtn.textContent = '⚠ ' + ts.blocked + ' blocked';
+        } else {
+          blockedAlertBtn.style.display = 'none';
+        }
+      }
+
       tagRow.innerHTML = '';
       if (Array.isArray(data.chips) && data.chips.length > 0) {
         data.chips.forEach(c => addTag(c.label, c.prompt));
@@ -927,6 +1578,171 @@
       }
     } catch (_) {
       attachedLabel.textContent = 'Disconnected';
+    }
+  }
+
+  function formatRelTime(tsMs) {
+    if (!tsMs) return '';
+    const diff = Math.max(0, Math.floor((Date.now() - tsMs) / 1000));
+    if (diff < 60) return diff + 's ago';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    return Math.floor(diff / 3600) + 'h ago';
+  }
+
+  async function refreshTap() {
+    try {
+      const res = await fetch('/api/tap', { headers: { 'X-Tapy-Token': TAPY_TOKEN } });
+      const data = await res.json();
+      if (!data.ok) return;
+
+      readOnlyLocked = !!data.read_only;
+      updateLockButton();
+      tapSub.textContent = (data.verified ? '✓ ' : '✗ ') + (data.verify_note || '');
+
+      // Agents & MCPs pills
+      tapAgents.innerHTML = '';
+      const items = [
+        ...(data.agents || []).map(a => ({ name: a.name, on: a.tapped })),
+        ...(data.mcps || []).map(m => ({ name: 'mcp:' + m.name, on: m.tapped }))
+      ];
+      if (items.length === 0) {
+        tapAgents.innerHTML = '<span class="agent-chip">Run `tapy tap on` to wrap agents & MCPs</span>';
+      } else {
+        items.forEach(it => {
+          const sp = document.createElement('span');
+          sp.className = 'agent-chip' + (it.on ? ' on' : '');
+          sp.textContent = (it.on ? '● ' : '○ ') + it.name;
+          tapAgents.appendChild(sp);
+        });
+      }
+
+      // Audit feed
+      tapFeed.innerHTML = '';
+      const entries = data.entries || [];
+      if (entries.length === 0) {
+        tapFeed.innerHTML = '<div class="empty-note">No wiretap events logged yet.<br>Run <code>tapy tap on</code> or <code>tapy tap :3000</code> to watch live calls here.</div>';
+      } else {
+        entries.forEach(e => {
+          const isBlk = e.decision === 'blocked';
+          const row = document.createElement('div');
+          row.className = 'feed-row' + (isBlk ? ' blocked' : '');
+          const tierCls = e.tier === 'destructive' ? 'dest' : (e.tier === 'mutate' ? 'mut' : '');
+          row.innerHTML =
+            '<div class="feed-top">' +
+              '<div class="feed-badges">' +
+                '<span class="f-dec ' + (isBlk ? 'block' : 'allow') + '">' + escapeHtml(e.decision) + '</span>' +
+                '<span class="f-tier ' + tierCls + '">[' + escapeHtml(e.tier) + ']</span>' +
+                '<span class="f-src">' + escapeHtml(e.source) + '</span>' +
+              '</div>' +
+              '<span class="f-time">' + (e.duration_ms || 0) + 'ms · ' + formatRelTime(e.ts_ms) + '</span>' +
+            '</div>' +
+            '<div class="f-body">' + escapeHtml(e.action + (e.target ? ' → ' + e.target : '')) + '</div>' +
+            (e.reason ? '<div class="f-reason">' + escapeHtml(e.reason) + '</div>' : '');
+          tapFeed.appendChild(row);
+        });
+      }
+
+      // Undo snapshots list
+      undoList.innerHTML = '';
+      const snaps = data.snapshots || [];
+      const activeSnaps = snaps.filter(s => !s.restored).length;
+      undoBadge.textContent = String(activeSnaps);
+      undoBadge.className = 'tab-badge' + (activeSnaps > 0 ? ' ok' : '');
+
+      if (snaps.length === 0) {
+        undoList.innerHTML = '<div class="empty-note">No undo snapshots recorded yet.<br>Agent file edits (≤ 4 MiB) &amp; <code>tapy act redis://</code> writes appear here automatically.</div>';
+      } else {
+        snaps.forEach(s => {
+          const row = document.createElement('div');
+          row.className = 'undo-row';
+          const name = s.path ? s.path.split('/').slice(-2).join('/') : (s.redis_key || s.label);
+          row.innerHTML =
+            '<div class="undo-info">' +
+              '<span class="undo-label">' + escapeHtml(name) + '</span>' +
+              '<span class="undo-meta">' + escapeHtml(s.kind + ' · ' + s.source + ' · ' + formatRelTime(s.ts_ms)) + '</span>' +
+            '</div>';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'undo-btn' + (s.restored ? ' done' : '');
+          btn.textContent = s.restored ? 'Restored' : 'Restore';
+          btn.disabled = !!s.restored;
+          btn.addEventListener('click', () => triggerUndo(s.id, btn));
+          row.appendChild(btn);
+          undoList.appendChild(row);
+        });
+      }
+    } catch (_) {}
+  }
+
+  async function triggerUndo(id, btn) {
+    btn.disabled = true;
+    btn.textContent = '…';
+    try {
+      const res = await fetch('/api/undo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+        body: JSON.stringify({ id })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        btn.className = 'undo-btn done';
+        btn.textContent = 'Restored ✓';
+        refreshContext();
+        setTimeout(refreshTap, 400);
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Retry';
+      }
+    } catch (_) {
+      btn.disabled = false;
+      btn.textContent = 'Retry';
+    }
+  }
+
+  async function sendSee(mode, customPrompt) {
+    if (busy) return;
+    busy = true;
+    updateSendButton();
+    const labelMap = {
+      explain: '👁 Explain what is on my screen',
+      suggest: '✨ Look at my screen & suggest next steps',
+      fix: '🛠 Diagnose & fix the error on my screen'
+    };
+    appendUserTurn(customPrompt || labelMap[mode] || '👁 Inspect screen');
+    const thinking = appendThinkingTurn();
+    thinking.querySelector('span:last-child').textContent = 'Capturing & analyzing screen…';
+
+    try {
+      const res = await fetch('/api/see', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+        body: JSON.stringify({
+          mode,
+          prompt: customPrompt || '',
+          active_app_name: lastAppName,
+          active_app_bundle: lastAppBundle
+        })
+      });
+      const data = await res.json();
+      thinking.remove();
+      if (data.ok) {
+        appendBotTurn(data.answer, false);
+        if (speakReplies) {
+          fetch('/api/speak', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+            body: JSON.stringify({ text: data.answer })
+          }).catch(() => {});
+        }
+      } else {
+        appendBotTurn(data.error || 'Screen vision failed', true);
+      }
+    } catch (e) {
+      thinking.remove();
+      appendBotTurn('Vision error: ' + e.message, true);
+    } finally {
+      busy = false;
+      updateSendButton();
     }
   }
 
@@ -1001,7 +1817,178 @@
     sendPrompt(promptInput.value);
   });
 
+  function stopSpeaking() {
+    fetch('/api/speak/stop', { method: 'POST', headers: { 'X-Tapy-Token': TAPY_TOKEN } }).catch(() => {});
+  }
+
+  function appendWhisper(text) {
+    emptyStateEl.style.display = 'none';
+    const turn = document.createElement('div');
+    turn.className = 'turn bot';
+    const card = document.createElement('div');
+    card.className = 'whisper-card';
+    card.innerHTML = '<span><span class="whisper-tag">LIVE</span>' + escapeHtml(text) + '</span>';
+    const fixBtn = document.createElement('button');
+    fixBtn.type = 'button';
+    fixBtn.className = 'j-btn';
+    fixBtn.textContent = 'Fix';
+    fixBtn.addEventListener('click', () => sendTalk('How do I fix this issue: ' + text, false));
+    card.appendChild(fixBtn);
+    turn.appendChild(card);
+    streamEl.appendChild(turn);
+    streamEl.scrollTop = streamEl.scrollHeight;
+  }
+
+  async function runLiveScanTick() {
+    if (!liveScanActive || liveScanInFlight) return;
+    liveScanInFlight = true;
+    try {
+      const res = await fetch('/api/live/tick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+        body: JSON.stringify({
+          active_app_name: lastAppName,
+          active_app_bundle: lastAppBundle,
+          whisper: !liveTalkActive
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        statusHint.textContent = 'Live ' + (data.source || 'ocr') + ' · ' + Math.round(data.elapsed_ms || 0) + 'ms';
+        if (data.whisper) {
+          appendWhisper(data.whisper);
+          if (speakReplies && !liveTalkActive) {
+            fetch('/api/speak', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+              body: JSON.stringify({ text: data.whisper })
+            }).catch(() => {});
+          }
+        }
+      }
+    } catch (_) {}
+    liveScanInFlight = false;
+  }
+
+  function toggleLiveScan(forceState) {
+    liveScanActive = typeof forceState === 'boolean' ? forceState : !liveScanActive;
+    clearInterval(liveScanTimer);
+    if (liveScanActive) {
+      runLiveScanTick();
+      liveScanTimer = setInterval(runLiveScanTick, 4500);
+    } else {
+      statusHint.textContent = autoApprove ? 'Auto-approve mutate on' : 'Mutate actions blocked';
+    }
+  }
+
+  async function sendTalk(text, speakSync) {
+    const q = (text || '').trim();
+    if (!q) return { stop: false };
+    busy = true;
+    updateSendButton();
+    setOrbState('thinking', 'Thinking…', 'Reading live context');
+    appendUserTurn(q);
+    const thinking = appendThinkingTurn();
+    thinking.querySelector('span:last-child').textContent = 'Thinking…';
+    try {
+      const res = await fetch('/api/talk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+        body: JSON.stringify({
+          prompt: q,
+          auto_approve: autoApprove,
+          active_app_name: lastAppName,
+          active_app_bundle: lastAppBundle
+        })
+      });
+      const data = await res.json();
+      thinking.remove();
+      if (data.ok) {
+        appendBotTurn(data.answer, false);
+        if (data.elapsed_ms != null) {
+          statusHint.textContent = (data.screen_source || 'live') + ' · ' + Math.round(data.elapsed_ms) + 'ms';
+        }
+        if (speakSync || speakReplies) {
+          setOrbState('speaking', 'Speaking…', 'Press Esc to interrupt');
+          await fetch('/api/speak', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+            body: JSON.stringify({ text: data.spoken || data.answer, sync: !!speakSync })
+          }).catch(() => {});
+        }
+        if (!liveTalkActive) {
+          setOrbState('idle', 'tapy is ready', 'Tap orb or ⌘⇧V to talk · ⌘⇧X select area');
+        }
+        return { stop: !!data.stop };
+      } else {
+        appendBotTurn(data.error || 'Talk request failed', true);
+      }
+    } catch (e) {
+      thinking.remove();
+      appendBotTurn('Connection error: ' + e.message, true);
+    } finally {
+      busy = false;
+      updateSendButton();
+      if (!liveTalkActive) {
+        setOrbState('idle', 'tapy is ready', 'Tap orb or ⌘⇧V to talk · ⌘⇧X select area');
+      }
+    }
+    return { stop: false };
+  }
+
+  function stopLiveTalk() {
+    liveTalkActive = false;
+    stopSpeaking();
+    toggleLiveScan(false);
+    micBtn.classList.remove('recording');
+    promptInput.placeholder = 'Ask tapy anything…';
+    setOrbState('idle', 'tapy is ready', 'Tap orb or ⌘⇧V to talk · ⌘⇧X select area');
+  }
+
+  async function toggleLiveTalk() {
+    if (liveTalkActive) {
+      stopLiveTalk();
+      return;
+    }
+    liveTalkActive = true;
+    if (!liveScanActive) toggleLiveScan(true); // silently keeps screen OCR warm in RAM!
+
+    while (liveTalkActive) {
+      setOrbState('listening', 'Listening…', 'Speak naturally · say "stop" or Esc');
+      micBtn.classList.add('recording');
+      promptInput.placeholder = 'Listening… (say "stop" or Esc to end)';
+      try {
+        const res = await fetch('/api/listen', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN }
+        });
+        const data = await res.json();
+        micBtn.classList.remove('recording');
+        if (!liveTalkActive) break;
+        if (data.ok && data.transcript) {
+          setOrbState('thinking', 'Thinking…', data.transcript.slice(0, 48));
+          const out = await sendTalk(data.transcript, true);
+          if (out.stop) {
+            stopLiveTalk();
+            break;
+          }
+        } else if (data.error) {
+          appendBotTurn(data.error, true);
+          stopLiveTalk();
+          break;
+        }
+      } catch (e) {
+        micBtn.classList.remove('recording');
+        appendBotTurn('Voice capture failed: ' + e.message, true);
+        stopLiveTalk();
+        break;
+      }
+    }
+  }
+
   micBtn.addEventListener('click', async () => {
+    stopSpeaking();
+    if (liveTalkActive) { stopLiveTalk(); return; }
     if (busy) return;
     micBtn.classList.add('recording');
     promptInput.placeholder = 'Listening… speak now';
@@ -1012,9 +1999,7 @@
       });
       const data = await res.json();
       if (data.ok && data.transcript) {
-        promptInput.value = data.transcript;
-        autoResize();
-        sendPrompt(data.transcript);
+        await sendTalk(data.transcript, true);
       } else if (data.error) {
         appendBotTurn(data.error, true);
       }
@@ -1022,7 +2007,7 @@
       appendBotTurn('Voice capture failed: ' + e.message, true);
     } finally {
       micBtn.classList.remove('recording');
-      promptInput.placeholder = 'Ask or control anything…';
+      promptInput.placeholder = 'Ask tapy or control anything…';
     }
   });
 
@@ -1034,7 +2019,11 @@
   };
 
   refreshContext();
-  setInterval(() => refreshContext(), 7000);
+  refreshTap();
+  setInterval(() => {
+    refreshContext();
+    if (activeTab === 'tap' || activeTab === 'undo') refreshTap();
+  }, 4500);
 </script>
 </body>
 </html>

@@ -4,6 +4,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use crate::json::{parse_json, JsonValue};
 #[cfg(target_os = "macos")]
@@ -91,10 +93,51 @@ pub fn classify_prompt_intent(prompt: &str, has_persona: bool) -> TaskIntent {
     }
     let low = prompt.to_ascii_lowercase();
     let coding_signals = [
-        "code", "bug", "fix", "refactor", "review", "diff", "commit", "pr ", "pull request",
-        "test", "build", "compile", "error", "stack trace", "traceback", "sql", "postgres",
-        "docker", "k8s", "kube", "aws", "ssh", "deploy", "architecture", "implement",
-        "write ", "edit ", "patch", "security", "audit", "optimize", "compare", "debug",
+        "code",
+        "bug",
+        "fix",
+        "refactor",
+        "review",
+        "diff",
+        "commit",
+        "pr ",
+        "pull request",
+        "test",
+        "build",
+        "compile",
+        "error",
+        "stack trace",
+        "traceback",
+        "sql",
+        "postgres",
+        "docker",
+        "k8s",
+        "kube",
+        "aws",
+        "ssh",
+        "deploy",
+        "architecture",
+        "implement",
+        "write ",
+        "edit ",
+        "patch",
+        "security",
+        "audit",
+        "optimize",
+        "compare",
+        "debug",
+        "open ",
+        "launch ",
+        "minimize",
+        "minimise",
+        "maximize",
+        "maximise",
+        "hide ",
+        "click ",
+        "scroll ",
+        "switch to ",
+        "bring ",
+        "on top",
     ];
     if coding_signals.iter().any(|k| low.contains(k)) {
         TaskIntent::Coding
@@ -114,7 +157,30 @@ pub struct LlmBackend {
     pub provider: ProviderKind,
 }
 
+static DISCOVER_CACHE: OnceLock<Mutex<Option<(Instant, Vec<LlmBackend>)>>> = OnceLock::new();
+const DISCOVER_CACHE_TTL: Duration = Duration::from_secs(30);
+
 impl LlmBackend {
+    /// Cached brain discovery (30s TTL) so interactive Hover/Area/Talk requests never pay ~1s of
+    /// redundant local port + CLI + Apple Intelligence probes on every turn.
+    pub fn discover_all_cached() -> Vec<Self> {
+        let lock = DISCOVER_CACHE.get_or_init(|| Mutex::new(None));
+        if let Ok(guard) = lock.lock() {
+            if let Some((ts, ref cached)) = *guard {
+                if ts.elapsed() < DISCOVER_CACHE_TTL && !cached.is_empty() {
+                    return cached.clone();
+                }
+            }
+        }
+        let fresh = Self::discover_all();
+        if !fresh.is_empty() {
+            if let Ok(mut guard) = lock.lock() {
+                *guard = Some((Instant::now(), fresh.clone()));
+            }
+        }
+        fresh
+    }
+
     /// Discovers ALL ready AI brains on this machine:
     /// 1. Installed AI CLIs (`agy`, `claude`, `codex`, `gemini`, `opencode`) — zero API keys needed
     /// 2. Local LLM runtimes (`ollama`, `lmstudio`)
@@ -169,7 +235,30 @@ impl LlmBackend {
     }
 
     pub fn supports_vision(&self) -> bool {
-        !matches!(self.provider, ProviderKind::AppleIntelligence)
+        if matches!(self.provider, ProviderKind::AppleIntelligence) {
+            return false;
+        }
+        // Only treat Ollama models as vision-capable if their model name indicates a VLM,
+        // avoiding wasted failed-fallback roundtrips on text-only local models like phi4/llama3.
+        if self.id == "ollama" || self.id.starts_with("ollama:") {
+            let low = self.model.to_ascii_lowercase();
+            return [
+                "vision",
+                "vl",
+                "llava",
+                "gemma3",
+                "minicpm",
+                "moondream",
+                "pixtral",
+                "bakllava",
+                "qwen2.5vl",
+                "qwen3-vl",
+                "mistral-small3",
+            ]
+            .iter()
+            .any(|tag| low.contains(tag));
+        }
+        true
     }
 
     /// Returns any newly discovered brains/models (e.g. a newly pulled `ollama:phi4` or newly installed CLI)
@@ -187,7 +276,10 @@ impl LlmBackend {
     /// Ranks all detected brains into an ordered primary + automatic fallback chain for a given `TaskIntent`.
     pub fn rank_for_task(all: &[Self], cfg: &TapyConfig, intent: TaskIntent) -> Vec<Self> {
         let mut pool: Vec<Self> = if intent == TaskIntent::Vision {
-            all.iter().filter(|b| b.supports_vision()).cloned().collect()
+            all.iter()
+                .filter(|b| b.supports_vision())
+                .cloned()
+                .collect()
         } else {
             all.to_vec()
         };
@@ -268,7 +360,7 @@ impl LlmBackend {
 
     /// Zero-config multi-brain resolver returning an ordered primary + fallback chain for `intent`.
     pub fn discover_chain_for_task(intent: TaskIntent) -> Result<Vec<Self>, String> {
-        let all = Self::discover_all();
+        let all = Self::discover_all_cached();
         if all.is_empty() {
             return Err(
                 "No AI brain detected (no Apple Intelligence, Ollama, installed AI CLI, or API key). Run `tapy setup`."
@@ -346,6 +438,21 @@ impl LlmBackend {
         }
     }
 
+    /// Natural plain-text completion (never appends JSON-enforcement suffix).
+    /// Used by conversational Live Talk, Hover Lens, and Area Select for faster, humanized replies.
+    pub fn complete_text(&self, messages: &[ChatMessage]) -> Result<String, String> {
+        match &self.provider {
+            ProviderKind::Anthropic => self.call_anthropic(messages, None),
+            ProviderKind::OpenAiCompat { endpoint } => {
+                self.call_openai_compat(endpoint, messages, None)
+            }
+            ProviderKind::AppleIntelligence => self.call_apple_intelligence(messages, false),
+            ProviderKind::InstalledCli { kind, bin_path } => {
+                self.call_installed_cli(kind, bin_path, messages, false)
+            }
+        }
+    }
+
     /// Multimodal completion attaching a local image file (PNG/JPEG/WebP/GIF).
     /// - Cloud & local APIs (OpenAI, Gemini API, OpenRouter, Ollama, LM Studio, Anthropic):
     ///   sends native base64 multimodal image content blocks.
@@ -402,7 +509,10 @@ impl LlmBackend {
         #[cfg(not(target_os = "macos"))]
         {
             let _ = (messages, expect_json);
-            return Err("Apple Intelligence (`apple-ai`) is only available on macOS 26+ Apple Silicon.".into());
+            return Err(
+                "Apple Intelligence (`apple-ai`) is only available on macOS 26+ Apple Silicon."
+                    .into(),
+            );
         }
 
         #[cfg(target_os = "macos")]
@@ -486,10 +596,13 @@ impl LlmBackend {
                 .map_err(|e| format!("failed invoking custom CLI brain: {e}"))?
         } else {
             let args = build_cli_brain_args(kind, &self.model, &flattened);
-            Command::new(bin_path)
-                .args(&args)
-                .output()
-                .map_err(|e| format!("failed invoking {} ({}): {e}", self.label, bin_path.display()))?
+            Command::new(bin_path).args(&args).output().map_err(|e| {
+                format!(
+                    "failed invoking {} ({}): {e}",
+                    self.label,
+                    bin_path.display()
+                )
+            })?
         };
 
         let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -505,8 +618,12 @@ impl LlmBackend {
             if let Some(detected_model) = probe_first_agy_model(bin_path) {
                 let retry_args = build_cli_brain_args(kind, &detected_model, &flattened);
                 if let Ok(retry_out) = Command::new(bin_path).args(&retry_args).output() {
-                    let r_stdout = String::from_utf8_lossy(&retry_out.stdout).trim().to_string();
-                    let r_stderr = String::from_utf8_lossy(&retry_out.stderr).trim().to_string();
+                    let r_stdout = String::from_utf8_lossy(&retry_out.stdout)
+                        .trim()
+                        .to_string();
+                    let r_stderr = String::from_utf8_lossy(&retry_out.stderr)
+                        .trim()
+                        .to_string();
                     if retry_out.status.success() && !r_stdout.is_empty() {
                         return Ok(r_stdout);
                     }
@@ -515,7 +632,11 @@ impl LlmBackend {
                         self.label,
                         detected_model,
                         retry_out.status,
-                        if r_stderr.is_empty() { r_stdout } else { r_stderr }
+                        if r_stderr.is_empty() {
+                            r_stdout
+                        } else {
+                            r_stderr
+                        }
                     ));
                 }
             }
@@ -600,7 +721,11 @@ impl LlmBackend {
             .map_err(|e| format!("Invalid JSON from {}: {e}\nRaw: {resp_text}", self.label))?;
 
         if let Some(err) = json.get("error") {
-            return Err(format!("{} API error: {}", self.label, err.to_json_string()));
+            return Err(format!(
+                "{} API error: {}",
+                self.label,
+                err.to_json_string()
+            ));
         }
 
         json.get("choices")
@@ -662,7 +787,10 @@ impl LlmBackend {
         body.insert("model".into(), JsonValue::String(self.model.clone()));
         body.insert("max_tokens".into(), JsonValue::Number(1024.0));
         if !system_parts.is_empty() {
-            body.insert("system".into(), JsonValue::String(system_parts.join("\n\n")));
+            body.insert(
+                "system".into(),
+                JsonValue::String(system_parts.join("\n\n")),
+            );
         }
         body.insert("messages".into(), JsonValue::Array(chat_msgs));
 
@@ -678,8 +806,12 @@ impl LlmBackend {
         ];
 
         let timeout = if image.is_some() { 90 } else { 45 };
-        let resp_text =
-            curl_post_json("https://api.anthropic.com/v1/messages", &headers, &payload, timeout)?;
+        let resp_text = curl_post_json(
+            "https://api.anthropic.com/v1/messages",
+            &headers,
+            &payload,
+            timeout,
+        )?;
         let json = parse_json(&resp_text)
             .map_err(|e| format!("Invalid JSON from Anthropic: {e}\nRaw: {resp_text}"))?;
 
@@ -715,7 +847,11 @@ fn probe_first_agy_model(bin_path: &PathBuf) -> Option<String> {
 fn parse_first_model_id(output: &str) -> Option<String> {
     for raw_line in output.lines() {
         let line = raw_line.trim().trim_start_matches(['*', '-', '•', ' ']);
-        if line.is_empty() || line.starts_with("NAME") || line.starts_with("MODEL") || line.starts_with("ID") {
+        if line.is_empty()
+            || line.starts_with("NAME")
+            || line.starts_with("MODEL")
+            || line.starts_with("ID")
+        {
             continue;
         }
         // Prefer tokens containing a recognized model prefix or hyphen/slash slug.
@@ -862,8 +998,18 @@ fn detect_installed_cli_brains(model_override: &Option<String>) -> Vec<LlmBacken
         ("claude", "claude", "Claude Code CLI", CliBrainKind::Claude),
         ("codex", "codex", "Codex CLI", CliBrainKind::Codex),
         ("gemini", "gemini", "Gemini CLI", CliBrainKind::Gemini),
-        ("opencode", "opencode", "OpenCode CLI", CliBrainKind::Opencode),
-        ("command-code", "command-code", "Command Code CLI", CliBrainKind::CommandCode),
+        (
+            "opencode",
+            "opencode",
+            "OpenCode CLI",
+            CliBrainKind::Opencode,
+        ),
+        (
+            "command-code",
+            "command-code",
+            "Command Code CLI",
+            CliBrainKind::CommandCode,
+        ),
         ("hermes", "hermes", "Hermes Agent CLI", CliBrainKind::Hermes),
         ("goose", "goose", "Goose CLI", CliBrainKind::Goose),
         ("amp", "amp", "Amp CLI", CliBrainKind::Amp),
@@ -964,7 +1110,9 @@ fn ensure_apple_ai_binary() -> Result<PathBuf, String> {
     let out = out.map_err(|e| format!("swiftc unavailable for Apple Intelligence helper: {e}"))?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        return Err(format!("failed compiling Apple Intelligence helper: {stderr}"));
+        return Err(format!(
+            "failed compiling Apple Intelligence helper: {stderr}"
+        ));
     }
     Ok(bin_path)
 }
@@ -1117,7 +1265,11 @@ fn smart_auto_priority(b: &LlmBackend, intent: TaskIntent) -> u8 {
             }
             if b.id.starts_with("ollama:") || b.id == "ollama" {
                 let low = b.model.to_ascii_lowercase();
-                if low.contains("phi") || low.contains("mini") || low.contains("small") || low.contains("gemma") {
+                if low.contains("phi")
+                    || low.contains("mini")
+                    || low.contains("small")
+                    || low.contains("gemma")
+                {
                     return 1;
                 }
                 return 2;
@@ -1130,7 +1282,7 @@ fn smart_auto_priority(b: &LlmBackend, intent: TaskIntent) -> u8 {
             }
             5
         }
-        TaskIntent::Coding | TaskIntent::Vision => {
+        TaskIntent::Coding => {
             if matches!(b.provider, ProviderKind::InstalledCli { .. }) {
                 return 0;
             }
@@ -1145,7 +1297,49 @@ fn smart_auto_priority(b: &LlmBackend, intent: TaskIntent) -> u8 {
             }
             4
         }
+        TaskIntent::Vision => {
+            // Direct multimodal HTTP APIs & local VLMs answer in ~1-2s, whereas spawning a full
+            // interactive AI CLI cold-boots Node/agent loops (~6-15s). Prefer direct Vision first!
+            if matches!(b.provider, ProviderKind::OpenAiCompat { .. }) && !b.is_local_fast() {
+                return 0;
+            }
+            if matches!(b.provider, ProviderKind::Anthropic) {
+                return 1;
+            }
+            if b.id.starts_with("ollama:") || b.id == "ollama" || b.id == "lmstudio" {
+                return 2;
+            }
+            if matches!(b.provider, ProviderKind::InstalledCli { .. }) {
+                return 3;
+            }
+            4
+        }
     }
+}
+
+/// Executes a natural plain-text completion across an ordered brain chain with automatic fallback.
+pub fn complete_text_with_fallback<'a>(
+    chain: &'a [LlmBackend],
+    messages: &[ChatMessage],
+) -> Result<(String, &'a LlmBackend), String> {
+    let mut last_err = String::from("No AI brain available.");
+    for (idx, brain) in chain.iter().enumerate() {
+        match brain.complete_text(messages) {
+            Ok(reply) => return Ok((reply, brain)),
+            Err(err) => {
+                if idx + 1 < chain.len() {
+                    eprintln!(
+                        "\x1b[2m  ↳ [fallback] {} failed ({}) -> trying {}\x1b[0m",
+                        brain.id,
+                        err.lines().next().unwrap_or("unavailable"),
+                        chain[idx + 1].id
+                    );
+                }
+                last_err = format!("{} failed: {err}", brain.label);
+            }
+        }
+    }
+    Err(last_err)
 }
 
 /// Executes a completion across an ordered brain chain, automatically falling back to the next
@@ -1261,13 +1455,25 @@ mod tests {
         let agy = build_cli_brain_args(&CliBrainKind::Agy, "default", "hello");
         assert_eq!(
             agy,
-            vec!["--output-format", "text", "--disable-slash-commands", "--print=hello"]
+            vec![
+                "--output-format",
+                "text",
+                "--disable-slash-commands",
+                "--print=hello"
+            ]
         );
 
         let claude = build_cli_brain_args(&CliBrainKind::Claude, "sonnet", "hello");
         assert_eq!(
             claude,
-            vec!["--output-format", "text", "--model", "sonnet", "-p", "hello"]
+            vec![
+                "--output-format",
+                "text",
+                "--model",
+                "sonnet",
+                "-p",
+                "hello"
+            ]
         );
 
         let gemini = build_cli_brain_args(&CliBrainKind::Gemini, "default", "hello");
@@ -1328,9 +1534,45 @@ mod tests {
         let vision_rank = LlmBackend::rank_for_task(&all, &cfg, TaskIntent::Vision);
         assert_eq!(vision_rank[0].id, "agy");
         assert!(vision_rank.iter().all(|b| b.id != "apple-ai"));
+        assert!(vision_rank.iter().all(|b| b.id != "ollama:phi4"));
 
-        assert_eq!(classify_prompt_intent("what is my battery level?", false), TaskIntent::Quick);
-        assert_eq!(classify_prompt_intent("debug this rust git diff error", false), TaskIntent::Coding);
+        // Verify vision-capable Ollama models ARE accepted and direct HTTP Vision APIs outrank slow CLIs
+        let mut all_with_api = all.clone();
+        all_with_api.push(LlmBackend {
+            id: "ollama:llava".into(),
+            label: "Ollama llava".into(),
+            detail: "local".into(),
+            model: "llava:latest".into(),
+            api_key: None,
+            provider: ProviderKind::OpenAiCompat {
+                endpoint: "http://127.0.0.1:11434/v1/chat/completions".into(),
+            },
+        });
+        all_with_api.push(LlmBackend {
+            id: "gemini-api".into(),
+            label: "Gemini API".into(),
+            detail: "cloud".into(),
+            model: "gemini-2.5-flash".into(),
+            api_key: Some("k".into()),
+            provider: ProviderKind::OpenAiCompat {
+                endpoint:
+                    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+                        .into(),
+            },
+        });
+        let fast_vision_rank = LlmBackend::rank_for_task(&all_with_api, &cfg, TaskIntent::Vision);
+        assert_eq!(fast_vision_rank[0].id, "gemini-api");
+        assert_eq!(fast_vision_rank[1].id, "ollama:llava");
+        assert_eq!(fast_vision_rank[2].id, "agy");
+
+        assert_eq!(
+            classify_prompt_intent("what is my battery level?", false),
+            TaskIntent::Quick
+        );
+        assert_eq!(
+            classify_prompt_intent("debug this rust git diff error", false),
+            TaskIntent::Coding
+        );
 
         // Verify custom multi-brain comma-separated priority chain ordering
         let custom_cfg = TapyConfig {

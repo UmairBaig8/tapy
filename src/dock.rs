@@ -270,7 +270,8 @@ pub fn run_dock(root: &Path, opts: DockOptions) -> Result<(), String> {
     }
 
     let hotkey = resolve_hotkey(opts.hotkey.as_deref());
-    let should_detach = cfg!(target_os = "macos") && !opts.web_only && !opts.foreground && !opts.detached;
+    let should_detach =
+        cfg!(target_os = "macos") && !opts.web_only && !opts.foreground && !opts.detached;
 
     if should_detach {
         #[cfg(target_os = "macos")]
@@ -323,7 +324,9 @@ pub fn run_dock(root: &Path, opts: DockOptions) -> Result<(), String> {
 
     if opts.web_only || !cfg!(target_os = "macos") {
         if !opts.detached {
-            println!("\x1b[1;36mtapy dock (web)\x1b[0m running at \x1b[1m{url}\x1b[0m (Ctrl+C to stop)");
+            println!(
+                "\x1b[1;36mtapy dock (web)\x1b[0m running at \x1b[1m{url}\x1b[0m (Ctrl+C to stop)"
+            );
             #[cfg(target_os = "macos")]
             {
                 let _ = Command::new("open").arg(&url).status();
@@ -393,7 +396,16 @@ pub fn ensure_dock_binary() -> Result<PathBuf, String> {
 
     let spinner = Spinner::start("compiling native macOS Menu Bar sidecar (first time only)…");
     let out = Command::new("swiftc")
-        .args(["-O", "-o"])
+        .args([
+            "-O",
+            "-framework",
+            "ApplicationServices",
+            "-framework",
+            "Vision",
+            "-framework",
+            "ImageIO",
+            "-o",
+        ])
         .arg(&bin_path)
         .arg(&src_path)
         .output();
@@ -405,7 +417,9 @@ pub fn ensure_dock_binary() -> Result<PathBuf, String> {
     })?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        return Err(format!("failed compiling floating sidecar helper: {stderr}"));
+        return Err(format!(
+            "failed compiling floating sidecar helper: {stderr}"
+        ));
     }
 
     Ok(bin_path)

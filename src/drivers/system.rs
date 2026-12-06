@@ -22,7 +22,9 @@ impl TargetDriver for SystemDriver {
     fn introspect(&self, uri: &str) -> Result<TargetIntrospection, String> {
         #[cfg(not(target_os = "macos"))]
         {
-            return Err(format!("System/mouse/accessories driver currently supports macOS (got {uri})"));
+            return Err(format!(
+                "System/mouse/accessories driver currently supports macOS (got {uri})"
+            ));
         }
 
         #[cfg(target_os = "macos")]
@@ -36,7 +38,7 @@ impl TargetDriver for SystemDriver {
                     "info / mouse_pos / volume / battery / clipboard / accessories (read)".into(),
                     "mouse_move <x,y> | mouse_click [x,y] | mouse_double_click [x,y] | mouse_right_click [x,y] | mouse_scroll <dy> (mutate)".into(),
                     "type <text> | shortcut <mods+key> (mutate — global keyboard)".into(),
-                    "set_volume <0..100> | mute | unmute (mutate — audio)".into(),
+                    "set_volume <0..100> | mute | unmute | media <pause|play|toggle|next|prev> (mutate — audio & video playback)".into(),
                     "clipboard_set <text> | dark_mode <on|off|toggle> | notify <title :: msg> | screenshot [path] (mutate)".into(),
                     "sleep | lock (destructive)".into(),
                 ],
@@ -52,9 +54,8 @@ impl TargetDriver for SystemDriver {
             "mouse_move" | "move" | "mouse_click" | "click" | "mouse_double_click"
             | "double_click" | "mouse_right_click" | "right_click" | "mouse_scroll" | "scroll"
             | "type" | "keystroke" | "shortcut" | "hotkey" | "set_volume" | "mute" | "unmute"
-            | "clipboard_set" | "copy" | "dark_mode" | "notify" | "screenshot" => {
-                SafetyTier::Mutate
-            }
+            | "media" | "pause" | "play" | "clipboard_set" | "copy" | "dark_mode" | "notify"
+            | "screenshot" => SafetyTier::Mutate,
             "sleep" | "lock" | "shutdown" | "restart" => SafetyTier::Destructive,
             _ => SafetyTier::Mutate,
         }
@@ -159,9 +160,20 @@ impl TargetDriver for SystemDriver {
                     run_osascript("set volume without output muted")?;
                     "Unmuted system audio.".to_string()
                 }
+                "media" | "pause" | "play" => {
+                    let cmd = if action == "media" {
+                        req.payload.trim().to_ascii_lowercase()
+                    } else {
+                        action.clone()
+                    };
+                    control_media_playback(&cmd)?
+                }
                 "clipboard_set" | "copy" => {
                     write_clipboard(&req.payload)?;
-                    format!("Copied {} char(s) to clipboard.", req.payload.chars().count())
+                    format!(
+                        "Copied {} char(s) to clipboard.",
+                        req.payload.chars().count()
+                    )
                 }
                 "dark_mode" => {
                     let mode = req.payload.trim().to_ascii_lowercase();
@@ -244,10 +256,7 @@ impl TargetDriver for SystemDriver {
 }
 
 pub fn parse_xy(payload: &str) -> Result<(f64, f64), String> {
-    let cleaned = payload
-        .trim()
-        .trim_start_matches('(')
-        .trim_end_matches(')');
+    let cleaned = payload.trim().trim_start_matches('(').trim_end_matches(')');
     let parts: Vec<&str> = if cleaned.contains(',') {
         cleaned.split(',').map(str::trim).collect()
     } else {
@@ -306,6 +315,120 @@ pub fn parse_scroll(payload: &str) -> Result<(i32, i32), String> {
     } else {
         Err("Expected scroll delta `<dy>`, `<dx,dy>`, `up`, or `down`".to_string())
     }
+}
+
+#[cfg(target_os = "macos")]
+fn control_media_playback(cmd: &str) -> Result<String, String> {
+    let mode = match cmd {
+        "pause" | "stop" => "pause",
+        "play" | "resume" => "play",
+        "next" | "skip" => "next",
+        "prev" | "previous" => "prev",
+        _ => "toggle",
+    };
+
+    // 1. Try controlling active HTML5 <video>/<audio> in running browsers (Chrome, Brave, Arc, Safari).
+    if matches!(mode, "pause" | "play" | "toggle") {
+        let js = match mode {
+            "pause" => "(function(){var v=document.querySelector('video,audio');if(!v)return 'none';v.pause();return 'paused';})()",
+            "play" => "(function(){var v=document.querySelector('video,audio');if(!v)return 'none';v.play();return 'playing';})()",
+            _ => "(function(){var v=document.querySelector('video,audio');if(!v)return 'none';if(v.paused){v.play();return 'playing';}else{v.pause();return 'paused';}})()",
+        };
+        for (app, is_safari) in [
+            ("Google Chrome", false),
+            ("Arc", false),
+            ("Brave Browser", false),
+            ("Safari", true),
+        ] {
+            let script = if is_safari {
+                format!(
+                    "if application \"{app}\" is running then\n\
+                       tell application \"{app}\" to do JavaScript (item 1 of argv) in current tab of front window\n\
+                     else\n\
+                       return \"off\"\n\
+                     end if"
+                )
+            } else {
+                format!(
+                    "if application \"{app}\" is running then\n\
+                       tell application \"{app}\" to execute active tab of front window javascript (item 1 of argv)\n\
+                     else\n\
+                       return \"off\"\n\
+                     end if"
+                )
+            };
+            if let Ok(out) = Command::new("osascript")
+                .args([
+                    "-e",
+                    "on run argv",
+                    "-e",
+                    &script,
+                    "-e",
+                    "end run",
+                    "--",
+                    js,
+                ])
+                .output()
+            {
+                if out.status.success() {
+                    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                    if s == "paused" || s == "playing" {
+                        return Ok(format!("Video in {app} is now {s}."));
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Try Spotify / Apple Music if running.
+    for player in ["Spotify", "Music"] {
+        let verb = match mode {
+            "pause" => "pause",
+            "play" => "play",
+            "next" => "next track",
+            "prev" => "previous track",
+            _ => "playpause",
+        };
+        let script = format!(
+            "if application \"{player}\" is running then\n\
+               tell application \"{player}\" to {verb}\n\
+               return \"ok\"\n\
+             end if\n\
+             return \"off\""
+        );
+        if let Ok(res) = run_osascript(&script) {
+            if res.trim() == "ok" {
+                return Ok(format!("Sent {mode} to {player}."));
+            }
+        }
+    }
+
+    // 3. Fallback: bring running browser to front and send Space (YouTube/Netflix/VLC play-pause).
+    for app in [
+        "Google Chrome",
+        "Safari",
+        "Arc",
+        "Brave Browser",
+        "VLC",
+        "QuickTime Player",
+    ] {
+        let script = format!(
+            "if application \"{app}\" is running then\n\
+               tell application \"{app}\" to activate\n\
+               delay 0.12\n\
+               tell application \"System Events\" to key code 49\n\
+               return \"ok\"\n\
+             end if\n\
+             return \"off\""
+        );
+        if let Ok(res) = run_osascript(&script) {
+            if res.trim() == "ok" {
+                return Ok(format!("Toggled playback in {app}."));
+            }
+        }
+    }
+
+    Err("No active video or media player found to control.".into())
 }
 
 #[cfg(target_os = "macos")]
@@ -403,7 +526,13 @@ fn write_clipboard(text: &str) -> Result<(), String> {
 #[cfg(target_os = "macos")]
 fn read_accessories() -> Result<String, String> {
     let out = Command::new("system_profiler")
-        .args(["SPAudioDataType", "SPCameraDataType", "SPBluetoothDataType", "-detailLevel", "mini"])
+        .args([
+            "SPAudioDataType",
+            "SPCameraDataType",
+            "SPBluetoothDataType",
+            "-detailLevel",
+            "mini",
+        ])
         .output()
         .map_err(|e| format!("system_profiler failed: {e}"))?;
     if !out.status.success() {

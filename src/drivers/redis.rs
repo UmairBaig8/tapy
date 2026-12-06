@@ -29,7 +29,8 @@ impl TargetDriver for RedisDriver {
         let ping = send_redis_cmd(&addr, &["PING".into()])?;
         let dbsize = send_redis_cmd(&addr, &["DBSIZE".into()]).unwrap_or_else(|_| "?".into());
         let info = send_redis_cmd(&addr, &["INFO".into(), "server".into()]).unwrap_or_default();
-        let keyspace = send_redis_cmd(&addr, &["INFO".into(), "keyspace".into()]).unwrap_or_default();
+        let keyspace =
+            send_redis_cmd(&addr, &["INFO".into(), "keyspace".into()]).unwrap_or_default();
 
         let mut details = format!("PING: {ping}\nDBSIZE: {dbsize}\n");
         for line in info.lines().chain(keyspace.lines()) {
@@ -76,10 +77,29 @@ impl TargetDriver for RedisDriver {
         let cmd_up = tokens[0].to_ascii_uppercase();
         if matches!(cmd_up.as_str(), "SET" | "DEL") {
             if let Some(key) = tokens.get(1) {
-                let prev = send_redis_cmd(&addr, &["GET".into(), key.clone()])
-                    .ok()
-                    .filter(|v| v != "(nil)");
-                let _ = crate::audit::save_redis_undo_snapshot(&addr, key, prev, "cli");
+                match send_redis_cmd(&addr, &["GET".into(), key.clone()]) {
+                    Ok(value) if value == "(nil)" => {
+                        let _ =
+                            crate::audit::save_redis_undo_snapshot(&addr, key, None, None, "cli");
+                    }
+                    Ok(value) => {
+                        if let Ok(pttl) = send_redis_cmd(&addr, &["PTTL".into(), key.clone()])
+                            .and_then(|v| {
+                                v.parse::<i64>()
+                                    .map_err(|e| format!("invalid Redis PTTL: {e}"))
+                            })
+                        {
+                            let _ = crate::audit::save_redis_undo_snapshot(
+                                &addr,
+                                key,
+                                Some(value),
+                                Some(pttl),
+                                "cli",
+                            );
+                        }
+                    }
+                    Err(_) => {}
+                }
             }
         }
         let output = send_redis_cmd(&addr, &tokens)?;
@@ -146,8 +166,8 @@ pub fn send_raw_redis_cmd(addr: &str, args: &[String]) -> Result<String, String>
 }
 
 fn send_redis_cmd(addr: &str, args: &[String]) -> Result<String, String> {
-    let mut stream = TcpStream::connect(addr)
-        .map_err(|e| format!("cannot connect to Redis at {addr}: {e}"))?;
+    let mut stream =
+        TcpStream::connect(addr).map_err(|e| format!("cannot connect to Redis at {addr}: {e}"))?;
     let _ = stream.set_read_timeout(Some(Duration::from_secs(4)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(4)));
 
