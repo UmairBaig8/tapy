@@ -351,22 +351,49 @@ fn maybe_capture_driver_undo(req: &ActionRequest, tier: SafetyTier) -> Option<St
     }
     let act = req.action.trim().to_ascii_lowercase();
 
-    // 1. Direct file & project mutations -> detached shadow Git blob or CoW clone.
+    // 1. Direct file & project mutations -> auto Shadow Git checkpoint (if inside a project)
+    //    + single-file snapshot (CoW for DBs/large files, shadow blob for standalone files).
     if let Some(path_str) = req.uri.strip_prefix("file://") {
         if matches!(act.as_str(), "append" | "truncate" | "delete" | "write") {
+            let p = std::path::Path::new(path_str);
+            let _ = crate::shadow::auto_checkpoint_for_path(p, &format!("file:// {act}"), "cli");
             return crate::audit::save_file_undo_snapshot(
-                std::path::Path::new(path_str),
+                p,
                 "cli",
                 &format!("file:// {act} {path_str}"),
             );
         }
     }
-    if (req.uri.starts_with("project://") || req.uri.starts_with("fs://")) && act == "write" {
-        if let Some(dest) = project::resolve_write_target(&req.uri, &req.payload) {
-            return crate::audit::save_file_undo_snapshot(
-                &dest,
+    if req.uri.starts_with("project://") || req.uri.starts_with("fs://") {
+        if act == "write" {
+            if let Some(dest) = project::resolve_write_target(&req.uri, &req.payload) {
+                let _ = crate::shadow::auto_checkpoint_for_path(
+                    &dest,
+                    &format!("project:// write {}", dest.display()),
+                    "cli",
+                );
+                return crate::audit::save_file_undo_snapshot(
+                    &dest,
+                    "cli",
+                    &format!("project:// write {}", dest.display()),
+                );
+            }
+        } else if matches!(act.as_str(), "run_script" | "run") {
+            if let Ok(cwd) = std::env::current_dir() {
+                let _ = crate::shadow::auto_checkpoint_for_path(
+                    &cwd,
+                    &format!("project:// {act} {}", req.payload.trim()),
+                    "cli",
+                );
+            }
+        }
+    }
+    if req.uri.starts_with("cli://") {
+        if let Ok(cwd) = std::env::current_dir() {
+            let _ = crate::shadow::auto_checkpoint_for_path(
+                &cwd,
+                &format!("{} {}", req.uri, act),
                 "cli",
-                &format!("project:// write {}", dest.display()),
             );
         }
     }

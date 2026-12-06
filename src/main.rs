@@ -11,6 +11,7 @@ mod memory;
 mod model;
 mod server;
 mod setup;
+mod shadow;
 mod sniffers;
 mod spinner;
 mod tap;
@@ -86,6 +87,8 @@ fn main() {
         Some("tap") => tap::run_tap_cmd(&args[1..]),
         Some("audit") => audit::run_audit_cmd(&args[1..]),
         Some("undo") => audit::run_undo_cmd(&args[1..]),
+        Some("checkpoint") | Some("snap") => shadow::run_checkpoint_cmd(&args[1..]),
+        Some("shadow") => shadow::run_shadow_cmd(&args[1..]),
         Some("-y") | Some("--yes") | Some("--agent") | Some("--skill") => run_ask(&args),
         Some(first) if first.starts_with('-') || Path::new(first).exists() => run_sniff(&args),
         Some(_) => run_ask(&args),
@@ -1283,7 +1286,9 @@ USAGE:
   tapy watch <target> [act] [--every 10s] [--on \"rule\"] Continuous reactive watch ($0 idle tokens)
   tapy tap [on|off [target] | --live | <uri> | -- <cmd>] Universal wiretap & safety firewall (MCP, agents, HTTP, Redis, CLI, TCP)
   tapy audit [--blocked|--mutations|--verify|--live]     Tamper-evident SHA-256 hash-chained action ledger
-  tapy undo [id] [--list|--diff|--gc|--dry-run|-y]       1-command native rollback (shadow Git, CoW DB clones, Git/Docker/Redis)
+  tapy undo [id|file] [--list|--diff|--gc|--checkpoint|--dry-run|-y] 1-command native rollback (auto Shadow Git, CoW DB clones, Git/Docker/Redis)
+  tapy checkpoint [\"msg\"] [--dir DIR]                    Save an instant per-project Shadow Git checkpoint (real .git untouched)
+  tapy shadow [status|on|off|log|diff|restore] [--dir DIR] Inspect or manage automatic per-project Shadow Git timeline
   tapy see [question] [--image PATH]   Screen vision: capture desktop or inspect image with AI
   tapy dock [--hotkey cmd-shift-t|opt-space] [--autostart|--stop|--foreground|--web] macOS Menu Bar + Floating Sidecar
   tapy listen [--ptt|--once|--quiet|-y] Voice / Push-to-Talk mode (native macOS Speech + TTS)

@@ -1081,9 +1081,12 @@
     <div class="panel-head">
       <div class="panel-status">
         <span class="panel-title">1-Click Native Undo</span>
-        <span class="panel-sub">Shadow Git blobs · 0-byte APFS CoW DB clones · Git/Docker/Redis rollbacks</span>
+        <span class="panel-sub" id="undoSub">Auto Shadow Git · 0-byte APFS CoW · Git/Docker/Redis</span>
       </div>
-      <button type="button" class="lock-btn" id="refreshUndoBtn">Refresh</button>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="lock-btn" id="checkpointBtn" title="Save instant Shadow Git checkpoint (real .git untouched)">+ Checkpoint</button>
+        <button type="button" class="lock-btn" id="refreshUndoBtn">Refresh</button>
+      </div>
     </div>
     <div class="feed-list" id="undoList"></div>
   </div>
@@ -1132,6 +1135,8 @@
   const undoList = document.getElementById('undoList');
   const lockGateBtn = document.getElementById('lockGateBtn');
   const refreshUndoBtn = document.getElementById('refreshUndoBtn');
+  const checkpointBtn = document.getElementById('checkpointBtn');
+  const undoSub = document.getElementById('undoSub');
 
   let speakReplies = false;
   let autoApprove = true;
@@ -1323,6 +1328,24 @@
   window.__tapyHoverChanged = (enabled) => updateHoverUI(enabled);
   blockedAlertBtn.addEventListener('click', () => switchTab('tap'));
   refreshUndoBtn.addEventListener('click', () => refreshTap());
+  checkpointBtn.addEventListener('click', async () => {
+    checkpointBtn.disabled = true;
+    checkpointBtn.textContent = 'Saving…';
+    try {
+      const res = await fetch('/api/checkpoint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
+        body: JSON.stringify({ message: 'manual dock checkpoint' })
+      });
+      const data = await res.json();
+      checkpointBtn.textContent = data.short_sha ? ('✓ ' + data.short_sha) : '✓ Clean';
+      setTimeout(() => { checkpointBtn.textContent = '+ Checkpoint'; checkpointBtn.disabled = false; }, 1400);
+      refreshTap();
+    } catch (_) {
+      checkpointBtn.textContent = '+ Checkpoint';
+      checkpointBtn.disabled = false;
+    }
+  });
 
   lockGateBtn.addEventListener('click', async () => {
     const next = !readOnlyLocked;
@@ -1642,15 +1665,47 @@
         });
       }
 
-      // Undo snapshots list
+      // Undo snapshots & Shadow Git timeline
       undoList.innerHTML = '';
       const snaps = data.snapshots || [];
+      const shadow = data.shadow || null;
+      const shadowCommits = (shadow && shadow.commits) ? shadow.commits : [];
       const activeSnaps = snaps.filter(s => !s.restored).length;
-      undoBadge.textContent = String(activeSnaps);
-      undoBadge.className = 'tab-badge' + (activeSnaps > 0 ? ' ok' : '');
+      const totalBadge = activeSnaps + ((shadow && shadow.dirty_count > 0) ? 1 : 0);
+      undoBadge.textContent = String(totalBadge);
+      undoBadge.className = 'tab-badge' + (totalBadge > 0 ? ' ok' : '');
 
-      if (snaps.length === 0) {
-        undoList.innerHTML = '<div class="empty-note">No undo snapshots recorded yet.<br>Files (shadow Git), DBs (0-byte CoW), Git, Docker &amp; Redis mutations appear here automatically.</div>';
+      if (undoSub && shadow) {
+        if (shadow.active) {
+          undoSub.textContent = 'Shadow Git: ' + shadowCommits.length + ' checkpoint(s) · ' + (shadow.dirty_count || 0) + ' changed (real .git untouched)';
+        } else if (shadow.disabled) {
+          undoSub.textContent = 'Shadow Git disabled for this project · CoW/Redis snapshots active';
+        } else {
+          undoSub.textContent = 'Auto Shadow Git ready · 0-byte APFS CoW · Git/Docker/Redis';
+        }
+      }
+
+      if (shadowCommits.length > 0) {
+        shadowCommits.slice(0, 5).forEach(c => {
+          const row = document.createElement('div');
+          row.className = 'undo-row';
+          row.innerHTML =
+            '<div class="undo-info">' +
+              '<span class="undo-label">⎇ ' + escapeHtml(c.short_sha + ' · ' + c.message) + '</span>' +
+              '<span class="undo-meta">' + escapeHtml('shadow-git · ' + formatRelTime((c.ts_secs || 0) * 1000)) + '</span>' +
+            '</div>';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'undo-btn';
+          btn.textContent = 'Restore';
+          btn.addEventListener('click', () => triggerUndoPayload({ shadow_rev: c.sha }, btn));
+          row.appendChild(btn);
+          undoList.appendChild(row);
+        });
+      }
+
+      if (snaps.length === 0 && shadowCommits.length === 0) {
+        undoList.innerHTML = '<div class="empty-note">No undo checkpoints yet.<br>Auto Shadow Git, 0-byte DB CoW, Git, Docker &amp; Redis rollbacks appear here automatically.</div>';
       } else {
         snaps.forEach(s => {
           const row = document.createElement('div');
@@ -1666,7 +1721,7 @@
           btn.className = 'undo-btn' + (s.restored ? ' done' : '');
           btn.textContent = s.restored ? 'Restored' : 'Restore';
           btn.disabled = !!s.restored;
-          btn.addEventListener('click', () => triggerUndo(s.id, btn));
+          btn.addEventListener('click', () => triggerUndoPayload({ id: s.id }, btn));
           row.appendChild(btn);
           undoList.appendChild(row);
         });
@@ -1674,14 +1729,14 @@
     } catch (_) {}
   }
 
-  async function triggerUndo(id, btn) {
+  async function triggerUndoPayload(payload, btn) {
     btn.disabled = true;
     btn.textContent = '…';
     try {
       const res = await fetch('/api/undo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Tapy-Token': TAPY_TOKEN },
-        body: JSON.stringify({ id })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (data.ok) {

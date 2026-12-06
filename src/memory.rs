@@ -27,6 +27,8 @@ pub struct TapyConfig {
     pub dock_hotkey: Option<String>,
     /// Optional custom CLI brain command template, e.g. `my-agent -p {{prompt}}` (or reads $TAPY_PROMPT).
     pub cli_cmd: Option<String>,
+    /// Automatic per-project Shadow Git checkpointing (`None` = enabled by default, zero setup).
+    pub shadow_undo: Option<bool>,
 }
 
 /// A single stored conversation turn in a project's rolling history.
@@ -99,6 +101,12 @@ pub fn load_config() -> TapyConfig {
             }
             "dock_hotkey" => cfg.dock_hotkey = Some(val.to_string()),
             "cli_cmd" => cfg.cli_cmd = Some(val.to_string()),
+            "shadow_undo" => {
+                cfg.shadow_undo = Some(matches!(
+                    val.to_ascii_lowercase().as_str(),
+                    "true" | "1" | "yes" | "on"
+                ));
+            }
             _ => {}
         }
     }
@@ -150,6 +158,9 @@ pub fn save_config(cfg: &TapyConfig) -> Result<PathBuf, String> {
     }
     if let Some(ref cmd) = cfg.cli_cmd {
         out.push_str(&format!("cli_cmd = \"{}\"\n", cmd.replace('"', "\\\"")));
+    }
+    if let Some(shadow) = cfg.shadow_undo {
+        out.push_str(&format!("shadow_undo = {shadow}\n"));
     }
     fs::write(&path, out).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
     Ok(path)

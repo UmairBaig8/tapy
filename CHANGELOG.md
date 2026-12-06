@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Zero-Setup Automatic Per-Project Shadow Git (`src/shadow.rs`, `src/audit.rs`, `src/drivers/mod.rs`, `src/tap.rs`, `src/server.rs`, `src/overlay.html`):**
+  - **Under-the-Hood Auto-Routing (Zero Setup Prompts):** Automatically initializes `~/.tapy/shadows/<project-hash>.git` (`--work-tree=<project_root>`) lazily before mutations inside eligible projects (never touches `$HOME`, `/`, `/tmp`, multi-repo workspaces, or the user's real `.git/`), excluding `.git/`, `node_modules/`, `target/`, `.venv/`, and binary/DB files (which route to 0-byte APFS CoW).
+  - **Sees Everything (Manual + Bash + LLM):** Captures automatic shadow checkpoints before `tapy` file/project/CLI mutations AND before tapped agent `Write`/`Edit`/`Bash` tool calls (`tapy tap --hook`), enabling unified `tapy undo --diff`, single-file `tapy undo <file>`, and full-project `tapy undo --checkpoint [sha]`.
+  - **Explicit Controls & Dock UI:** Added `tapy checkpoint ["msg"]` (alias `snap`), `tapy shadow [status|on|off|log|diff|restore]`, optional `shadow_undo = false` in `~/.tapy/config.toml`, and a 1-click `+ Checkpoint` button + live Shadow Git timeline in the macOS Dock **Undo** tab (`POST /api/checkpoint`).
 - **Native-First Undo Engine (`src/audit.rs`, `src/drivers/mod.rs`, `src/server.rs`, `src/overlay.html`):**
   - **Detached Shadow Git Object Store (`~/.tapy/undo.git`):** Regular file snapshots delegate to native `git hash-object -w` / `git cat-file blob` for zlib-compressed, deduplicated storage across dirty/untracked/non-Git files without ever touching the user's real `.git/`, `HEAD`, `index`, or `git stash`.
   - **0-Byte Native Copy-on-Write Clones (`~/.tapy/undo-cow/`):** SQLite, DuckDB, and large/binary files delegate to macOS APFS `cp -c` (or Linux `cp --reflink=always`) for instant zero-extra-byte snapshots with no 4 MiB ceiling, falling back cleanly to shadow Git or pure-Rust inline snapshots when unavailable.

@@ -1102,11 +1102,33 @@ pub fn evaluate_agent_hook_json_in(
     let mut undo_id = None;
     if decision.allowed && is_file_write_tool(tool_name) {
         if let Some(fp) = file_path {
+            let p = Path::new(fp);
+            let _ = crate::shadow::auto_checkpoint_for_path_in(
+                home,
+                p,
+                &format!("{tool_name} {fp}"),
+                &format!("tap-{agent_name}"),
+            );
             undo_id = crate::audit::save_file_undo_snapshot_in(
                 home,
-                Path::new(fp),
+                p,
                 &format!("tap-{agent_name}"),
                 &format!("{tool_name} {fp}"),
+            );
+        }
+    } else if decision.allowed && decision.tier != SafetyTier::Read {
+        // Auto-checkpoint project before mutating Bash/shell tool calls from tapped LLM agents.
+        if let Ok(cwd) = env::current_dir() {
+            let summary = if !cmd_str.is_empty() {
+                cmd_str.chars().take(60).collect::<String>()
+            } else {
+                tool_name.to_string()
+            };
+            let _ = crate::shadow::auto_checkpoint_for_path_in(
+                home,
+                &cwd,
+                &format!("{tool_name}: {summary}"),
+                &format!("tap-{agent_name}"),
             );
         }
     }

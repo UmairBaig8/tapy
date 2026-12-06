@@ -293,7 +293,14 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServerState>) -> std::io
         },
         ("POST", "/api/undo") => match validate_api_request(&req, state) {
             Ok(()) => {
-                let (st, body) = handle_api_undo(&req.body);
+                let (st, body) = handle_api_undo(state, &req.body);
+                (st, "application/json", body)
+            }
+            Err((st, body)) => (st, "application/json", body),
+        },
+        ("POST", "/api/checkpoint") => match validate_api_request(&req, state) {
+            Ok(()) => {
+                let (st, body) = handle_api_checkpoint(state, &req.body);
                 (st, "application/json", body)
             }
             Err((st, body)) => (st, "application/json", body),
@@ -1787,12 +1794,101 @@ fn handle_api_tap(state: &ServerState) -> String {
     out.insert("mcps".into(), JsonValue::Array(mcp_arr));
     out.insert("entries".into(), JsonValue::Array(recent_entries));
     out.insert("snapshots".into(), JsonValue::Array(snap_arr));
+
+    if let Ok(st) = crate::shadow::shadow_status_in(&crate::memory::tapy_home(), &state.root) {
+        let mut sm = BTreeMap::new();
+        sm.insert("active".into(), JsonValue::Bool(st.active));
+        sm.insert("disabled".into(), JsonValue::Bool(st.disabled));
+        sm.insert(
+            "root".into(),
+            JsonValue::String(st.root.display().to_string()),
+        );
+        sm.insert(
+            "dirty_count".into(),
+            JsonValue::Number(st.dirty_files.len() as f64),
+        );
+        let commits_arr: Vec<JsonValue> = st
+            .commits
+            .into_iter()
+            .take(8)
+            .map(|c| {
+                let mut cm = BTreeMap::new();
+                cm.insert("sha".into(), JsonValue::String(c.sha));
+                cm.insert("short_sha".into(), JsonValue::String(c.short_sha));
+                cm.insert("ts_secs".into(), JsonValue::Number(c.ts_secs as f64));
+                cm.insert("message".into(), JsonValue::String(c.message));
+                JsonValue::Object(cm)
+            })
+            .collect();
+        sm.insert("commits".into(), JsonValue::Array(commits_arr));
+        out.insert("shadow".into(), JsonValue::Object(sm));
+    }
+
     JsonValue::Object(out).to_json_string()
 }
 
-fn handle_api_undo(body: &str) -> (&'static str, String) {
-    let req_id = parse_json(body)
+fn handle_api_checkpoint(state: &ServerState, body: &str) -> (&'static str, String) {
+    let msg = parse_json(body)
         .ok()
+        .and_then(|j| j.get_str("message").map(String::from))
+        .unwrap_or_else(|| "dock checkpoint".to_string());
+    let root = match crate::shadow::resolve_explicit_shadow_root(&state.root) {
+        Ok(r) => r,
+        Err(err) => return ("400 Bad Request", json_err(&err)),
+    };
+    match crate::shadow::create_checkpoint_in(&crate::memory::tapy_home(), &root, &msg, "dock") {
+        Ok(Some(c)) => {
+            let mut m = BTreeMap::new();
+            m.insert("ok".into(), JsonValue::Bool(true));
+            m.insert("short_sha".into(), JsonValue::String(c.short_sha));
+            m.insert("message".into(), JsonValue::String(c.message));
+            ("200 OK", JsonValue::Object(m).to_json_string())
+        }
+        Ok(None) => {
+            let mut m = BTreeMap::new();
+            m.insert("ok".into(), JsonValue::Bool(true));
+            m.insert(
+                "message".into(),
+                JsonValue::String("No changes since last shadow checkpoint".into()),
+            );
+            ("200 OK", JsonValue::Object(m).to_json_string())
+        }
+        Err(err) => ("500 Internal Server Error", json_err(&err)),
+    }
+}
+
+fn handle_api_undo(state: &ServerState, body: &str) -> (&'static str, String) {
+    let parsed = parse_json(body).ok();
+    if let Some(rev) = parsed
+        .as_ref()
+        .and_then(|j| j.get_str("shadow_rev"))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let root = match crate::shadow::resolve_explicit_shadow_root(&state.root) {
+            Ok(r) => r,
+            Err(err) => return ("400 Bad Request", json_err(&err)),
+        };
+        return match crate::shadow::restore_shadow_in(
+            &crate::memory::tapy_home(),
+            &root,
+            Some(rev),
+            None,
+            false,
+        ) {
+            Ok(msg) => {
+                let mut m = BTreeMap::new();
+                m.insert("ok".into(), JsonValue::Bool(true));
+                m.insert("id".into(), JsonValue::String(rev.to_string()));
+                m.insert("message".into(), JsonValue::String(msg));
+                ("200 OK", JsonValue::Object(m).to_json_string())
+            }
+            Err(err) => ("500 Internal Server Error", json_err(&err)),
+        };
+    }
+
+    let req_id = parsed
+        .as_ref()
         .and_then(|j| j.get_str("id").map(String::from))
         .unwrap_or_default();
     let snaps = list_undo_snapshots();

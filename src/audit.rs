@@ -1632,7 +1632,7 @@ pub fn diff_undo_snapshot_in(home: &Path, snap: &UndoSnapshot) -> Result<String,
     }
 }
 
-/// Runs native `git gc` on `~/.tapy/undo.git` and prunes CoW clone files for already-restored snapshots.
+/// Runs native `git gc` on `~/.tapy/undo.git` + `~/.tapy/shadows/*.git` and prunes restored CoW clones.
 pub fn gc_undo_store_in(home: &Path) -> Result<String, String> {
     let mut notes = Vec::new();
     let git_dir = shadow_git_dir(home);
@@ -1650,6 +1650,12 @@ pub fn gc_undo_store_in(home: &Path) -> Result<String, String> {
             )),
             Err(e) => notes.push(format!("git gc skipped: {e}")),
         }
+    }
+    let packed_shadows = crate::shadow::gc_all_shadows_in(home);
+    if packed_shadows > 0 {
+        notes.push(format!(
+            "packed {packed_shadows} project shadow repo(s) via `git gc`"
+        ));
     }
     let snaps = list_undo_snapshots_in(home);
     let mut removed_cow = 0usize;
@@ -1704,14 +1710,18 @@ pub fn run_undo_cmd(args: &[String]) {
     let list_only = args.iter().any(|a| a == "--list" || a == "list");
     let show_diff = args.iter().any(|a| a == "--diff" || a == "diff");
     let run_gc = args.iter().any(|a| a == "--gc" || a == "gc");
+    let use_checkpoint = args.iter().any(|a| a == "--checkpoint" || a == "--shadow");
     let dry_run = args.iter().any(|a| a == "--dry-run");
     let auto_yes = args.iter().any(|a| a == "-y" || a == "--yes");
-    let requested_id = args
+    let requested = args
         .iter()
         .find(|a| !a.starts_with('-') && !matches!(a.as_str(), "list" | "diff" | "gc"));
 
+    let home = tapy_home();
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+
     if run_gc {
-        match gc_undo_store_in(&tapy_home()) {
+        match gc_undo_store_in(&home) {
             Ok(msg) => println!("\x1b[1;32m✓\x1b[0m {msg}"),
             Err(err) => {
                 eprintln!("\x1b[1;31merror:\x1b[0m {err}");
@@ -1721,15 +1731,31 @@ pub fn run_undo_cmd(args: &[String]) {
         return;
     }
 
+    let shadow_status = crate::shadow::shadow_status_in(&home, &cwd).ok();
     let snaps = list_undo_snapshots();
+
     if list_only {
         println!(
             "\x1b[1;36mtapy undo\x1b[0m \x1b[2m· {} snapshot(s) in {}\x1b[0m\n",
             snaps.len(),
             undo_dir().display()
         );
+        if let Some(ref st) = shadow_status {
+            if st.active {
+                println!(
+                    "  \x1b[1;36mShadow Git Timeline\x1b[0m ({} · {} checkpoint(s) · {} changed now):",
+                    st.root.display(),
+                    st.commits.len(),
+                    st.dirty_files.len()
+                );
+                for c in st.commits.iter().take(6) {
+                    println!("    \x1b[1;33m{}\x1b[0m  {}", c.short_sha, c.message);
+                }
+                println!();
+            }
+        }
         if snaps.is_empty() {
-            println!("  \x1b[2mNo undo snapshots recorded yet.\x1b[0m");
+            println!("  \x1b[2mNo single-action snapshots recorded yet.\x1b[0m");
             return;
         }
         for s in snaps.iter().take(20) {
@@ -1751,19 +1777,109 @@ pub fn run_undo_cmd(args: &[String]) {
         return;
     }
 
-    let chosen = if let Some(id) = requested_id {
+    // Explicit `--checkpoint [sha]` restores the project via Shadow Git.
+    if use_checkpoint {
+        let Some(ref st) = shadow_status else {
+            eprintln!("\x1b[1;31merror:\x1b[0m No shadow project context found.");
+            std::process::exit(1);
+        };
+        let rev = requested.map(|s| s.as_str());
+        if show_diff {
+            match crate::shadow::shadow_diff_in(&home, &st.root, rev, None) {
+                Ok(text) => println!("{text}"),
+                Err(err) => {
+                    eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                    std::process::exit(1);
+                }
+            }
+            return;
+        }
+        run_shadow_restore_interactive(&home, &st.root, rev, None, dry_run, auto_yes);
+        return;
+    }
+
+    // If user passed a file path (`tapy undo src/app.rs`) instead of an `undo_...` snapshot ID,
+    // restore that file from Shadow Git (handles manual edits, Bash edits, and LLM edits!).
+    if let Some(arg) = requested {
+        let is_snap_id = snaps.iter().any(|s| s.id == *arg);
+        if !is_snap_id {
+            if let Some(ref st) = shadow_status {
+                if st.active {
+                    let target_file = Path::new(arg);
+                    if show_diff {
+                        match crate::shadow::shadow_diff_in(&home, &st.root, None, Some(target_file))
+                        {
+                            Ok(text) => println!("{text}"),
+                            Err(err) => {
+                                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                                std::process::exit(1);
+                            }
+                        }
+                        return;
+                    }
+                    run_shadow_restore_interactive(
+                        &home,
+                        &st.root,
+                        None,
+                        Some(target_file),
+                        dry_run,
+                        auto_yes,
+                    );
+                    return;
+                }
+            }
+        }
+    }
+
+    // `tapy undo --diff` with no specific snapshot ID: show Shadow Git project diff when active & dirty.
+    if show_diff && requested.is_none() {
+        if let Some(ref st) = shadow_status {
+            if st.active && !st.dirty_files.is_empty() {
+                match crate::shadow::shadow_diff_in(&home, &st.root, None, None) {
+                    Ok(text) => {
+                        println!("{text}");
+                        return;
+                    }
+                    Err(_) => {}
+                }
+            }
+        }
+    }
+
+    let chosen = if let Some(id) = requested {
         snaps.iter().find(|s| s.id == *id)
     } else {
         snaps.iter().find(|s| !s.restored)
     };
 
+    // If no pending single-action snapshot exists, automatically fall back to Shadow Git when dirty!
     let Some(snap) = chosen else {
-        println!("No pending undo snapshots found. Run `tapy undo --list` to inspect history.");
+        if requested.is_none() {
+            if let Some(ref st) = shadow_status {
+                if st.active && !st.dirty_files.is_empty() {
+                    if show_diff {
+                        match crate::shadow::shadow_diff_in(&home, &st.root, None, None) {
+                            Ok(text) => println!("{text}"),
+                            Err(err) => {
+                                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                                std::process::exit(1);
+                            }
+                        }
+                    } else {
+                        run_shadow_restore_interactive(
+                            &home, &st.root, None, None, dry_run, auto_yes,
+                        );
+                    }
+                    return;
+                }
+            }
+        }
+        println!("No pending undo snapshots found. Run `tapy undo --list` or `tapy shadow` to inspect history.");
         return;
     };
 
     if show_diff {
-        match diff_undo_snapshot_in(&tapy_home(), snap) {
+        match diff_undo_snapshot_in(&home, snap) {
             Ok(diff) => println!("{diff}"),
             Err(err) => {
                 eprintln!("\x1b[1;31merror:\x1b[0m {err}");
@@ -1799,6 +1915,47 @@ pub fn run_undo_cmd(args: &[String]) {
     }
 
     match apply_undo_snapshot(snap, false) {
+        Ok(msg) => println!("\x1b[1;32m✓\x1b[0m {msg}"),
+        Err(err) => {
+            eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+            std::process::exit(1);
+        }
+    }
+}
+
+fn run_shadow_restore_interactive(
+    home: &Path,
+    root: &Path,
+    rev: Option<&str>,
+    file_filter: Option<&Path>,
+    dry_run: bool,
+    auto_yes: bool,
+) {
+    if dry_run {
+        match crate::shadow::restore_shadow_in(home, root, rev, file_filter, true) {
+            Ok(msg) => println!("{msg}"),
+            Err(err) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+    if !auto_yes {
+        let preview = crate::shadow::restore_shadow_in(home, root, rev, file_filter, true)
+            .unwrap_or_else(|_| format!("Restore {} via Shadow Git", root.display()));
+        eprintln!("\x1b[1;33m[tapy undo · shadow]\x1b[0m {preview}");
+        eprint!("Apply rollback? [y/N]: ");
+        let _ = io::stderr().flush();
+        let mut line = String::new();
+        if io::stdin().read_line(&mut line).is_err()
+            || !matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+        {
+            println!("Undo cancelled.");
+            return;
+        }
+    }
+    match crate::shadow::restore_shadow_in(home, root, rev, file_filter, false) {
         Ok(msg) => println!("\x1b[1;32m✓\x1b[0m {msg}"),
         Err(err) => {
             eprintln!("\x1b[1;31merror:\x1b[0m {err}");

@@ -205,6 +205,12 @@ pub fn run_setup(args: &[String]) {
         "   \x1b[32m✓\x1b[0m Floating UI (`tapy dock` · Menu Bar + {saved_hk} · {autostart_status})"
     );
     println!("   \x1b[32m✓\x1b[0m Voice mode  (`tapy listen [--ptt|--once|--quiet|-y]` · native macOS Speech + TTS)");
+    let shadow_mode = if cfg.shadow_undo == Some(false) {
+        "auto OFF (`shadow_undo = false`)"
+    } else {
+        "auto ON — shadow Git + 0-byte CoW · real .git untouched"
+    };
+    println!("   \x1b[32m✓\x1b[0m Native Undo ({shadow_mode})");
     println!("   \x1b[32m✓\x1b[0m MCP & self  (`tapy mcp` · `tapy skill` · `tapy update`)");
     println!(
         "   \x1b[32m✓\x1b[0m Memory home ({} · config: {})",
