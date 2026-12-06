@@ -234,6 +234,14 @@ fn execute_project_script(root: &Path, script_name: &str) -> Result<(bool, Strin
     Ok((out.status.success(), combined))
 }
 
+/// Resolves the canonical destination path for a `project://` or `fs://` `write` action
+/// so pre-mutation undo snapshots target the exact file `ProjectDriver::act` will create or modify.
+pub fn resolve_write_target(uri: &str, payload: &str) -> Option<PathBuf> {
+    let root = resolve_root(uri).ok()?;
+    let (rel_path, _) = parse_write_payload(payload).ok()?;
+    safe_join_writable(&root, &rel_path).ok()
+}
+
 pub fn parse_write_payload(payload: &str) -> Result<(String, String), String> {
     if let Some((path, content)) = payload.split_once(":::") {
         let p = path.trim().to_string();
@@ -352,6 +360,11 @@ mod tests {
         let (p, c) = parse_write_payload("notes/hello.txt ::: hi tapy").unwrap();
         assert_eq!(p, "notes/hello.txt");
         assert_eq!(c, "hi tapy");
+
+        let resolved =
+            resolve_write_target(&format!("fs://{}", dir.display()), "new.txt ::: hello").unwrap();
+        assert_eq!(resolved, dir.canonicalize().unwrap().join("new.txt"));
+        assert!(resolve_write_target(&format!("fs://{}", dir.display()), "../bad.txt ::: x").is_none());
 
         let drv = ProjectDriver;
         let req = ActionRequest {

@@ -142,6 +142,14 @@ impl TargetDriver for FileDriver {
                     read_head_lines(&path, 150)?
                 }
             }
+            "write" => {
+                if let Some(parent) = path.parent() {
+                    let _ = fs::create_dir_all(parent);
+                }
+                fs::write(&path, req.payload.as_bytes())
+                    .map_err(|e| format!("Failed writing {}: {e}", path.display()))?;
+                format!("Wrote {} bytes to {}", req.payload.len(), path.display())
+            }
             "append" => {
                 if payload.is_empty() {
                     return Err("append requires text payload".to_string());

@@ -361,20 +361,13 @@ fn maybe_capture_driver_undo(req: &ActionRequest, tier: SafetyTier) -> Option<St
             );
         }
     }
-    if req.uri.starts_with("project://") && act == "write" {
-        // Payload format for project:// write: `<rel_path>\n<content>` or `<rel_path> <content>`.
-        if let Some(first_line) = req.payload.lines().next() {
-            let rel = first_line.trim();
-            if !rel.is_empty() && !rel.contains("..") {
-                let p = std::path::Path::new(rel);
-                if p.exists() || p.parent().is_some_and(|d| d.exists()) {
-                    return crate::audit::save_file_undo_snapshot(
-                        p,
-                        "cli",
-                        &format!("project:// write {rel}"),
-                    );
-                }
-            }
+    if (req.uri.starts_with("project://") || req.uri.starts_with("fs://")) && act == "write" {
+        if let Some(dest) = project::resolve_write_target(&req.uri, &req.payload) {
+            return crate::audit::save_file_undo_snapshot(
+                &dest,
+                "cli",
+                &format!("project:// write {}", dest.display()),
+            );
         }
     }
 
