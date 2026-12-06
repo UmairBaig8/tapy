@@ -894,10 +894,17 @@ fn restore_cow_clone(clone_path: &Path, target: &Path) -> Result<u64, String> {
         .map_err(|e| format!("failed restoring CoW snapshot to {}: {e}", target.display()))
 }
 
+fn is_safe_arg(a: &str) -> bool {
+    !a.is_empty() && !a.contains(';') && !a.contains('|') && !a.contains('`') && !a.contains("$(")
+}
+
 fn is_safe_native_undo_cmd(argv: &[String]) -> bool {
     let Some(bin) = argv.first().map(|s| s.as_str()) else {
         return false;
     };
+    if !argv.iter().all(|a| is_safe_arg(a)) {
+        return false;
+    }
     match bin {
         "git" => {
             // Allow only `git [-C <dir>] (reset --soft <ref> | checkout <ref> | stash pop)`
@@ -916,15 +923,69 @@ fn is_safe_native_undo_cmd(argv: &[String]) -> bool {
         "docker" => matches!(
             argv,
             [_, act, container]
-                if matches!(act.as_str(), "start" | "stop")
-                    && !container.is_empty()
-                    && !container.starts_with('-')
+                if matches!(act.as_str(), "start" | "stop") && !container.starts_with('-')
         ),
         "kubectl" => {
-            argv.len() >= 4
+            // Allow `kubectl rollout undo <target> [-n ns]`, `kubectl scale <target> --replicas=N [-n ns]`,
+            // or `kubectl (cordon|uncordon) <node>`.
+            let ok_rollout = argv.len() >= 4
                 && argv[1] == "rollout"
                 && argv[2] == "undo"
-                && argv.iter().skip(3).all(|a| !a.contains(';') && !a.contains('|'))
+                && !argv[3].starts_with('-');
+            let ok_scale = argv.len() >= 4
+                && argv[1] == "scale"
+                && !argv[2].starts_with('-')
+                && argv[3]
+                    .strip_prefix("--replicas=")
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+            let ok_cordon = argv.len() == 3
+                && matches!(argv[1].as_str(), "cordon" | "uncordon")
+                && !argv[2].starts_with('-');
+            ok_rollout || ok_scale || ok_cordon
+        }
+        "vercel" => argv.len() == 2 && argv[1] == "rollback",
+        "fly" | "flyctl" => {
+            argv.len() == 3 && argv[1] == "releases" && argv[2] == "rollback"
+        }
+        "aws" => {
+            // Allow `aws ec2 (start-instances|stop-instances) --instance-ids <id> [--profile <p>]`
+            argv.len() >= 5
+                && argv[1] == "ec2"
+                && matches!(argv[2].as_str(), "start-instances" | "stop-instances")
+                && argv[3] == "--instance-ids"
+                && !argv[4].starts_with('-')
+                && (argv.len() == 5
+                    || (argv.len() == 7 && argv[5] == "--profile" && !argv[6].starts_with('-')))
+        }
+        "tailscale" => argv.len() == 2 && matches!(argv[1].as_str(), "up" | "down"),
+        "gh" => {
+            // Allow `gh (issue|pr) reopen <num> [-R owner/repo]`
+            argv.len() >= 4
+                && matches!(argv[1].as_str(), "issue" | "pr")
+                && argv[2] == "reopen"
+                && argv[3].bytes().all(|b| b.is_ascii_digit())
+                && (argv.len() == 4
+                    || (argv.len() == 6 && argv[4] == "-R" && !argv[5].starts_with('-')))
+        }
+        "osascript" => {
+            // Strictly allow ONLY volume, mute, or dark-mode restoration scripts (no arbitrary AppleScript).
+            if argv.len() != 3 || argv[1] != "-e" {
+                return false;
+            }
+            let script = argv[2].as_str();
+            let ok_vol = script
+                .strip_prefix("set volume output volume ")
+                .is_some_and(|n| !n.is_empty() && n.parse::<u8>().is_ok_and(|v| v <= 100));
+            let ok_mute = matches!(
+                script,
+                "set volume with output muted" | "set volume without output muted"
+            );
+            let ok_dark = matches!(
+                script,
+                "tell application \"System Events\" to tell appearance preferences to set dark mode to true"
+                    | "tell application \"System Events\" to tell appearance preferences to set dark mode to false"
+            );
+            ok_vol || ok_mute || ok_dark
         }
         _ => false,
     }
@@ -2335,6 +2396,57 @@ mod tests {
         assert!(is_safe_native_undo_cmd(&[
             "docker".into(),
             "start".into(),
+            "api".into()
+        ]));
+        assert!(is_safe_native_undo_cmd(&[
+            "kubectl".into(),
+            "scale".into(),
+            "deployment/api".into(),
+            "--replicas=3".into(),
+            "-n".into(),
+            "prod".into()
+        ]));
+        assert!(is_safe_native_undo_cmd(&["vercel".into(), "rollback".into()]));
+        assert!(is_safe_native_undo_cmd(&[
+            "flyctl".into(),
+            "releases".into(),
+            "rollback".into()
+        ]));
+        assert!(is_safe_native_undo_cmd(&[
+            "aws".into(),
+            "ec2".into(),
+            "start-instances".into(),
+            "--instance-ids".into(),
+            "i-0abc123".into()
+        ]));
+        assert!(is_safe_native_undo_cmd(&["tailscale".into(), "up".into()]));
+        assert!(is_safe_native_undo_cmd(&[
+            "gh".into(),
+            "issue".into(),
+            "reopen".into(),
+            "42".into()
+        ]));
+        assert!(is_safe_native_undo_cmd(&[
+            "osascript".into(),
+            "-e".into(),
+            "set volume output volume 50".into()
+        ]));
+        assert!(!is_safe_native_undo_cmd(&[
+            "osascript".into(),
+            "-e".into(),
+            "do shell script \"rm -rf /\"".into()
+        ]));
+        assert!(!is_safe_native_undo_cmd(&[
+            "aws".into(),
+            "ec2".into(),
+            "terminate-instances".into(),
+            "--instance-ids".into(),
+            "i-0abc123".into()
+        ]));
+        assert!(!is_safe_native_undo_cmd(&[
+            "kubectl".into(),
+            "delete".into(),
+            "pod".into(),
             "api".into()
         ]));
         assert!(!is_safe_native_undo_cmd(&[

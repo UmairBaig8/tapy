@@ -508,7 +508,281 @@ fn maybe_capture_driver_undo(req: &ActionRequest, tier: SafetyTier) -> Option<St
         }
     }
 
+    // 5. Kubernetes mutations -> native `kubectl rollout undo`, `scale --replicas=<prev>`, `cordon`/`uncordon`.
+    if let Some(rest) = req
+        .uri
+        .strip_prefix("k8s://")
+        .or_else(|| req.uri.strip_prefix("kube://"))
+    {
+        let ns = rest
+            .trim_matches('/')
+            .split('/')
+            .next()
+            .filter(|s| !s.is_empty() && *s != "all" && *s != "*");
+        let first_tok = req
+            .payload
+            .split_whitespace()
+            .find(|t| !t.starts_with('-'))
+            .unwrap_or("");
+        if !first_tok.is_empty() {
+            let mut cmd: Option<Vec<String>> = None;
+            match act.as_str() {
+                "restart" => {
+                    let mut v = vec!["kubectl".into(), "rollout".into(), "undo".into(), first_tok.into()];
+                    if let Some(n) = ns {
+                        v.extend(["-n".into(), n.into()]);
+                    }
+                    cmd = Some(v);
+                }
+                "scale" => {
+                    let mut probe = vec![
+                        "get".to_string(),
+                        first_tok.to_string(),
+                        "-o".to_string(),
+                        "jsonpath={.spec.replicas}".to_string(),
+                    ];
+                    if let Some(n) = ns {
+                        probe.extend(["-n".into(), n.into()]);
+                    }
+                    if let Some(prev) = cmd_stdout("kubectl", &probe) {
+                        if prev.bytes().all(|b| b.is_ascii_digit()) {
+                            let mut v = vec![
+                                "kubectl".into(),
+                                "scale".into(),
+                                first_tok.into(),
+                                format!("--replicas={prev}"),
+                            ];
+                            if let Some(n) = ns {
+                                v.extend(["-n".into(), n.into()]);
+                            }
+                            cmd = Some(v);
+                        }
+                    }
+                }
+                "cordon" => {
+                    cmd = Some(vec!["kubectl".into(), "uncordon".into(), first_tok.into()]);
+                }
+                "uncordon" => {
+                    cmd = Some(vec!["kubectl".into(), "cordon".into(), first_tok.into()]);
+                }
+                _ => {}
+            }
+            if let Some(argv) = cmd {
+                return crate::audit::save_native_cmd_undo_snapshot(
+                    "cli",
+                    "native-k8s",
+                    &format!("{} {act} {first_tok}", req.uri),
+                    Some(&req.uri),
+                    None,
+                    argv,
+                );
+            }
+        }
+    }
+
+    // 6. Edge/PaaS deploy -> native `vercel rollback` / `fly releases rollback`.
+    if act == "deploy" {
+        let cwd_str = std::env::current_dir()
+            .ok()
+            .map(|p| p.display().to_string());
+        if req.uri.starts_with("vercel://") {
+            return crate::audit::save_native_cmd_undo_snapshot(
+                "cli",
+                "native-deploy",
+                "vercel:// deploy",
+                Some(&req.uri),
+                cwd_str.as_deref(),
+                vec!["vercel".into(), "rollback".into()],
+            );
+        }
+        if req.uri.starts_with("fly://") {
+            let bin = if std::process::Command::new("flyctl")
+                .arg("version")
+                .output()
+                .is_ok()
+            {
+                "flyctl"
+            } else {
+                "fly"
+            };
+            return crate::audit::save_native_cmd_undo_snapshot(
+                "cli",
+                "native-deploy",
+                "fly:// deploy",
+                Some(&req.uri),
+                cwd_str.as_deref(),
+                vec![bin.into(), "releases".into(), "rollback".into()],
+            );
+        }
+    }
+
+    // 7. AWS EC2 start/stop -> native inverse (`stop-instances` / `start-instances`).
+    if let Some(rest) = req.uri.strip_prefix("aws://") {
+        let instance_id = req.payload.trim();
+        let inv = match act.as_str() {
+            "ec2_start" => Some("stop-instances"),
+            "ec2_stop" => Some("start-instances"),
+            _ => None,
+        };
+        if let Some(inv_act) = inv {
+            if !instance_id.is_empty() && !instance_id.starts_with('-') {
+                let mut argv = vec![
+                    "aws".into(),
+                    "ec2".into(),
+                    inv_act.into(),
+                    "--instance-ids".into(),
+                    instance_id.into(),
+                ];
+                if let Some((prof, _)) = rest.split_once('@') {
+                    if !prof.is_empty() && !prof.starts_with('-') {
+                        argv.extend(["--profile".into(), prof.into()]);
+                    }
+                }
+                return crate::audit::save_native_cmd_undo_snapshot(
+                    "cli",
+                    "native-aws",
+                    &format!("{} {act} {instance_id}", req.uri),
+                    Some(&req.uri),
+                    None,
+                    argv,
+                );
+            }
+        }
+    }
+
+    // 8. Tailscale up/down -> native inverse.
+    if req.uri.starts_with("tailscale://") || req.uri.starts_with("ts://") {
+        let inv = match act.as_str() {
+            "up" => Some("down"),
+            "down" => Some("up"),
+            _ => None,
+        };
+        if let Some(inv_act) = inv {
+            return crate::audit::save_native_cmd_undo_snapshot(
+                "cli",
+                "native-tailscale",
+                &format!("tailscale {act}"),
+                Some(&req.uri),
+                None,
+                vec!["tailscale".into(), inv_act.into()],
+            );
+        }
+    }
+
+    // 9. GitHub issue_close / pr_close -> native `gh (issue|pr) reopen <num>`.
+    if req.uri.starts_with("gh://") || req.uri.starts_with("github://") {
+        let num = req.payload.trim().trim_start_matches('#');
+        let kind = match act.as_str() {
+            "issue_close" => Some("issue"),
+            "pr_close" => Some("pr"),
+            _ => None,
+        };
+        if let Some(k) = kind {
+            if !num.is_empty() && num.bytes().all(|b| b.is_ascii_digit()) {
+                let mut argv = vec!["gh".into(), k.into(), "reopen".into(), num.into()];
+                if let Some(repo) = github::parse_gh_repo(&req.uri) {
+                    argv.extend(["-R".into(), repo]);
+                }
+                return crate::audit::save_native_cmd_undo_snapshot(
+                    "cli",
+                    "native-gh",
+                    &format!("{} {act} #{num}", req.uri),
+                    Some(&req.uri),
+                    None,
+                    argv,
+                );
+            }
+        }
+    }
+
+    // 10. macOS system settings (`set_volume`, `mute`, `unmute`, `dark_mode`) -> restore prior state.
+    #[cfg(target_os = "macos")]
+    if req.uri.starts_with("sys://") {
+        match act.as_str() {
+            "set_volume" => {
+                if let Some(prev) = cmd_stdout(
+                    "osascript",
+                    &["-e".into(), "output volume of (get volume settings)".into()],
+                ) {
+                    if prev.parse::<u8>().is_ok() {
+                        return crate::audit::save_native_cmd_undo_snapshot(
+                            "cli",
+                            "native-macos",
+                            &format!("sys://macos set_volume (was {prev}%)"),
+                            Some(&req.uri),
+                            None,
+                            vec![
+                                "osascript".into(),
+                                "-e".into(),
+                                format!("set volume output volume {prev}"),
+                            ],
+                        );
+                    }
+                }
+            }
+            "mute" | "unmute" => {
+                if let Some(prev) = cmd_stdout(
+                    "osascript",
+                    &["-e".into(), "output muted of (get volume settings)".into()],
+                ) {
+                    let script = if prev.eq_ignore_ascii_case("true") {
+                        "set volume with output muted"
+                    } else {
+                        "set volume without output muted"
+                    };
+                    return crate::audit::save_native_cmd_undo_snapshot(
+                        "cli",
+                        "native-macos",
+                        &format!("sys://macos {act}"),
+                        Some(&req.uri),
+                        None,
+                        vec!["osascript".into(), "-e".into(), script.into()],
+                    );
+                }
+            }
+            "dark_mode" => {
+                if let Some(prev) = cmd_stdout(
+                    "osascript",
+                    &[
+                        "-e".into(),
+                        "tell application \"System Events\" to tell appearance preferences to get dark mode".into(),
+                    ],
+                ) {
+                    let prev_bool = if prev.eq_ignore_ascii_case("true") {
+                        "true"
+                    } else {
+                        "false"
+                    };
+                    return crate::audit::save_native_cmd_undo_snapshot(
+                        "cli",
+                        "native-macos",
+                        &format!("sys://macos dark_mode (was {prev_bool})"),
+                        Some(&req.uri),
+                        None,
+                        vec![
+                            "osascript".into(),
+                            "-e".into(),
+                            format!(
+                                "tell application \"System Events\" to tell appearance preferences to set dark mode to {prev_bool}"
+                            ),
+                        ],
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+
     None
+}
+
+fn cmd_stdout(bin: &str, args: &[String]) -> Option<String> {
+    let out = std::process::Command::new(bin).args(args).output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if text.is_empty() { None } else { Some(text) }
 }
 
 fn git_stdout(repo_path: &str, args: &[&str]) -> Option<String> {
