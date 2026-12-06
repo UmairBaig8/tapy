@@ -590,9 +590,42 @@ footer a:hover{color:var(--ink)}
     <div class="head st" style="--s:0"><h2 class="h2">39 seconds, recorded by tapy itself.</h2><p class="lead">Every macOS scene was driven by <code>tapy act</code>: multi-brain status, context sniff, TLS read with the safety gate, Apple Reminders, and the Chrome-to-Terminal Dock morph.</p></div>
     <div class="vid st" style="--s:1"><video controls playsinline preload="metadata" poster="./launch-thumbnail.png"><source src="./launch.mp4" type="video/mp4" /></video></div>
     <div class="cap st" style="--s:2"><span>1920×1080 · 60 fps · narrated cut</span><a href="./demo.mp4">Watch the raw footage</a></div>
-    <div class="head st" style="--s:3;margin-top:56px"><h3 class="h2" style="font-size:clamp(1.5rem,3vw,2.1rem)">Bonus: live Chrome CDP autopilot (<code>tapy × Chrome Dino</code>).</h3><p class="lead">Driven live via <code>tapy act cdp://127.0.0.1:9229</code> — zero Playwright, zero Node, pure Rust <code>std</code>.</p></div>
-    <div class="vid st" style="--s:4"><video controls autoplay loop muted playsinline preload="metadata"><source src="./dino-demo.mp4" type="video/mp4" /></video></div>
-    <div class="cap st" style="--s:5"><span>1920×1080 · 30 fps · live Chrome CDP</span><a href="./dino-demo.gif">Open lightweight GIF</a></div>
+    <div class="head st" style="--s:3;margin-top:56px"><h3 class="h2" style="font-size:clamp(1.5rem,3vw,2.1rem)">6 live use-case demos (26–27s each · 1080p).</h3><p class="lead">Every command and measurement ran live against the pure-Rust <code>tapy</code> binary — switch tabs to explore.</p></div>
+    <div class="tools st" style="--s:4;margin-bottom:16px">
+      <div class="flt" id="demoTabs">
+        <button type="button" class="on" data-src="./demo-firewall.mp4" data-cap="Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)" data-dl="./demo-firewall.mp4">Firewall</button>
+        <button type="button" data-src="./demo-line-undo.mp4" data-cap="Human &amp; AI Line-by-Line Undo · auto Shadow Git, real .git untouched (27s)" data-dl="./demo-line-undo.mp4">Line Undo</button>
+        <button type="button" data-src="./demo-sqlite-cow.mp4" data-cap="0-Byte SQLite Time Machine · macOS APFS cp -c CoW rollback (27s)" data-dl="./demo-sqlite-cow.mp4">SQLite CoW</button>
+        <button type="button" data-src="./demo-web-qa.mp4" data-cap="Live Full-Stack Web QA · cdp:// Chrome form + SQLite verification, zero Playwright (26.5s)" data-dl="./demo-web-qa.mp4">Web QA</button>
+        <button type="button" data-src="./demo-mcp-benchmark.mp4" data-cap="MCP Bloat Benchmark · 7 tools (~852 tok, 7ms) vs 10 Node/Python MCPs (26.5s)" data-dl="./demo-mcp-benchmark.mp4">MCP Benchmark</button>
+        <button type="button" data-src="./dino-demo.mp4" data-cap="Chrome Dino Autopilot · 23 jumps, score 331, 0 crashes via cdp:// (26s)" data-dl="./dino-demo.gif">Chrome Dino</button>
+      </div>
+    </div>
+    <div class="vid st" style="--s:5"><video id="caseVid" controls autoplay loop muted playsinline preload="metadata"><source src="./demo-firewall.mp4" type="video/mp4" /></video></div>
+    <div class="cap st" style="--s:6"><span id="caseCap">Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)</span><a id="caseLink" href="./demo-firewall.mp4">Download MP4</a></div>
+    <script>
+    (() => {
+      const tabs = document.getElementById('demoTabs');
+      const vid = document.getElementById('caseVid');
+      const cap = document.getElementById('caseCap');
+      const link = document.getElementById('caseLink');
+      if (!tabs || !vid) return;
+      tabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-src]');
+        if (!btn) return;
+        tabs.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        vid.src = btn.dataset.src;
+        vid.currentTime = 0;
+        vid.play().catch(() => {});
+        if (cap) cap.textContent = btn.dataset.cap || '';
+        if (link) {
+          link.href = btn.dataset.dl || btn.dataset.src;
+          link.textContent = (btn.dataset.dl || '').endsWith('.gif') ? 'Open lightweight GIF' : 'Download MP4';
+        }
+      });
+    })();
+    </script>
   </div>
 </section>
 
