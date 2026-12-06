@@ -597,26 +597,49 @@ pub fn shadow_diff_in(
 
     let mut cmd = shadow_git_cmd(&shadow_dir, &canonical);
     cmd.args(["diff", target_rev]);
-    if let Some(fp) = file_filter {
+    let rel_filter = if let Some(fp) = file_filter {
         let rel = relativize_under(&canonical, fp)?;
-        cmd.arg("--").arg(rel);
-    }
+        cmd.arg("--").arg(&rel);
+        Some(rel)
+    } else {
+        None
+    };
     let out = cmd
         .output()
         .map_err(|e| format!("shadow git diff failed: {e}"))?;
     let mut text = String::from_utf8_lossy(&out.stdout).to_string();
 
-    // Also include untracked newly created files since the checkpoint.
+    // Also include untracked newly created files since the checkpoint (whole project or matching file).
     let dirty = shadow_dirty_files_in(home, &canonical);
-    let untracked: Vec<&String> = dirty.iter().filter(|l| l.starts_with("?? ")).collect();
-    if !untracked.is_empty() && file_filter.is_none() {
+    let untracked: Vec<&str> = dirty
+        .iter()
+        .filter_map(|l| l.strip_prefix("?? ").map(str::trim))
+        .collect();
+    if let Some(ref rel) = rel_filter {
+        let rel_str = rel.to_string_lossy();
+        if text.trim().is_empty() && untracked.iter().any(|u| *u == rel_str.as_ref()) {
+            let full = canonical.join(rel);
+            let no_idx = Command::new("git")
+                .args(["diff", "--no-index", "--", "/dev/null"])
+                .arg(&full)
+                .output();
+            if let Ok(o) = no_idx {
+                let d = String::from_utf8_lossy(&o.stdout).to_string();
+                if !d.trim().is_empty() {
+                    text = d;
+                } else {
+                    text = format!("# Untracked file added since checkpoint {target_rev}:\n  + {rel_str}\n");
+                }
+            }
+        }
+    } else if !untracked.is_empty() {
         if !text.is_empty() && !text.ends_with('\n') {
             text.push('\n');
         }
         text.push_str("# Untracked files added since last checkpoint:\n");
         for u in untracked {
             text.push_str("  + ");
-            text.push_str(u.trim_start_matches("?? ").trim());
+            text.push_str(u);
             text.push('\n');
         }
     }
@@ -651,6 +674,85 @@ fn relativize_under(root: &Path, target: &Path) -> Result<PathBuf, String> {
                 norm_root.display()
             )
         })
+}
+
+/// Interactive hunk / single-line undo using native `git checkout -p` against Shadow Git
+/// (`y` undo hunk, `n` keep, `s` split into smaller hunks, `e` manually edit single lines).
+pub fn patch_restore_shadow_in(
+    home: &Path,
+    root: &Path,
+    rev: Option<&str>,
+    file_filter: Option<&Path>,
+) -> Result<String, String> {
+    let canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let shadow_dir = shadow_git_dir_for(home, &canonical);
+    if !shadow_dir.join("HEAD").is_file() || !shadow_has_head(&shadow_dir) {
+        return Err(format!(
+            "No shadow checkpoints recorded yet for {}.",
+            canonical.display()
+        ));
+    }
+    let target_rev = rev.unwrap_or("HEAD");
+    if target_rev.starts_with('-') {
+        return Err(format!("Invalid shadow revision '{target_rev}'"));
+    }
+
+    let mut cmd = shadow_git_cmd(&shadow_dir, &canonical);
+    cmd.args([
+        "restore",
+        "-p",
+        &format!("--source={target_rev}"),
+        "--worktree",
+    ]);
+
+    let target_label = if let Some(fp) = file_filter {
+        let rel = relativize_under(&canonical, fp)?;
+        let rel_str = rel.to_string_lossy().to_string();
+        let in_rev = Command::new("git")
+            .arg("--git-dir")
+            .arg(&shadow_dir)
+            .args(["cat-file", "-e", &format!("{target_rev}:{rel_str}")])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !in_rev {
+            return Err(format!(
+                "'{}' is a newly created file since checkpoint {target_rev} (no prior lines to patch). Use `tapy undo {}` to remove it, or `tapy checkpoint` first to track line edits.",
+                rel_str, rel_str
+            ));
+        }
+        cmd.arg("--").arg(&rel);
+        rel_str
+    } else {
+        canonical.display().to_string()
+    };
+
+    let status = cmd
+        .status()
+        .map_err(|e| format!("shadow git checkout -p failed: {e}"))?;
+    if !status.success() {
+        return Err(format!(
+            "interactive patch undo exited with status {status}"
+        ));
+    }
+
+    let _ = append_audit_in(
+        home,
+        AuditInput {
+            source: "undo",
+            target: &target_label,
+            action: "shadow_patch_restore",
+            tier: SafetyTier::Mutate,
+            decision: "allowed",
+            payload: target_rev,
+            reason: "",
+            duration_ms: 0,
+            undo_id: None,
+        },
+    );
+    Ok(format!(
+        "Interactive patch undo complete for {target_label} (checkpoint {target_rev})"
+    ))
 }
 
 /// Restores either a single file or the entire project back to a shadow checkpoint using native Git.

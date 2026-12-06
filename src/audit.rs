@@ -1709,6 +1709,7 @@ fn redis_undo_command(
 pub fn run_undo_cmd(args: &[String]) {
     let list_only = args.iter().any(|a| a == "--list" || a == "list");
     let show_diff = args.iter().any(|a| a == "--diff" || a == "diff");
+    let patch_mode = args.iter().any(|a| a == "-p" || a == "--patch");
     let run_gc = args.iter().any(|a| a == "--gc" || a == "gc");
     let use_checkpoint = args.iter().any(|a| a == "--checkpoint" || a == "--shadow");
     let dry_run = args.iter().any(|a| a == "--dry-run");
@@ -1789,6 +1790,30 @@ pub fn run_undo_cmd(args: &[String]) {
                 "  {state} \x1b[1m{}\x1b[0m  \x1b[36m[{}]\x1b[0m  ({})  {}  \x1b[2m{}\x1b[0m",
                 s.id, s.storage, s.source, target, s.label
             );
+        }
+        return;
+    }
+
+    // Interactive hunk / single-line undo (`tapy undo [file] -p` / `--patch`) via native `git checkout -p`.
+    if patch_mode {
+        let Some(ref st) = shadow_status else {
+            eprintln!("\x1b[1;31merror:\x1b[0m No shadow project context found.");
+            std::process::exit(1);
+        };
+        if !st.active {
+            eprintln!(
+                "\x1b[1;31merror:\x1b[0m No active shadow timeline in {} yet. Run `tapy checkpoint` or `tapy setup` first.",
+                st.root.display()
+            );
+            std::process::exit(1);
+        }
+        let target_file = requested.map(|s| Path::new(s.as_str()));
+        match crate::shadow::patch_restore_shadow_in(&home, &st.root, None, target_file) {
+            Ok(msg) => println!("\x1b[1;32m✓\x1b[0m {msg}"),
+            Err(err) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
         }
         return;
     }
