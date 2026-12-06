@@ -1283,7 +1283,7 @@ USAGE:
   tapy watch <target> [act] [--every 10s] [--on \"rule\"] Continuous reactive watch ($0 idle tokens)
   tapy tap [on|off [target] | --live | <uri> | -- <cmd>] Universal wiretap & safety firewall (MCP, agents, HTTP, Redis, CLI, TCP)
   tapy audit [--blocked|--mutations|--verify|--live]     Tamper-evident SHA-256 hash-chained action ledger
-  tapy undo [id] [--list|--dry-run|-y]                   1-command rollback of reversible file & Redis mutations
+  tapy undo [id] [--list|--diff|--gc|--dry-run|-y]       1-command native rollback (shadow Git, CoW DB clones, Git/Docker/Redis)
   tapy see [question] [--image PATH]   Screen vision: capture desktop or inspect image with AI
   tapy dock [--hotkey cmd-shift-t|opt-space] [--autostart|--stop|--foreground|--web] macOS Menu Bar + Floating Sidecar
   tapy listen [--ptt|--once|--quiet|-y] Voice / Push-to-Talk mode (native macOS Speech + TTS)

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -11,6 +12,7 @@ use crate::json::{escape_json_str, parse_json, JsonValue};
 use crate::memory::tapy_home;
 
 const MAX_UNDO_FILE_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_GIT_UNDO_FILE_BYTES: u64 = 16 * 1024 * 1024;
 static ENTRY_SEQ: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,14 +51,20 @@ pub struct UndoSnapshot {
     pub ts_ms: u64,
     pub source: String,
     pub kind: String,
+    pub storage: String,
     pub label: String,
     pub path: Option<String>,
     pub existed: bool,
+    pub size_bytes: Option<u64>,
+    pub git_blob: Option<String>,
+    pub cow_path: Option<String>,
     pub content_b64: Option<String>,
     pub redis_addr: Option<String>,
     pub redis_key: Option<String>,
     pub redis_prev: Option<String>,
     pub redis_pttl_ms: Option<i64>,
+    pub undo_cwd: Option<String>,
+    pub undo_cmd: Option<Vec<String>>,
     pub restored: bool,
 }
 
@@ -674,10 +682,260 @@ pub fn run_audit_cmd(args: &[String]) {
 }
 
 // ---------------------------------------------------------------------------
-// 1-Command Undo Snapshot Engine (~/.tapy/undo/<id>.json)
+// 1-Command Native-First Undo Engine (~/.tapy/undo/<id>.json + undo.git + CoW)
 // ---------------------------------------------------------------------------
 
-/// Captures pre-mutation file bytes (up to 4 MiB) before `Write`/`Edit`/`append`/`truncate`/`delete`.
+fn shadow_git_dir(home: &Path) -> PathBuf {
+    home.join("undo.git")
+}
+
+fn cow_clone_dir(home: &Path) -> PathBuf {
+    home.join("undo-cow")
+}
+
+fn is_valid_git_oid(oid: &str) -> bool {
+    (oid.len() == 40 || oid.len() == 64) && oid.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn is_binary_or_db_extension(path: &Path) -> bool {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase());
+    matches!(
+        ext.as_deref(),
+        Some(
+            "db" | "sqlite"
+                | "sqlite3"
+                | "duckdb"
+                | "parquet"
+                | "mdb"
+                | "realm"
+                | "bin"
+                | "tar"
+                | "gz"
+                | "zip"
+                | "zst"
+                | "pdf"
+                | "png"
+                | "jpg"
+                | "jpeg"
+                | "mp4"
+                | "mov"
+        )
+    )
+}
+
+fn should_prefer_cow(path: &Path, size_bytes: u64) -> bool {
+    size_bytes > MAX_UNDO_FILE_BYTES || is_binary_or_db_extension(path)
+}
+
+#[cfg(unix)]
+fn restrict_dir_0700(dir: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o700))
+        .map_err(|e| format!("failed restricting dir permissions: {e}"))
+}
+
+#[cfg(not(unix))]
+fn restrict_dir_0700(_dir: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(unix)]
+fn restrict_file_0600(file: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(file, fs::Permissions::from_mode(0o600))
+        .map_err(|e| format!("failed restricting file permissions: {e}"))
+}
+
+#[cfg(not(unix))]
+fn restrict_file_0600(_file: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+fn ensure_shadow_git_repo(home: &Path) -> Result<PathBuf, String> {
+    let git_dir = shadow_git_dir(home);
+    if git_dir.join("HEAD").is_file() {
+        return Ok(git_dir);
+    }
+    fs::create_dir_all(&git_dir).map_err(|e| format!("failed creating undo.git dir: {e}"))?;
+    restrict_dir_0700(&git_dir)?;
+    let out = Command::new("git")
+        .args(["init", "--bare", "--quiet"])
+        .arg(&git_dir)
+        .output()
+        .map_err(|e| format!("git unavailable: {e}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("git init --bare failed: {stderr}"));
+    }
+    restrict_dir_0700(&git_dir)?;
+    Ok(git_dir)
+}
+
+fn store_file_in_shadow_git(home: &Path, abs: &Path) -> Result<String, String> {
+    let git_dir = ensure_shadow_git_repo(home)?;
+    let out = Command::new("git")
+        .arg("--git-dir")
+        .arg(&git_dir)
+        .args(["hash-object", "-w", "--"])
+        .arg(abs)
+        .output()
+        .map_err(|e| format!("git hash-object failed: {e}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("git hash-object error: {stderr}"));
+    }
+    let oid = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if !is_valid_git_oid(&oid) {
+        return Err(format!("unexpected git blob oid '{oid}'"));
+    }
+    Ok(oid)
+}
+
+fn read_file_from_shadow_git(home: &Path, oid: &str) -> Result<Vec<u8>, String> {
+    if !is_valid_git_oid(oid) {
+        return Err(format!("invalid git blob oid '{oid}'"));
+    }
+    let git_dir = shadow_git_dir(home);
+    let out = Command::new("git")
+        .arg("--git-dir")
+        .arg(&git_dir)
+        .args(["cat-file", "blob", oid])
+        .output()
+        .map_err(|e| format!("git cat-file failed: {e}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("git cat-file blob {oid} failed: {stderr}"));
+    }
+    Ok(out.stdout)
+}
+
+fn create_cow_clone(home: &Path, abs: &Path, id: &str) -> Result<PathBuf, String> {
+    let dir = cow_clone_dir(home);
+    fs::create_dir_all(&dir).map_err(|e| format!("failed creating undo-cow dir: {e}"))?;
+    restrict_dir_0700(&dir)?;
+    let dest = dir.join(format!("{id}.clone"));
+
+    #[cfg(target_os = "macos")]
+    let status = Command::new("cp")
+        .args(["-c", "--"])
+        .arg(abs)
+        .arg(&dest)
+        .status()
+        .map_err(|e| format!("cp -c failed: {e}"))?;
+
+    #[cfg(target_os = "linux")]
+    let status = Command::new("cp")
+        .args(["--reflink=always", "--"])
+        .arg(abs)
+        .arg(&dest)
+        .status()
+        .map_err(|e| format!("cp --reflink=always failed: {e}"))?;
+
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        let _ = (abs, &dest);
+        return Err("CoW clone unsupported on this OS".to_string());
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        if !status.success() {
+            let _ = fs::remove_file(&dest);
+            return Err("filesystem does not support copy-on-write clone".to_string());
+        }
+        restrict_file_0600(&dest)?;
+        Ok(dest)
+    }
+}
+
+fn restore_cow_clone(clone_path: &Path, target: &Path) -> Result<u64, String> {
+    if !clone_path.is_file() {
+        return Err(format!(
+            "CoW snapshot missing at {}",
+            clone_path.display()
+        ));
+    }
+    if let Some(parent) = target.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let ok = Command::new("cp")
+            .args(["-c", "-f", "--"])
+            .arg(clone_path)
+            .arg(target)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if ok {
+            return Ok(fs::metadata(target).map(|m| m.len()).unwrap_or(0));
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let ok = Command::new("cp")
+            .args(["--reflink=auto", "-f", "--"])
+            .arg(clone_path)
+            .arg(target)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if ok {
+            return Ok(fs::metadata(target).map(|m| m.len()).unwrap_or(0));
+        }
+    }
+
+    fs::copy(clone_path, target)
+        .map_err(|e| format!("failed restoring CoW snapshot to {}: {e}", target.display()))
+}
+
+fn is_safe_native_undo_cmd(argv: &[String]) -> bool {
+    let Some(bin) = argv.first().map(|s| s.as_str()) else {
+        return false;
+    };
+    match bin {
+        "git" => {
+            // Allow only `git [-C <dir>] (reset --soft <ref> | checkout <ref> | stash pop)`
+            let rest = if argv.get(1).map(|s| s.as_str()) == Some("-C") && argv.len() >= 4 {
+                &argv[3..]
+            } else {
+                &argv[1..]
+            };
+            match rest {
+                [a, b, r] if a == "reset" && b == "--soft" && !r.starts_with('-') => true,
+                [a, r] if a == "checkout" && !r.starts_with('-') => true,
+                [a, b] if a == "stash" && b == "pop" => true,
+                _ => false,
+            }
+        }
+        "docker" => matches!(
+            argv,
+            [_, act, container]
+                if matches!(act.as_str(), "start" | "stop")
+                    && !container.is_empty()
+                    && !container.starts_with('-')
+        ),
+        "kubectl" => {
+            argv.len() >= 4
+                && argv[1] == "rollout"
+                && argv[2] == "undo"
+                && argv.iter().skip(3).all(|a| !a.contains(';') && !a.contains('|'))
+        }
+        _ => false,
+    }
+}
+
+/// Captures pre-mutation file state before `Write`/`Edit`/`append`/`truncate`/`delete` or DB writes.
+/// Delegates to native primitives first:
+/// 1. OS Copy-on-Write (`cp -c` APFS / `--reflink=always`) for databases & large files (0 extra bytes).
+/// 2. Detached shadow Git object store (`~/.tapy/undo.git` via `git hash-object -w`) for source/config files
+///    (compressed, deduplicated, zero pollution of user's `.git` repo).
+/// 3. Pure-Rust inline base64 fallback (up to 4 MiB) if `git` and CoW are unavailable.
 pub fn save_file_undo_snapshot(path: &Path, source: &str, label: &str) -> Option<String> {
     save_file_undo_snapshot_in(&tapy_home(), path, source, label)
 }
@@ -697,31 +955,134 @@ pub fn save_file_undo_snapshot_in(
         std::env::current_dir().ok()?.join(path)
     };
 
-    let (existed, content_b64) = if abs.is_file() {
-        let meta = fs::metadata(&abs).ok()?;
-        if meta.len() > MAX_UNDO_FILE_BYTES {
-            return None;
-        }
-        let bytes = fs::read(&abs).ok()?;
-        (true, Some(base64_encode(&bytes)))
-    } else {
-        (false, None)
-    };
-
     let id = next_id("undo");
+    let mut existed = false;
+    let mut storage = "absent".to_string();
+    let mut size_bytes: Option<u64> = None;
+    let mut git_blob: Option<String> = None;
+    let mut cow_path: Option<String> = None;
+    let mut content_b64: Option<String> = None;
+
+    if abs.is_file() {
+        existed = true;
+        let meta = fs::metadata(&abs).ok()?;
+        let len = meta.len();
+        size_bytes = Some(len);
+
+        let prefer_cow = should_prefer_cow(&abs, len);
+        let mut captured = false;
+
+        // 1. Prefer native 0-byte CoW clone for DBs & large files.
+        if prefer_cow {
+            if let Ok(cloned) = create_cow_clone(home, &abs, &id) {
+                storage = "cow-clone".to_string();
+                cow_path = Some(cloned.display().to_string());
+                captured = true;
+            }
+        }
+
+        // 2. Delegate to detached shadow Git object store (`~/.tapy/undo.git`) for deduplicated,
+        //    zlib-compressed storage without touching the user's real `.git` repo.
+        if !captured && len <= MAX_GIT_UNDO_FILE_BYTES {
+            if let Ok(oid) = store_file_in_shadow_git(home, &abs) {
+                storage = "git-blob".to_string();
+                git_blob = Some(oid);
+                captured = true;
+            }
+        }
+
+        // 3. Try CoW clone as secondary native option if git isn't installed.
+        if !captured && !prefer_cow {
+            if let Ok(cloned) = create_cow_clone(home, &abs, &id) {
+                storage = "cow-clone".to_string();
+                cow_path = Some(cloned.display().to_string());
+                captured = true;
+            }
+        }
+
+        // 4. Pure-Rust inline base64 fallback for small files when neither git nor CoW is available.
+        if !captured {
+            if len > MAX_UNDO_FILE_BYTES {
+                return None;
+            }
+            let bytes = fs::read(&abs).ok()?;
+            storage = "inline-b64".to_string();
+            content_b64 = Some(base64_encode(&bytes));
+        }
+    }
+
     let snap = UndoSnapshot {
         id: id.clone(),
         ts_ms: now_ms(),
         source: source.to_string(),
         kind: "file".to_string(),
+        storage,
         label: label.to_string(),
         path: Some(abs.display().to_string()),
         existed,
+        size_bytes,
+        git_blob,
+        cow_path,
         content_b64,
         redis_addr: None,
         redis_key: None,
         redis_prev: None,
         redis_pttl_ms: None,
+        undo_cwd: None,
+        undo_cmd: None,
+        restored: false,
+    };
+    write_undo_snapshot_in(home, &snap).ok()?;
+    Some(id)
+}
+
+/// Captures a native tool rollback command (e.g. `git reset --soft <sha>`, `docker start <name>`)
+/// so `tapy undo` delegates directly to the target tool's native undo mechanism with zero duplication.
+pub fn save_native_cmd_undo_snapshot(
+    source: &str,
+    storage: &str,
+    label: &str,
+    target_path: Option<&str>,
+    cwd: Option<&str>,
+    cmd: Vec<String>,
+) -> Option<String> {
+    save_native_cmd_undo_snapshot_in(&tapy_home(), source, storage, label, target_path, cwd, cmd)
+}
+
+pub fn save_native_cmd_undo_snapshot_in(
+    home: &Path,
+    source: &str,
+    storage: &str,
+    label: &str,
+    target_path: Option<&str>,
+    cwd: Option<&str>,
+    cmd: Vec<String>,
+) -> Option<String> {
+    if !is_safe_native_undo_cmd(&cmd) {
+        return None;
+    }
+    let dir = home.join("undo");
+    fs::create_dir_all(&dir).ok()?;
+    let id = next_id("undo");
+    let snap = UndoSnapshot {
+        id: id.clone(),
+        ts_ms: now_ms(),
+        source: source.to_string(),
+        kind: "native-cmd".to_string(),
+        storage: storage.to_string(),
+        label: label.to_string(),
+        path: target_path.map(String::from),
+        existed: true,
+        size_bytes: None,
+        git_blob: None,
+        cow_path: None,
+        content_b64: None,
+        redis_addr: None,
+        redis_key: None,
+        redis_prev: None,
+        redis_pttl_ms: None,
+        undo_cwd: cwd.map(String::from),
+        undo_cmd: Some(cmd),
         restored: false,
     };
     write_undo_snapshot_in(home, &snap).ok()?;
@@ -744,14 +1105,20 @@ pub fn save_redis_undo_snapshot(
         ts_ms: now_ms(),
         source: source.to_string(),
         kind: "redis".to_string(),
+        storage: "redis".to_string(),
         label: format!("redis://{addr} key '{key}'"),
         path: None,
         existed: prev_value.is_some(),
+        size_bytes: None,
+        git_blob: None,
+        cow_path: None,
         content_b64: None,
         redis_addr: Some(addr.to_string()),
         redis_key: Some(key.to_string()),
         redis_prev: prev_value,
         redis_pttl_ms: prev_pttl_ms,
+        undo_cwd: None,
+        undo_cmd: None,
         restored: false,
     };
     write_undo_snapshot(&snap).ok()?;
@@ -765,22 +1132,27 @@ fn write_undo_snapshot(snap: &UndoSnapshot) -> Result<(), String> {
 fn write_undo_snapshot_in(home: &Path, snap: &UndoSnapshot) -> Result<(), String> {
     let dir = home.join("undo");
     fs::create_dir_all(&dir).map_err(|e| format!("failed creating undo dir: {e}"))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&dir, fs::Permissions::from_mode(0o700))
-            .map_err(|e| format!("failed restricting undo dir permissions: {e}"))?;
-    }
+    restrict_dir_0700(&dir)?;
     let mut map = BTreeMap::new();
     map.insert("id".into(), JsonValue::String(snap.id.clone()));
     map.insert("ts_ms".into(), JsonValue::Number(snap.ts_ms as f64));
     map.insert("source".into(), JsonValue::String(snap.source.clone()));
     map.insert("kind".into(), JsonValue::String(snap.kind.clone()));
+    map.insert("storage".into(), JsonValue::String(snap.storage.clone()));
     map.insert("label".into(), JsonValue::String(snap.label.clone()));
     map.insert("existed".into(), JsonValue::Bool(snap.existed));
     map.insert("restored".into(), JsonValue::Bool(snap.restored));
     if let Some(p) = &snap.path {
         map.insert("path".into(), JsonValue::String(p.clone()));
+    }
+    if let Some(sz) = snap.size_bytes {
+        map.insert("size_bytes".into(), JsonValue::Number(sz as f64));
+    }
+    if let Some(oid) = &snap.git_blob {
+        map.insert("git_blob".into(), JsonValue::String(oid.clone()));
+    }
+    if let Some(cow) = &snap.cow_path {
+        map.insert("cow_path".into(), JsonValue::String(cow.clone()));
     }
     if let Some(b) = &snap.content_b64 {
         map.insert("content_b64".into(), JsonValue::String(b.clone()));
@@ -797,6 +1169,15 @@ fn write_undo_snapshot_in(home: &Path, snap: &UndoSnapshot) -> Result<(), String
     if let Some(ttl) = snap.redis_pttl_ms {
         map.insert("redis_pttl_ms".into(), JsonValue::Number(ttl as f64));
     }
+    if let Some(cwd) = &snap.undo_cwd {
+        map.insert("undo_cwd".into(), JsonValue::String(cwd.clone()));
+    }
+    if let Some(cmd) = &snap.undo_cmd {
+        map.insert(
+            "undo_cmd".into(),
+            JsonValue::Array(cmd.iter().map(|s| JsonValue::String(s.clone())).collect()),
+        );
+    }
 
     let file = dir.join(format!("{}.json", snap.id));
     let data = JsonValue::Object(map).to_json_string();
@@ -810,12 +1191,7 @@ fn write_undo_snapshot_in(home: &Path, snap: &UndoSnapshot) -> Result<(), String
     let mut output = options
         .open(&file)
         .map_err(|e| format!("failed opening undo snapshot: {e}"))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&file, fs::Permissions::from_mode(0o600))
-            .map_err(|e| format!("failed restricting undo snapshot permissions: {e}"))?;
-    }
+    restrict_file_0600(&file)?;
     output
         .set_len(0)
         .map_err(|e| format!("failed truncating undo snapshot: {e}"))?;
@@ -832,15 +1208,55 @@ fn read_undo_snapshot(path: &Path) -> Option<UndoSnapshot> {
         _ => 0,
     };
     let bool_field = |k: &str| matches!(v.get(k), Some(JsonValue::Bool(true)));
+    let kind = v.get_str("kind").unwrap_or("file").to_string();
+    let existed = bool_field("existed");
+    let git_blob = v.get_str("git_blob").map(String::from);
+    let cow_path = v.get_str("cow_path").map(String::from);
+    let content_b64 = v.get_str("content_b64").map(String::from);
+    let storage = v.get_str("storage").map(String::from).unwrap_or_else(|| {
+        if kind == "redis" {
+            "redis".to_string()
+        } else if kind == "native-cmd" {
+            "native-cmd".to_string()
+        } else if !existed {
+            "absent".to_string()
+        } else if git_blob.is_some() {
+            "git-blob".to_string()
+        } else if cow_path.is_some() {
+            "cow-clone".to_string()
+        } else {
+            "inline-b64".to_string()
+        }
+    });
+    let undo_cmd = match v.get("undo_cmd") {
+        Some(JsonValue::Array(items)) => {
+            let args: Vec<String> = items
+                .iter()
+                .filter_map(|i| match i {
+                    JsonValue::String(s) => Some(s.clone()),
+                    _ => None,
+                })
+                .collect();
+            if args.is_empty() { None } else { Some(args) }
+        }
+        _ => None,
+    };
     Some(UndoSnapshot {
         id: v.get_str("id")?.to_string(),
         ts_ms,
         source: v.get_str("source").unwrap_or("cli").to_string(),
-        kind: v.get_str("kind").unwrap_or("file").to_string(),
+        kind,
+        storage,
         label: v.get_str("label").unwrap_or("").to_string(),
         path: v.get_str("path").map(String::from),
-        existed: bool_field("existed"),
-        content_b64: v.get_str("content_b64").map(String::from),
+        existed,
+        size_bytes: v.get("size_bytes").and_then(|v| match v {
+            JsonValue::Number(n) if *n >= 0.0 => Some(*n as u64),
+            _ => None,
+        }),
+        git_blob,
+        cow_path,
+        content_b64,
         redis_addr: v.get_str("redis_addr").map(String::from),
         redis_key: v.get_str("redis_key").map(String::from),
         redis_prev: v.get_str("redis_prev").map(String::from),
@@ -848,6 +1264,8 @@ fn read_undo_snapshot(path: &Path) -> Option<UndoSnapshot> {
             JsonValue::Number(n) => Some(*n as i64),
             _ => None,
         }),
+        undo_cwd: v.get_str("undo_cwd").map(String::from),
+        undo_cmd,
         restored: bool_field("restored"),
     })
 }
@@ -872,6 +1290,14 @@ pub fn list_undo_snapshots_in(home: &Path) -> Vec<UndoSnapshot> {
 }
 
 pub fn apply_undo_snapshot(snap: &UndoSnapshot, dry_run: bool) -> Result<String, String> {
+    apply_undo_snapshot_in(&tapy_home(), snap, dry_run)
+}
+
+pub fn apply_undo_snapshot_in(
+    home: &Path,
+    snap: &UndoSnapshot,
+    dry_run: bool,
+) -> Result<String, String> {
     match snap.kind.as_str() {
         "file" => {
             let target = snap
@@ -880,14 +1306,55 @@ pub fn apply_undo_snapshot(snap: &UndoSnapshot, dry_run: bool) -> Result<String,
                 .ok_or_else(|| "Undo snapshot missing file path".to_string())?;
             let path = Path::new(target);
             if snap.existed {
-                let b64 = snap
-                    .content_b64
-                    .as_deref()
-                    .ok_or_else(|| "Undo snapshot missing previous file bytes".to_string())?;
-                let bytes = base64_decode(b64)?;
+                if let Some(cow) = snap.cow_path.as_deref() {
+                    let cow_file = Path::new(cow);
+                    let sz = snap
+                        .size_bytes
+                        .or_else(|| fs::metadata(cow_file).ok().map(|m| m.len()))
+                        .unwrap_or(0);
+                    if dry_run {
+                        return Ok(format!(
+                            "[dry-run] Would restore {} ({sz} bytes via native CoW clone)",
+                            path.display()
+                        ));
+                    }
+                    let restored_len = restore_cow_clone(cow_file, path)?;
+                    let mut updated = snap.clone();
+                    updated.restored = true;
+                    let _ = write_undo_snapshot_in(home, &updated);
+                    let _ = append_audit_in(
+                        home,
+                        AuditInput {
+                            source: "undo",
+                            target,
+                            action: "restore_file_cow",
+                            tier: SafetyTier::Mutate,
+                            decision: "allowed",
+                            payload: &snap.id,
+                            reason: "",
+                            duration_ms: 0,
+                            undo_id: None,
+                        },
+                    );
+                    return Ok(format!(
+                        "Restored {} ({restored_len} bytes via native CoW clone) from {}",
+                        path.display(),
+                        snap.id
+                    ));
+                }
+
+                let (bytes, backend_note) = if let Some(oid) = snap.git_blob.as_deref() {
+                    let b = read_file_from_shadow_git(home, oid)?;
+                    (b, format!("git blob {}", &oid[..oid.len().min(10)]))
+                } else if let Some(b64) = snap.content_b64.as_deref() {
+                    (base64_decode(b64)?, "inline snapshot".to_string())
+                } else {
+                    return Err("Undo snapshot missing previous file bytes".to_string());
+                };
+
                 if dry_run {
                     return Ok(format!(
-                        "[dry-run] Would restore {} ({} bytes)",
+                        "[dry-run] Would restore {} ({} bytes via {backend_note})",
                         path.display(),
                         bytes.len()
                     ));
@@ -899,20 +1366,23 @@ pub fn apply_undo_snapshot(snap: &UndoSnapshot, dry_run: bool) -> Result<String,
                     .map_err(|e| format!("failed restoring {}: {e}", path.display()))?;
                 let mut updated = snap.clone();
                 updated.restored = true;
-                let _ = write_undo_snapshot(&updated);
-                let _ = append_audit(AuditInput {
-                    source: "undo",
-                    target,
-                    action: "restore_file",
-                    tier: SafetyTier::Mutate,
-                    decision: "allowed",
-                    payload: &snap.id,
-                    reason: "",
-                    duration_ms: 0,
-                    undo_id: None,
-                });
+                let _ = write_undo_snapshot_in(home, &updated);
+                let _ = append_audit_in(
+                    home,
+                    AuditInput {
+                        source: "undo",
+                        target,
+                        action: "restore_file",
+                        tier: SafetyTier::Mutate,
+                        decision: "allowed",
+                        payload: &snap.id,
+                        reason: "",
+                        duration_ms: 0,
+                        undo_id: None,
+                    },
+                );
                 Ok(format!(
-                    "Restored {} ({} bytes) from {}",
+                    "Restored {} ({} bytes via {backend_note}) from {}",
                     path.display(),
                     bytes.len(),
                     snap.id
@@ -930,24 +1400,84 @@ pub fn apply_undo_snapshot(snap: &UndoSnapshot, dry_run: bool) -> Result<String,
                 }
                 let mut updated = snap.clone();
                 updated.restored = true;
-                let _ = write_undo_snapshot(&updated);
-                let _ = append_audit(AuditInput {
-                    source: "undo",
-                    target,
-                    action: "remove_created_file",
-                    tier: SafetyTier::Mutate,
-                    decision: "allowed",
-                    payload: &snap.id,
-                    reason: "",
-                    duration_ms: 0,
-                    undo_id: None,
-                });
+                let _ = write_undo_snapshot_in(home, &updated);
+                let _ = append_audit_in(
+                    home,
+                    AuditInput {
+                        source: "undo",
+                        target,
+                        action: "remove_created_file",
+                        tier: SafetyTier::Mutate,
+                        decision: "allowed",
+                        payload: &snap.id,
+                        reason: "",
+                        duration_ms: 0,
+                        undo_id: None,
+                    },
+                );
                 Ok(format!(
                     "Removed newly created file {} (from {})",
                     path.display(),
                     snap.id
                 ))
             }
+        }
+        "native-cmd" => {
+            let cmd = snap
+                .undo_cmd
+                .as_ref()
+                .filter(|c| !c.is_empty())
+                .ok_or_else(|| "Undo snapshot missing native command".to_string())?;
+            if !is_safe_native_undo_cmd(cmd) {
+                return Err(format!(
+                    "Refusing unsafe native undo command: {}",
+                    cmd.join(" ")
+                ));
+            }
+            let rendered = cmd.join(" ");
+            if dry_run {
+                return Ok(format!("[dry-run] Would run native rollback: `{rendered}`"));
+            }
+            let mut proc = Command::new(&cmd[0]);
+            proc.args(&cmd[1..]);
+            if let Some(cwd) = snap.undo_cwd.as_deref() {
+                proc.current_dir(cwd);
+            }
+            let out = proc
+                .output()
+                .map_err(|e| format!("failed running `{rendered}`: {e}"))?;
+            if !out.status.success() {
+                let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                return Err(format!(
+                    "native rollback `{rendered}` failed: {}",
+                    if stderr.is_empty() {
+                        format!("exit {}", out.status)
+                    } else {
+                        stderr
+                    }
+                ));
+            }
+            let mut updated = snap.clone();
+            updated.restored = true;
+            let _ = write_undo_snapshot_in(home, &updated);
+            let _ = append_audit_in(
+                home,
+                AuditInput {
+                    source: "undo",
+                    target: snap.path.as_deref().unwrap_or(&snap.label),
+                    action: "native_rollback",
+                    tier: SafetyTier::Mutate,
+                    decision: "allowed",
+                    payload: &rendered,
+                    reason: "",
+                    duration_ms: 0,
+                    undo_id: None,
+                },
+            );
+            Ok(format!(
+                "Executed native rollback `{rendered}` ({})",
+                snap.id
+            ))
         }
         "redis" => {
             let addr = snap
@@ -973,21 +1503,171 @@ pub fn apply_undo_snapshot(snap: &UndoSnapshot, dry_run: bool) -> Result<String,
             crate::drivers::redis::send_raw_redis_cmd(addr, &cmd)?;
             let mut updated = snap.clone();
             updated.restored = true;
-            let _ = write_undo_snapshot(&updated);
-            let _ = append_audit(AuditInput {
-                source: "undo",
-                target: &format!("redis://{addr}"),
-                action: "restore_redis_key",
-                tier: SafetyTier::Mutate,
-                decision: "allowed",
-                payload: key,
-                reason: "",
-                duration_ms: 0,
-                undo_id: None,
-            });
+            let _ = write_undo_snapshot_in(home, &updated);
+            let _ = append_audit_in(
+                home,
+                AuditInput {
+                    source: "undo",
+                    target: &format!("redis://{addr}"),
+                    action: "restore_redis_key",
+                    tier: SafetyTier::Mutate,
+                    decision: "allowed",
+                    payload: key,
+                    reason: "",
+                    duration_ms: 0,
+                    undo_id: None,
+                },
+            );
             Ok(format!("Restored redis://{addr} key '{key}' ({})", snap.id))
         }
         other => Err(format!("Unsupported undo snapshot kind '{other}'")),
+    }
+}
+
+/// Shows a native unified diff (via `git diff --no-index`) between a saved snapshot and current state.
+pub fn diff_undo_snapshot_in(home: &Path, snap: &UndoSnapshot) -> Result<String, String> {
+    if snap.kind != "file" {
+        return apply_undo_snapshot_in(home, snap, true);
+    }
+    let target = snap
+        .path
+        .as_deref()
+        .ok_or_else(|| "Undo snapshot missing file path".to_string())?;
+    let current_path = Path::new(target);
+
+    if !snap.existed {
+        let cur_sz = fs::metadata(current_path).map(|m| m.len()).unwrap_or(0);
+        return Ok(format!(
+            "Snapshot {} ({}): file did not exist before mutation (current: {} — {} bytes).",
+            snap.id,
+            snap.storage,
+            current_path.display(),
+            cur_sz
+        ));
+    }
+
+    if is_binary_or_db_extension(current_path) || snap.cow_path.is_some() {
+        let before_bytes = if let Some(cow) = snap.cow_path.as_deref() {
+            fs::read(cow).ok()
+        } else if let Some(oid) = snap.git_blob.as_deref() {
+            read_file_from_shadow_git(home, oid).ok()
+        } else {
+            snap.content_b64
+                .as_deref()
+                .and_then(|b| base64_decode(b).ok())
+        };
+        let after_bytes = fs::read(current_path).ok();
+        let before_info = match &before_bytes {
+            Some(b) => format!("{} bytes (sha256:{})", b.len(), &sha256_hex(b)[..12]),
+            None => "unavailable".to_string(),
+        };
+        let after_info = match &after_bytes {
+            Some(b) => format!("{} bytes (sha256:{})", b.len(), &sha256_hex(b)[..12]),
+            None => "deleted".to_string(),
+        };
+        let status = if before_bytes.is_some() && before_bytes == after_bytes {
+            "unchanged"
+        } else {
+            "modified"
+        };
+        return Ok(format!(
+            "Binary/DB snapshot {} [{}] for {} ({status}):\n  before: {before_info}\n  now:    {after_info}",
+            snap.id,
+            snap.storage,
+            current_path.display()
+        ));
+    }
+
+    let before_bytes = if let Some(oid) = snap.git_blob.as_deref() {
+        read_file_from_shadow_git(home, oid)?
+    } else if let Some(b64) = snap.content_b64.as_deref() {
+        base64_decode(b64)?
+    } else {
+        return Err("Undo snapshot has no readable file bytes".to_string());
+    };
+
+    if !current_path.exists() {
+        return Ok(format!(
+            "File {} was deleted after snapshot {} ({} bytes saved via {}).",
+            current_path.display(),
+            snap.id,
+            before_bytes.len(),
+            snap.storage
+        ));
+    }
+
+    let tmp_before = home.join(format!(".undo-diff-{}.tmp", std::process::id()));
+    fs::write(&tmp_before, &before_bytes)
+        .map_err(|e| format!("failed staging diff temp file: {e}"))?;
+    let _ = restrict_file_0600(&tmp_before);
+
+    let diff_out = Command::new("git")
+        .args(["diff", "--no-index", "--"])
+        .arg(&tmp_before)
+        .arg(current_path)
+        .output();
+    let _ = fs::remove_file(&tmp_before);
+
+    match diff_out {
+        Ok(out) => {
+            let text = String::from_utf8_lossy(&out.stdout).to_string();
+            if text.trim().is_empty() {
+                Ok(format!(
+                    "No differences — {} matches snapshot {} ({}).",
+                    current_path.display(),
+                    snap.id,
+                    snap.storage
+                ))
+            } else {
+                Ok(text)
+            }
+        }
+        Err(_) => Ok(format!(
+            "Snapshot {} ({}) saved {} bytes; current file has {} bytes (install `git` for unified diff).",
+            snap.id,
+            snap.storage,
+            before_bytes.len(),
+            fs::metadata(current_path).map(|m| m.len()).unwrap_or(0)
+        )),
+    }
+}
+
+/// Runs native `git gc` on `~/.tapy/undo.git` and prunes CoW clone files for already-restored snapshots.
+pub fn gc_undo_store_in(home: &Path) -> Result<String, String> {
+    let mut notes = Vec::new();
+    let git_dir = shadow_git_dir(home);
+    if git_dir.join("HEAD").is_file() {
+        let out = Command::new("git")
+            .arg("--git-dir")
+            .arg(&git_dir)
+            .args(["gc", "--quiet"])
+            .output();
+        match out {
+            Ok(o) if o.status.success() => notes.push("packed ~/.tapy/undo.git via `git gc`".into()),
+            Ok(o) => notes.push(format!(
+                "git gc warning: {}",
+                String::from_utf8_lossy(&o.stderr).trim()
+            )),
+            Err(e) => notes.push(format!("git gc skipped: {e}")),
+        }
+    }
+    let snaps = list_undo_snapshots_in(home);
+    let mut removed_cow = 0usize;
+    for s in snaps.iter().filter(|s| s.restored) {
+        if let Some(cow) = s.cow_path.as_deref() {
+            let p = Path::new(cow);
+            if p.is_file() && fs::remove_file(p).is_ok() {
+                removed_cow += 1;
+            }
+        }
+    }
+    if removed_cow > 0 {
+        notes.push(format!("removed {removed_cow} restored CoW clone(s)"));
+    }
+    if notes.is_empty() {
+        Ok("Undo store already clean.".to_string())
+    } else {
+        Ok(notes.join("; "))
     }
 }
 
@@ -1022,9 +1702,24 @@ fn redis_undo_command(
 
 pub fn run_undo_cmd(args: &[String]) {
     let list_only = args.iter().any(|a| a == "--list" || a == "list");
+    let show_diff = args.iter().any(|a| a == "--diff" || a == "diff");
+    let run_gc = args.iter().any(|a| a == "--gc" || a == "gc");
     let dry_run = args.iter().any(|a| a == "--dry-run");
     let auto_yes = args.iter().any(|a| a == "-y" || a == "--yes");
-    let requested_id = args.iter().find(|a| !a.starts_with('-') && *a != "list");
+    let requested_id = args
+        .iter()
+        .find(|a| !a.starts_with('-') && !matches!(a.as_str(), "list" | "diff" | "gc"));
+
+    if run_gc {
+        match gc_undo_store_in(&tapy_home()) {
+            Ok(msg) => println!("\x1b[1;32m✓\x1b[0m {msg}"),
+            Err(err) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
 
     let snaps = list_undo_snapshots();
     if list_only {
@@ -1049,8 +1744,8 @@ pub fn run_undo_cmd(args: &[String]) {
                 .or(s.redis_key.as_deref())
                 .unwrap_or(&s.label);
             println!(
-                "  {state} \x1b[1m{}\x1b[0m  ({})  {}  \x1b[2m{}\x1b[0m",
-                s.id, s.source, target, s.label
+                "  {state} \x1b[1m{}\x1b[0m  \x1b[36m[{}]\x1b[0m  ({})  {}  \x1b[2m{}\x1b[0m",
+                s.id, s.storage, s.source, target, s.label
             );
         }
         return;
@@ -1066,6 +1761,17 @@ pub fn run_undo_cmd(args: &[String]) {
         println!("No pending undo snapshots found. Run `tapy undo --list` to inspect history.");
         return;
     };
+
+    if show_diff {
+        match diff_undo_snapshot_in(&tapy_home(), snap) {
+            Ok(diff) => println!("{diff}"),
+            Err(err) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
 
     if dry_run {
         match apply_undo_snapshot(snap, true) {
@@ -1243,12 +1949,13 @@ mod tests {
 
         let snaps = list_undo_snapshots_in(&tmp);
         let snap = snaps.iter().find(|s| s.id == undo_id).unwrap();
-        // Restore using dry-run + actual bytes check without touching process-global TAPY_HOME.
-        let preview = apply_undo_snapshot(snap, true).unwrap();
+        // Restore using dry-run + real `apply_undo_snapshot_in` without touching global TAPY_HOME.
+        let preview = apply_undo_snapshot_in(&tmp, snap, true).unwrap();
         assert!(preview.contains("Would restore"));
-        let restored_bytes = base64_decode(snap.content_b64.as_deref().unwrap()).unwrap();
-        fs::write(&sample_file, &restored_bytes).unwrap();
+        let msg = apply_undo_snapshot_in(&tmp, snap, false).unwrap();
+        assert!(msg.contains("Restored"));
         assert_eq!(fs::read_to_string(&sample_file).unwrap(), "original v1");
+        assert_eq!(verify_audit_chain_in(&tmp).unwrap(), 3);
 
         // Tampering with audit.jsonl must fail verification.
         let log_path = tmp.join("audit.jsonl");
@@ -1257,6 +1964,139 @@ mod tests {
             .replace("DROP TABLE users", "SELECT 1");
         fs::write(&log_path, tampered).unwrap();
         assert!(verify_audit_chain_in(&tmp).is_err());
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn shadow_git_blob_deduplicates_diffs_and_restores_file() {
+        let tmp = std::env::temp_dir().join(format!("tapy_git_undo_test_{}", now_ms()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+
+        let target = tmp.join("app.rs");
+        fs::write(&target, "fn main() {\n    println!(\"v1\");\n}\n").unwrap();
+
+        let id1 = save_file_undo_snapshot_in(&tmp, &target, "tap-agent", "Edit 1").unwrap();
+        let id2 = save_file_undo_snapshot_in(&tmp, &target, "tap-agent", "Edit 2").unwrap();
+        let snaps = list_undo_snapshots_in(&tmp);
+        let s1 = snaps.iter().find(|s| s.id == id1).unwrap();
+        let s2 = snaps.iter().find(|s| s.id == id2).unwrap();
+
+        // When git is installed, snapshots delegate to detached `~/.tapy/undo.git` with deduplicated OIDs.
+        if Command::new("git").arg("--version").output().is_ok() {
+            assert_eq!(s1.storage, "git-blob");
+            assert!(s1.content_b64.is_none());
+            assert_eq!(s1.git_blob, s2.git_blob);
+            assert!(tmp.join("undo.git").join("HEAD").is_file());
+        }
+
+        fs::write(&target, "fn main() {\n    println!(\"broken\");\n}\n").unwrap();
+        let diff = diff_undo_snapshot_in(&tmp, s1).unwrap();
+        assert!(diff.contains("broken") || diff.contains("v1"));
+
+        let restored = apply_undo_snapshot_in(&tmp, s1, false).unwrap();
+        assert!(restored.contains("Restored"));
+        assert!(fs::read_to_string(&target).unwrap().contains("v1"));
+
+        let gc_msg = gc_undo_store_in(&tmp).unwrap();
+        assert!(!gc_msg.is_empty());
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn cow_clone_captures_and_restores_database_file() {
+        let tmp = std::env::temp_dir().join(format!("tapy_cow_undo_test_{}", now_ms()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+
+        let db_file = tmp.join("app.sqlite");
+        let original = b"SQLite format 3\0test-db-payload-v1";
+        fs::write(&db_file, original).unwrap();
+
+        let id = save_file_undo_snapshot_in(&tmp, &db_file, "cli", "sqlite DELETE").unwrap();
+        let snaps = list_undo_snapshots_in(&tmp);
+        let snap = snaps.iter().find(|s| s.id == id).unwrap();
+        assert!(matches!(
+            snap.storage.as_str(),
+            "cow-clone" | "git-blob" | "inline-b64"
+        ));
+
+        fs::write(&db_file, b"CORRUPTED").unwrap();
+        let diff = diff_undo_snapshot_in(&tmp, snap).unwrap();
+        assert!(diff.contains("modified"));
+
+        let msg = apply_undo_snapshot_in(&tmp, snap, false).unwrap();
+        assert!(msg.contains("Restored"));
+        assert_eq!(fs::read(&db_file).unwrap(), original);
+
+        let _ = gc_undo_store_in(&tmp);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn native_cmd_undo_validates_allowlist_and_blocks_unsafe_cmds() {
+        assert!(is_safe_native_undo_cmd(&[
+            "git".into(),
+            "-C".into(),
+            "/tmp/repo".into(),
+            "reset".into(),
+            "--soft".into(),
+            "HEAD~1".into()
+        ]));
+        assert!(is_safe_native_undo_cmd(&[
+            "docker".into(),
+            "start".into(),
+            "api".into()
+        ]));
+        assert!(!is_safe_native_undo_cmd(&[
+            "git".into(),
+            "reset".into(),
+            "--hard".into(),
+            "HEAD~1".into()
+        ]));
+        assert!(!is_safe_native_undo_cmd(&[
+            "rm".into(),
+            "-rf".into(),
+            "/".into()
+        ]));
+        assert!(!is_safe_native_undo_cmd(&[
+            "docker".into(),
+            "rm".into(),
+            "api".into()
+        ]));
+
+        let tmp = std::env::temp_dir().join(format!("tapy_native_cmd_undo_{}", now_ms()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+
+        assert!(save_native_cmd_undo_snapshot_in(
+            &tmp,
+            "cli",
+            "native-git",
+            "unsafe",
+            None,
+            None,
+            vec!["git".into(), "reset".into(), "--hard".into(), "HEAD~1".into()],
+        )
+        .is_none());
+
+        let id = save_native_cmd_undo_snapshot_in(
+            &tmp,
+            "cli",
+            "native-docker",
+            "docker://api stop",
+            Some("docker://api"),
+            None,
+            vec!["docker".into(), "start".into(), "api".into()],
+        )
+        .unwrap();
+        let snaps = list_undo_snapshots_in(&tmp);
+        let snap = snaps.iter().find(|s| s.id == id).unwrap();
+        assert_eq!(snap.storage, "native-docker");
+        let preview = apply_undo_snapshot_in(&tmp, snap, true).unwrap();
+        assert!(preview.contains("docker start api"));
 
         let _ = fs::remove_dir_all(&tmp);
     }

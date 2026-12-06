@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Native-First Undo Engine (`src/audit.rs`, `src/drivers/mod.rs`, `src/server.rs`, `src/overlay.html`):**
+  - **Detached Shadow Git Object Store (`~/.tapy/undo.git`):** Regular file snapshots delegate to native `git hash-object -w` / `git cat-file blob` for zlib-compressed, deduplicated storage across dirty/untracked/non-Git files without ever touching the user's real `.git/`, `HEAD`, `index`, or `git stash`.
+  - **0-Byte Native Copy-on-Write Clones (`~/.tapy/undo-cow/`):** SQLite, DuckDB, and large/binary files delegate to macOS APFS `cp -c` (or Linux `cp --reflink=always`) for instant zero-extra-byte snapshots with no 4 MiB ceiling, falling back cleanly to shadow Git or pure-Rust inline snapshots when unavailable.
+  - **Native Driver Rollback Delegation:** Captures allowlisted native rollbacks for `git://` (`reset --soft`, `checkout`, `stash pop`), `docker://` (`start` ↔ `stop`), `db://sqlite://`, and `duckdb://` alongside `file://`, `project://`, agent hooks, and `redis://`.
+  - **New Undo CLI Flags:** `tapy undo --diff [id]` (unified `git diff` for text files or SHA-256 size comparison for binary/DB files), `tapy undo --gc` (runs native `git gc` on `~/.tapy/undo.git` and prunes restored CoW clones), and storage backend badges (`[git-blob]`, `[cow-clone]`, `[native-git]`, `[native-docker]`, `[redis]`) in both CLI `--list` and the macOS Dock Undo tab.
 - **3-Tab Native macOS Dock HUD (`src/overlay.html`, `src/overlay_helper.swift`, `src/server.rs`):**
   - Segmented **`tapy` · `Wiretap` · `Undo`** tabs with live audit stream, detected agent badges, 1-click **Read-Only Lock** (`/api/policy/lock` toggling `block_mutate` in `~/.tapy/policy.toml`), and 1-click rollback (`/api/undo`).
   - **Hands-Free Live Talk (`⌘⇧V`):** Interactive voice orb with cancellable barge-in TTS (`src/voice.rs`) and natural plain-text completions (`complete_text_with_fallback` + 30s cached brain discovery in `src/llm.rs`).

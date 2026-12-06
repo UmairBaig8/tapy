@@ -1742,6 +1742,7 @@ fn handle_api_tap(state: &ServerState) -> String {
             m.insert("ts_ms".into(), JsonValue::Number(s.ts_ms as f64));
             m.insert("source".into(), JsonValue::String(s.source));
             m.insert("kind".into(), JsonValue::String(s.kind));
+            m.insert("storage".into(), JsonValue::String(s.storage));
             m.insert("label".into(), JsonValue::String(s.label));
             m.insert("existed".into(), JsonValue::Bool(s.existed));
             m.insert("restored".into(), JsonValue::Bool(s.restored));

@@ -308,8 +308,8 @@ impl DriverRegistry {
             });
         }
 
-        // Capture pre-mutation file snapshot for `tapy undo` on file/project writes.
-        let undo_id = maybe_capture_driver_undo(req);
+        // Capture native pre-mutation undo snapshot (`git`, APFS/reflink CoW, or native rollback cmd).
+        let undo_id = maybe_capture_driver_undo(req, tier);
         let res = driver.act(req);
         let elapsed = t0.elapsed().as_millis() as u64;
         let source = if policy.non_interactive { "mcp" } else { "cli" };
@@ -345,9 +345,14 @@ impl DriverRegistry {
     }
 }
 
-fn maybe_capture_driver_undo(req: &ActionRequest) -> Option<String> {
+fn maybe_capture_driver_undo(req: &ActionRequest, tier: SafetyTier) -> Option<String> {
+    if tier == SafetyTier::Read {
+        return None;
+    }
+    let act = req.action.trim().to_ascii_lowercase();
+
+    // 1. Direct file & project mutations -> detached shadow Git blob or CoW clone.
     if let Some(path_str) = req.uri.strip_prefix("file://") {
-        let act = req.action.trim().to_ascii_lowercase();
         if matches!(act.as_str(), "append" | "truncate" | "delete" | "write") {
             return crate::audit::save_file_undo_snapshot(
                 std::path::Path::new(path_str),
@@ -356,7 +361,7 @@ fn maybe_capture_driver_undo(req: &ActionRequest) -> Option<String> {
             );
         }
     }
-    if req.uri.starts_with("project://") && req.action.trim().eq_ignore_ascii_case("write") {
+    if req.uri.starts_with("project://") && act == "write" {
         // Payload format for project:// write: `<rel_path>\n<content>` or `<rel_path> <content>`.
         if let Some(first_line) = req.payload.lines().next() {
             let rel = first_line.trim();
@@ -372,7 +377,132 @@ fn maybe_capture_driver_undo(req: &ActionRequest) -> Option<String> {
             }
         }
     }
+
+    // 2. Local SQLite / DuckDB mutations -> instant 0-byte APFS/reflink CoW clone.
+    if let Some(db_path) = req
+        .uri
+        .strip_prefix("db://sqlite://")
+        .or_else(|| req.uri.strip_prefix("db://duckdb://"))
+        .or_else(|| req.uri.strip_prefix("duckdb://"))
+    {
+        let p = std::path::Path::new(db_path);
+        if p.is_file() {
+            return crate::audit::save_file_undo_snapshot(
+                p,
+                "cli",
+                &format!("{} {act}", req.uri),
+            );
+        }
+    }
+
+    // 3. Git mutations -> delegate rollback natively to Git (`reset --soft`, `checkout`, `stash pop`).
+    if let Some(repo_path) = req.uri.strip_prefix("git://").filter(|p| !p.is_empty()) {
+        match act.as_str() {
+            "commit" => {
+                if let Some(head) = git_stdout(repo_path, &["rev-parse", "HEAD"]) {
+                    return crate::audit::save_native_cmd_undo_snapshot(
+                        "cli",
+                        "native-git",
+                        &format!("git commit in {repo_path}"),
+                        Some(&req.uri),
+                        None,
+                        vec![
+                            "git".into(),
+                            "-C".into(),
+                            repo_path.into(),
+                            "reset".into(),
+                            "--soft".into(),
+                            head,
+                        ],
+                    );
+                }
+            }
+            "checkout" => {
+                let prev = git_stdout(repo_path, &["symbolic-ref", "--short", "HEAD"])
+                    .or_else(|| git_stdout(repo_path, &["rev-parse", "HEAD"]));
+                if let Some(prev_ref) = prev {
+                    return crate::audit::save_native_cmd_undo_snapshot(
+                        "cli",
+                        "native-git",
+                        &format!("git checkout in {repo_path}"),
+                        Some(&req.uri),
+                        None,
+                        vec![
+                            "git".into(),
+                            "-C".into(),
+                            repo_path.into(),
+                            "checkout".into(),
+                            prev_ref,
+                        ],
+                    );
+                }
+            }
+            "stash" => {
+                let p = req.payload.trim().to_ascii_lowercase();
+                if p.is_empty() || p.starts_with("push") || p.starts_with("-m") {
+                    return crate::audit::save_native_cmd_undo_snapshot(
+                        "cli",
+                        "native-git",
+                        &format!("git stash in {repo_path}"),
+                        Some(&req.uri),
+                        None,
+                        vec![
+                            "git".into(),
+                            "-C".into(),
+                            repo_path.into(),
+                            "stash".into(),
+                            "pop".into(),
+                        ],
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // 4. Docker container stop/start -> delegate inverse action natively to Docker.
+    if let Some(rest) = req.uri.strip_prefix("docker://") {
+        let container = rest
+            .trim_matches('/')
+            .split('/')
+            .next()
+            .filter(|s| !s.is_empty())
+            .or_else(|| req.payload.split_whitespace().next())
+            .unwrap_or("");
+        if !container.is_empty() && !container.starts_with('-') {
+            let inverse = match act.as_str() {
+                "stop" => Some("start"),
+                "start" => Some("stop"),
+                _ => None,
+            };
+            if let Some(inv) = inverse {
+                return crate::audit::save_native_cmd_undo_snapshot(
+                    "cli",
+                    "native-docker",
+                    &format!("docker://{container} {act}"),
+                    Some(&req.uri),
+                    None,
+                    vec!["docker".into(), inv.into(), container.into()],
+                );
+            }
+        }
+    }
+
     None
+}
+
+fn git_stdout(repo_path: &str, args: &[&str]) -> Option<String> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(repo_path)
+        .args(args)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if text.is_empty() { None } else { Some(text) }
 }
 
 pub fn truncate(s: &str, max_chars: usize) -> String {

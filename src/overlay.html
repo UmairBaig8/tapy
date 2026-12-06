@@ -1080,8 +1080,8 @@
   <div class="pane" id="pane-undo">
     <div class="panel-head">
       <div class="panel-status">
-        <span class="panel-title">1-Click File &amp; Redis Undo</span>
-        <span class="panel-sub">Pre-mutation snapshots (files ≤ 4 MiB &amp; Redis keys)</span>
+        <span class="panel-title">1-Click Native Undo</span>
+        <span class="panel-sub">Shadow Git blobs · 0-byte APFS CoW DB clones · Git/Docker/Redis rollbacks</span>
       </div>
       <button type="button" class="lock-btn" id="refreshUndoBtn">Refresh</button>
     </div>
@@ -1650,7 +1650,7 @@
       undoBadge.className = 'tab-badge' + (activeSnaps > 0 ? ' ok' : '');
 
       if (snaps.length === 0) {
-        undoList.innerHTML = '<div class="empty-note">No undo snapshots recorded yet.<br>Agent file edits (≤ 4 MiB) &amp; <code>tapy act redis://</code> writes appear here automatically.</div>';
+        undoList.innerHTML = '<div class="empty-note">No undo snapshots recorded yet.<br>Files (shadow Git), DBs (0-byte CoW), Git, Docker &amp; Redis mutations appear here automatically.</div>';
       } else {
         snaps.forEach(s => {
           const row = document.createElement('div');
@@ -1659,7 +1659,7 @@
           row.innerHTML =
             '<div class="undo-info">' +
               '<span class="undo-label">' + escapeHtml(name) + '</span>' +
-              '<span class="undo-meta">' + escapeHtml(s.kind + ' · ' + s.source + ' · ' + formatRelTime(s.ts_ms)) + '</span>' +
+              '<span class="undo-meta">' + escapeHtml((s.storage || s.kind) + ' · ' + s.source + ' · ' + formatRelTime(s.ts_ms)) + '</span>' +
             '</div>';
           const btn = document.createElement('button');
           btn.type = 'button';
