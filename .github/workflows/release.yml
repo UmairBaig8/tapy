@@ -94,3 +94,100 @@ jobs:
               --title "tapy $TAG" \
               --generate-notes
           fi
+
+  update-homebrew:
+    name: Update Homebrew Tap
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Check HOMEBREW_TAP_TOKEN secret
+        id: check
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::HOMEBREW_TAP_TOKEN secret not set — skipping automatic UmairBaig8/homebrew-tap formula bump."
+          else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release artifacts
+        if: steps.check.outputs.has_token == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Bump Formula/tapy.rb in UmairBaig8/homebrew-tap
+        if: steps.check.outputs.has_token == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          SHA_MAC_ARM=$(sha256sum artifacts/tapy-aarch64-apple-darwin.tar.gz | awk '{print $1}')
+          SHA_MAC_X64=$(sha256sum artifacts/tapy-x86_64-apple-darwin.tar.gz | awk '{print $1}')
+          SHA_LIN_ARM=$(sha256sum artifacts/tapy-aarch64-unknown-linux-gnu.tar.gz | awk '{print $1}')
+          SHA_LIN_X64=$(sha256sum artifacts/tapy-x86_64-unknown-linux-gnu.tar.gz | awk '{print $1}')
+
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/UmairBaig8/homebrew-tap.git" tap-repo
+          cat > tap-repo/Formula/tapy.rb <<EOF
+          class Tapy < Formula
+            desc "Universal zero-config Rust wiretap, Shadow Git undo, 0-byte SQLite CoW & 27+ driver sidecar"
+            homepage "https://umairbaig8.github.io/tapy/"
+            version "${VERSION}"
+            license "MIT"
+
+            on_macos do
+              if Hardware::CPU.arm?
+                url "https://github.com/UmairBaig8/tapy/releases/download/${TAG}/tapy-aarch64-apple-darwin.tar.gz"
+                sha256 "${SHA_MAC_ARM}"
+              else
+                url "https://github.com/UmairBaig8/tapy/releases/download/${TAG}/tapy-x86_64-apple-darwin.tar.gz"
+                sha256 "${SHA_MAC_X64}"
+              end
+            end
+
+            on_linux do
+              if Hardware::CPU.arm?
+                url "https://github.com/UmairBaig8/tapy/releases/download/${TAG}/tapy-aarch64-unknown-linux-gnu.tar.gz"
+                sha256 "${SHA_LIN_ARM}"
+              else
+                url "https://github.com/UmairBaig8/tapy/releases/download/${TAG}/tapy-x86_64-unknown-linux-gnu.tar.gz"
+                sha256 "${SHA_LIN_X64}"
+              end
+            end
+
+            def install
+              bin.install "tapy"
+            end
+
+            def caveats
+              <<~EOS
+                Get started in seconds:
+                  tapy demo list           # explore 10 SHA-256 verified live demos
+                  tapy tap                 # scan MCP servers, coding agents & open local ports
+                  tapy tap on              # wrap Claude Code, Cursor, Gemini, AGY & MCPs (.tapy.bak)
+                  tapy drivers search      # install verified community TOML drivers on demand
+                  tapy dock                # launch macOS Menu Bar + floating sidecar (⌘⇧T)
+              EOS
+            end
+
+            test do
+              assert_match "tapy", shell_output("#{bin}/tapy --help")
+            end
+          end
+          EOF
+
+          cd tap-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet Formula/tapy.rb; then
+            echo "Formula/tapy.rb already up to date."
+          else
+            git add Formula/tapy.rb
+            git commit -m "chore(tapy): bump formula to ${TAG}"
+            git push origin HEAD
+          fi
