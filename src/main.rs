@@ -212,25 +212,36 @@ fn run_drivers_cmd(args: &[String]) {
 
 fn run_hub_cmd(args: &[String]) {
     match args.first().map(String::as_str) {
-        Some("add") => {
-            let Some(repo) = args.get(1) else {
-                eprintln!("Usage: tapy hub add <github_owner/repo | git_url>");
-                eprintln!("Example: tapy hub add wshobson/agents");
+        Some("search") | Some("browse") | Some("discover") | Some("registry") => {
+            let query = args.get(1).map(String::as_str);
+            if let Err(err) = registry::search_remote_hubs(query) {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
                 std::process::exit(1);
-            };
-            match catalog::add_catalog_repo(repo) {
-                Ok((path, count)) => {
-                    println!(
-                        "\x1b[1;32m✓\x1b[0m Synced \x1b[1m{count}\x1b[0m agent(s)/skill(s) from {repo} ({})",
-                        path.display()
-                    );
-                    println!("  Browse with: \x1b[1mtapy hub list [query]\x1b[0m  or  \x1b[1mtapy hub match\x1b[0m");
-                }
-                Err(err) => {
-                    eprintln!("\x1b[1;31merror:\x1b[0m {err}");
-                    std::process::exit(1);
+            }
+        }
+        Some("add") | Some("install") => {
+            if args.len() < 2 {
+                eprintln!("Usage: tapy hub add <hub_id | github_owner/repo | git_url> [...]");
+                eprintln!("Examples: tapy hub add humanizer superpowers");
+                eprintln!("          tapy hub search          # browse 28 curated agent/skill hubs");
+                std::process::exit(1);
+            }
+            for raw in &args[1..] {
+                let repo = registry::resolve_hub_shorthand(raw);
+                match catalog::add_catalog_repo(&repo) {
+                    Ok((path, count)) => {
+                        println!(
+                            "\x1b[1;32m✓\x1b[0m Synced \x1b[1m{count}\x1b[0m agent(s)/skill(s) from {repo} ({})",
+                            path.display()
+                        );
+                    }
+                    Err(err) => {
+                        eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                        std::process::exit(1);
+                    }
                 }
             }
+            println!("  Browse installed: \x1b[1mtapy hub list [query]\x1b[0m  or  \x1b[1mtapy hub match\x1b[0m");
         }
         Some("update") => match catalog::update_all_catalogs() {
             Ok(list) if list.is_empty() => {
@@ -334,7 +345,7 @@ fn run_hub_cmd(args: &[String]) {
             }
         }
         Some(other) => {
-            eprintln!("Unknown hub subcommand '{other}'. Use: add | list | match | update | remove");
+            eprintln!("Unknown hub subcommand '{other}'. Use: search | add | list | match | update | remove");
             std::process::exit(1);
         }
     }
@@ -1308,8 +1319,9 @@ USAGE:
   tapy setup [--reset | --status]      Zero-config interactive multi-brain setup & environment check
   tapy mcp                             Run stdio JSON-RPC MCP server (for Cursor, Claude, Antigravity, devbox)
   tapy skill [--mcp-config|--install DIR] Print universal SKILL.md, MCP config JSON, or install skill
-  tapy hub add <owner/repo>            Shallow-clone GitHub agents/skills catalog (e.g. wshobson/agents)
-  tapy hub list [query] | match | update Browse, stack-match, or update runtime Git agents & skills
+  tapy hub search [query]              Browse 28 curated GitHub agent & skill hubs (humanizer, superpowers, anthropic-skills…)
+  tapy hub add <id|owner/repo> [...]   Shallow-clone curated hub by short ID or GitHub repo (e.g. `tapy hub add humanizer`)
+  tapy hub list [query] | match | update Browse, stack-match, or update installed runtime agents & skills
   tapy [--agent NAME|--skill NAME] \"..\" Run any command with a runtime specialist agent or skill persona
   tapy remember \"<note>\" [--dir DIR]   Save a persistent memory note scoped to this project
   tapy memory [--dir DIR] [--clear]    View or clear saved per-project memory & recent turns

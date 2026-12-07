@@ -266,7 +266,7 @@ tapy undo --gc                        # Pack ~/.tapy/shadows/*.git & undo.git vi
 | `tapy clean <rel_cache>` | `--dir DIR` | Allowlisted cache deletion (always requires typing `CONFIRM`) |
 | `tapy mcp` | — | Stdio JSON-RPC MCP server (7 tools; destructive actions always blocked) |
 | `tapy skill` | `--mcp-config`, `--install DIR` | Print `SKILL.md`, print MCP config JSON, or install into coding agents |
-| `tapy hub` | `add <owner/repo>`, `list [q]`, `match`, `update`, `remove` | Runtime Git specialist agent/skill catalog manager |
+| `tapy hub` | `search [q]`, `add <id\|owner/repo>`, `list [q]`, `match`, `update`, `remove` | Browse 28 curated agent/skill hubs (`humanizer`, `superpowers`, `anthropic-skills`, `trailofbits-skills`…) & manage installed catalogs |
 | `tapy update` | `upgrade`, `--check` | SHA-256 verified self-updater from GitHub Releases |
 
 <details>

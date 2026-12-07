@@ -132,6 +132,37 @@ DRIVERS = [
     {"id": "homeassistant", "scheme": "ha://", "category": "iot", "summary": "Home Assistant REST API driver for sensors & smart devices", "path": "drivers/homeassistant.toml", "requires": ["curl", "$HA_URL", "$HA_TOKEN"]},
 ]
 
+HUBS = [
+    {"id": "humanizer", "repo": "blader/humanizer", "category": "writing", "summary": "Remove AI writing patterns and tells from prose & social posts"},
+    {"id": "superpowers", "repo": "obra/superpowers", "category": "engineering", "summary": "Agentic skills framework & disciplined software engineering workflow"},
+    {"id": "anthropic-skills", "repo": "anthropics/skills", "category": "official", "summary": "Official Anthropic public Agent Skills catalog"},
+    {"id": "openai-skills", "repo": "openai/skills", "category": "official", "summary": "Official OpenAI Codex curated Skills catalog"},
+    {"id": "vercel-skills", "repo": "vercel-labs/agent-skills", "category": "official", "summary": "Official Vercel agent skills for Next.js, React & web performance"},
+    {"id": "wshobson-agents", "repo": "wshobson/agents", "category": "engineering", "summary": "100+ specialist agents, skills, plugins & commands across stacks"},
+    {"id": "mattpocock-skills", "repo": "mattpocock/skills", "category": "engineering", "summary": "Pragmatic engineering & TypeScript skills by Matt Pocock"},
+    {"id": "addyosmani-skills", "repo": "addyosmani/agent-skills", "category": "engineering", "summary": "Production-grade web & software engineering skills by Addy Osmani"},
+    {"id": "karpathy-skills", "repo": "multica-ai/andrej-karpathy-skills", "category": "engineering", "summary": "Coding-agent behavioral guidelines inspired by Andrej Karpathy"},
+    {"id": "ecc", "repo": "affaan-m/ECC", "category": "engineering", "summary": "Agent harness skills, instincts, memory & security workflows"},
+    {"id": "voltagent-subagents", "repo": "VoltAgent/awesome-claude-code-subagents", "category": "engineering", "summary": "100+ specialized engineering subagents across languages & infra"},
+    {"id": "caveman", "repo": "JuliusBrussee/caveman", "category": "productivity", "summary": "Token-saving compressed output skill for coding agents"},
+    {"id": "i-have-adhd", "repo": "ayghri/i-have-adhd", "category": "productivity", "summary": "Direct, answer-first output skill that stops agents burying the point"},
+    {"id": "ui-ux-pro-max", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "category": "design", "summary": "UI/UX design intelligence skill across web & mobile platforms"},
+    {"id": "taste-skill", "repo": "Leonxlnx/taste-skill", "category": "design", "summary": "Art direction & visual review skills to avoid generic AI pages"},
+    {"id": "hallmark", "repo": "Nutlope/hallmark", "category": "design", "summary": "Anti-AI-slop web design skill for Claude Code, Cursor & Codex"},
+    {"id": "emilkowalski-skills", "repo": "emilkowalski/skills", "category": "design", "summary": "UI polish, motion & design-engineering skills by Emil Kowalski"},
+    {"id": "trailofbits-skills", "repo": "trailofbits/skills", "category": "security", "summary": "Trail of Bits security research, code audit & vulnerability skills"},
+    {"id": "cloudflare-audit", "repo": "cloudflare/security-audit-skill", "category": "security", "summary": "Multi-phase security audit skill with verified machine-readable findings"},
+    {"id": "cloudflare-skills", "repo": "cloudflare/skills", "category": "cloud", "summary": "Official Cloudflare skills for Workers, KV, D1 & edge apps"},
+    {"id": "supabase-skills", "repo": "supabase/agent-skills", "category": "cloud", "summary": "Official Supabase skills for Postgres, Auth, RLS & Edge Functions"},
+    {"id": "expo-skills", "repo": "expo/skills", "category": "mobile", "summary": "Official Expo & React Native skills for EAS & mobile builds"},
+    {"id": "obsidian-skills", "repo": "obsidianmd/obsidian-skills", "category": "knowledge", "summary": "Official Obsidian skills for Markdown, Bases & JSON Canvas"},
+    {"id": "graphify", "repo": "Graphify-Labs/graphify", "category": "architecture", "summary": "Deterministic AST knowledge-graph skill for any codebase"},
+    {"id": "archify", "repo": "tt-a1i/archify", "category": "architecture", "summary": "Interactive architecture diagrams & PR walkthrough skill"},
+    {"id": "marketingskills", "repo": "coreyhaines31/marketingskills", "category": "growth", "summary": "Marketing skills: copywriting, CRO, SEO, analytics & growth"},
+    {"id": "last30days", "repo": "mvanhorn/last30days-skill", "category": "research", "summary": "Social & trend research skill across Reddit, X, HN & YouTube"},
+    {"id": "scientific-skills", "repo": "K-Dense-AI/scientific-agent-skills", "category": "research", "summary": "177+ validated scientific skills for biology, chemistry & medicine"},
+]
+
 
 def sha256_file(rel_path: str) -> str:
     data = (ROOT / rel_path).read_bytes()
@@ -141,10 +172,10 @@ def sha256_file(rel_path: str) -> str:
 def main():
     demos_out = [{**d, "sha256": sha256_file(d["path"])} for d in DEMOS]
     drivers_out = [{**d, "sha256": sha256_file(d["path"])} for d in DRIVERS]
-    manifest = {"version": "1", "demos": demos_out, "drivers": drivers_out}
+    manifest = {"version": "1", "demos": demos_out, "drivers": drivers_out, "hubs": HUBS}
     out_path = ROOT / "manifest.json"
     out_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {out_path} ({len(demos_out)} demos, {len(drivers_out)} drivers)")
+    print(f"Wrote {out_path} ({len(demos_out)} demos, {len(drivers_out)} drivers, {len(HUBS)} hubs)")
 
 
 if __name__ == "__main__":

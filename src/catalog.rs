@@ -259,10 +259,13 @@ pub fn search_items<'a>(items: &'a [CatalogItem], query: &str) -> Vec<&'a Catalo
     scored.into_iter().map(|(_, it)| it).collect()
 }
 
-/// Scans BOTH `wshobson/agents` plugin layouts (`plugins/*/agents`, `plugins/*/skills`, `plugins/*/commands`)
-/// AND standard repo layouts (`agents/`, `skills/`, `.agents/skills/`).
+/// Scans `wshobson/agents` plugin layouts (`plugins/*/agents`, `plugins/*/skills`, `plugins/*/commands`),
+/// standard layouts (`agents/`, `skills/`, `.agents/skills/`, `.claude/skills/`, `commands/`),
+/// nested skill groups (`skills/<group>/<skill>/SKILL.md`), top-level `<skill>/SKILL.md`,
+/// and single-skill repos (`SKILL.md` or `CLAUDE.md` at repo root).
 pub fn scan_repo_items(repo_root: &Path, source_label: &str) -> Vec<CatalogItem> {
     let mut items = Vec::new();
+    let mut seen_paths = std::collections::HashSet::new();
 
     // 1. `plugins/<plugin>/{agents,skills,commands}` (wshobson/agents & Claude plugin marketplace format)
     let plugins_dir = repo_root.join("plugins");
@@ -296,30 +299,114 @@ pub fn scan_repo_items(repo_root: &Path, source_label: &str) -> Vec<CatalogItem>
         }
     }
 
-    // 2. Top-level standard layouts (`agents/`, `skills/`, `.agents/skills/`, `commands/`)
-    scan_md_folder(
-        &repo_root.join("agents"),
-        CatalogKind::Agent,
-        source_label,
-        None,
-        &mut items,
-    );
-    scan_skills_folder(&repo_root.join("skills"), source_label, None, &mut items);
-    scan_skills_folder(
-        &repo_root.join(".agents/skills"),
-        source_label,
-        None,
-        &mut items,
-    );
-    scan_md_folder(
-        &repo_root.join("commands"),
-        CatalogKind::Command,
-        source_label,
-        None,
-        &mut items,
-    );
+    // 2. Top-level & `.claude/` / `.agents/` standard layouts
+    for rel in ["agents", ".claude/agents", "categories"] {
+        scan_md_folder_recursive(
+            &repo_root.join(rel),
+            CatalogKind::Agent,
+            source_label,
+            None,
+            &mut items,
+            2,
+        );
+    }
+    for rel in ["skills", ".agents/skills", ".claude/skills"] {
+        scan_skills_folder(&repo_root.join(rel), source_label, None, &mut items);
+    }
+    for rel in ["commands", ".claude/commands"] {
+        scan_md_folder(
+            &repo_root.join(rel),
+            CatalogKind::Command,
+            source_label,
+            None,
+            &mut items,
+        );
+    }
 
+    // 3. Top-level `<skill-name>/SKILL.md` directories (e.g. anthropics/skills, mattpocock/skills)
+    scan_skills_folder(repo_root, source_label, None, &mut items);
+
+    // 4. Single-skill repo with root `SKILL.md` (e.g. blader/humanizer, Nutlope/hallmark)
+    let root_skill = repo_root.join("SKILL.md");
+    if root_skill.is_file() {
+        let fallback = source_label
+            .rsplit('-')
+            .next()
+            .unwrap_or(source_label)
+            .to_string();
+        let (name, desc) = parse_md_metadata(&root_skill, &fallback);
+        items.push(CatalogItem {
+            name,
+            kind: CatalogKind::Skill,
+            description: desc,
+            source_repo: source_label.to_string(),
+            plugin: None,
+            path: root_skill,
+        });
+    } else if items.is_empty() {
+        // Fallback for single-file behavioral repos (e.g. CLAUDE.md at root)
+        let root_claude = repo_root.join("CLAUDE.md");
+        if root_claude.is_file() {
+            let fallback = source_label.to_string();
+            let (name, desc) = parse_md_metadata(&root_claude, &fallback);
+            items.push(CatalogItem {
+                name,
+                kind: CatalogKind::Skill,
+                description: desc,
+                source_repo: source_label.to_string(),
+                plugin: None,
+                path: root_claude,
+            });
+        }
+    }
+
+    // Deduplicate by canonical/raw path
+    items.retain(|it| seen_paths.insert(it.path.clone()));
     items
+}
+
+fn scan_md_folder_recursive(
+    dir: &Path,
+    kind: CatalogKind,
+    source_repo: &str,
+    plugin: Option<&str>,
+    out: &mut Vec<CatalogItem>,
+    max_depth: usize,
+) {
+    let Ok(rd) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in rd.flatten() {
+        let path = entry.path();
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if ft.is_dir() && max_depth > 1 {
+            let sub = entry.file_name().to_string_lossy().to_string();
+            if sub.starts_with('.') {
+                continue;
+            }
+            scan_md_folder_recursive(&path, kind, source_repo, plugin.or(Some(&sub)), out, max_depth - 1);
+            continue;
+        }
+        if !ft.is_file() {
+            continue;
+        }
+        let fname = entry.file_name().to_string_lossy().to_string();
+        if !fname.ends_with(".md") || fname.eq_ignore_ascii_case("README.md") {
+            continue;
+        }
+        let fallback_name = fname.trim_end_matches(".md").to_string();
+        let (name, desc) = parse_md_metadata(&path, &fallback_name);
+        out.push(CatalogItem {
+            name,
+            kind,
+            description: desc,
+            source_repo: source_repo.to_string(),
+            plugin: plugin.map(String::from),
+            path,
+        });
+    }
 }
 
 fn scan_md_folder(
@@ -367,20 +454,46 @@ fn scan_skills_folder(
         if !entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             continue;
         }
-        let skill_md = entry.path().join("SKILL.md");
-        if !skill_md.is_file() {
+        let folder_name = entry.file_name().to_string_lossy().to_string();
+        if folder_name == ".git" || folder_name == "node_modules" || folder_name == "target" {
             continue;
         }
-        let fallback_name = entry.file_name().to_string_lossy().to_string();
-        let (name, desc) = parse_md_metadata(&skill_md, &fallback_name);
-        out.push(CatalogItem {
-            name,
-            kind: CatalogKind::Skill,
-            description: desc,
-            source_repo: source_repo.to_string(),
-            plugin: plugin.map(String::from),
-            path: skill_md,
-        });
+        let sub_path = entry.path();
+        let skill_md = sub_path.join("SKILL.md");
+        if skill_md.is_file() {
+            let (name, desc) = parse_md_metadata(&skill_md, &folder_name);
+            out.push(CatalogItem {
+                name,
+                kind: CatalogKind::Skill,
+                description: desc,
+                source_repo: source_repo.to_string(),
+                plugin: plugin.map(String::from),
+                path: skill_md,
+            });
+            continue;
+        }
+        // Support 1-level nested skill categories (e.g. openai/skills `skills/.curated/<name>/SKILL.md`)
+        if let Ok(sub_rd) = fs::read_dir(&sub_path) {
+            for child in sub_rd.flatten() {
+                if !child.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                    continue;
+                }
+                let nested_md = child.path().join("SKILL.md");
+                if !nested_md.is_file() {
+                    continue;
+                }
+                let fallback = child.file_name().to_string_lossy().to_string();
+                let (name, desc) = parse_md_metadata(&nested_md, &fallback);
+                out.push(CatalogItem {
+                    name,
+                    kind: CatalogKind::Skill,
+                    description: desc,
+                    source_repo: source_repo.to_string(),
+                    plugin: plugin.map(String::from).or_else(|| Some(folder_name.clone())),
+                    path: nested_md,
+                });
+            }
+        }
     }
 }
 
@@ -437,16 +550,40 @@ fn parse_md_metadata(path: &Path, fallback_name: &str) -> (String, String) {
     if let Some(rest) = content.strip_prefix("---") {
         if let Some(end) = rest.find("\n---") {
             let fm = &rest[..end];
+            let mut in_desc_block = false;
+            let mut block_parts: Vec<&str> = Vec::new();
             for line in fm.lines() {
+                if in_desc_block {
+                    if line.starts_with(' ') || line.starts_with('\t') {
+                        let t = line.trim();
+                        if !t.is_empty() {
+                            block_parts.push(t);
+                        }
+                        continue;
+                    } else {
+                        in_desc_block = false;
+                        if !block_parts.is_empty() {
+                            desc = truncate(&block_parts.join(" "), 110);
+                        }
+                    }
+                }
                 if let Some((k, v)) = line.split_once(':') {
                     let key = k.trim();
                     let val = v.trim().trim_matches('"').trim_matches('\'');
                     if key == "name" && !val.is_empty() {
                         name = val.to_string();
-                    } else if key == "description" && !val.is_empty() {
-                        desc = truncate(val, 110);
+                    } else if key == "description" {
+                        if matches!(val, "" | "|" | "|-" | "|+" | ">" | ">-" | ">+") {
+                            in_desc_block = true;
+                            block_parts.clear();
+                        } else {
+                            desc = truncate(val, 110);
+                        }
                     }
                 }
+            }
+            if in_desc_block && !block_parts.is_empty() {
+                desc = truncate(&block_parts.join(" "), 110);
             }
         }
     }

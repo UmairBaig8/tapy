@@ -53,10 +53,19 @@ pub struct RegistryDriver {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistryHub {
+    pub id: String,
+    pub repo: String,
+    pub category: String,
+    pub summary: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegistryManifest {
     pub version: String,
     pub demos: Vec<RegistryDemo>,
     pub drivers: Vec<RegistryDriver>,
+    pub hubs: Vec<RegistryHub>,
 }
 
 pub fn demos_cache_dir() -> PathBuf {
@@ -286,10 +295,31 @@ pub fn parse_manifest_json(raw: &str) -> Result<RegistryManifest, String> {
         }
     }
 
+    let mut hubs = Vec::new();
+    if let Some(arr) = root.get("hubs").and_then(|v| v.as_array()) {
+        for item in arr {
+            let id = item
+                .get_str("id")
+                .ok_or_else(|| "Hub entry missing 'id'".to_string())?
+                .to_string();
+            let repo = item
+                .get_str("repo")
+                .ok_or_else(|| format!("Hub '{id}' missing 'repo'"))?
+                .to_string();
+            hubs.push(RegistryHub {
+                id,
+                repo,
+                category: item.get_str("category").unwrap_or("general").to_string(),
+                summary: item.get_str("summary").unwrap_or("").to_string(),
+            });
+        }
+    }
+
     Ok(RegistryManifest {
         version,
         demos,
         drivers,
+        hubs,
     })
 }
 
@@ -712,6 +742,75 @@ pub fn update_registry_drivers() -> Result<(), String> {
     Ok(())
 }
 
+// ============================================================================
+// Curated Agent & Skill Hub Directory (`tapy hub search/browse` + short-id add)
+// ============================================================================
+
+pub fn resolve_hub_shorthand(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.contains('/') || trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return trimmed.to_string();
+    }
+    if let Ok((manifest, _)) = load_manifest() {
+        if let Some(h) = manifest
+            .hubs
+            .iter()
+            .find(|h| h.id.eq_ignore_ascii_case(trimmed))
+        {
+            return h.repo.clone();
+        }
+    }
+    trimmed.to_string()
+}
+
+pub fn search_remote_hubs(query: Option<&str>) -> Result<(), String> {
+    let (manifest, source) = load_manifest()?;
+    let q = query.unwrap_or("").trim().to_ascii_lowercase();
+    let cat_dir = crate::catalog::catalog_dir();
+
+    let matched: Vec<&RegistryHub> = manifest
+        .hubs
+        .iter()
+        .filter(|h| {
+            q.is_empty()
+                || h.id.to_ascii_lowercase().contains(&q)
+                || h.repo.to_ascii_lowercase().contains(&q)
+                || h.category.to_ascii_lowercase().contains(&q)
+                || h.summary.to_ascii_lowercase().contains(&q)
+        })
+        .collect();
+
+    println!(
+        "\x1b[1;36mtapy hub registry\x1b[0m \x1b[2m· {} curated agent/skill hub(s) · {}\x1b[0m\n",
+        matched.len(),
+        source.label()
+    );
+
+    if matched.is_empty() {
+        println!("  No curated hubs matched '{q}'.");
+        println!("  You can still add any GitHub repo directly: \x1b[1mtapy hub add <owner/repo>\x1b[0m");
+        return Ok(());
+    }
+
+    for h in matched {
+        let slug = h.repo.replace('/', "-");
+        let installed = cat_dir.join(&slug).is_dir();
+        let badge = if installed {
+            "\x1b[32m✓\x1b[0m"
+        } else {
+            "\x1b[2m·\x1b[0m"
+        };
+        println!(
+            "  {badge} \x1b[1m{:<20}\x1b[0m \x1b[36m{:<13}\x1b[0m {} \x1b[2m({})\x1b[0m",
+            h.id, h.category, h.summary, h.repo
+        );
+    }
+
+    println!("\n\x1b[2mInstall any hub by short ID or owner/repo:  tapy hub add humanizer superpowers\x1b[0m");
+    println!("\x1b[2mThen use any skill with:                    tapy --skill humanizer \"...\"\x1b[0m");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -813,6 +912,20 @@ mod tests {
                 !parsed.actions.is_empty(),
                 "driver '{}' must define at least one action",
                 drv.id
+            );
+        }
+
+        assert!(
+            manifest.hubs.len() >= 20,
+            "expected at least 20 curated hubs in manifest, found {}",
+            manifest.hubs.len()
+        );
+        for hub in &manifest.hubs {
+            assert!(
+                hub.repo.contains('/') && !hub.repo.contains(' '),
+                "hub '{}' has invalid repo '{}'",
+                hub.id,
+                hub.repo
             );
         }
     }

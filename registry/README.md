@@ -4,6 +4,7 @@ This directory powers two zero-bloat `tapy` features — keeping the pure-Rust b
 
 1. **Live Demos (`tapy demo`)** — 10 SHA-256 verified scripts anyone can inspect (`tapy demo inspect <name>`) and run live on their own machine (`tapy demo <name>`).
 2. **Community TOML Drivers (`tapy drivers install <name>`)** — declarative `~/.tapy/drivers/*.toml` plugins verified by SHA-256 and TOML-validated before installation.
+3. **Curated Agent & Skill Hubs (`tapy hub search` / `tapy hub add <id>`)** — 28 verified GitHub skill & agent repositories (Anthropic, OpenAI, Vercel, `blader/humanizer`, `obra/superpowers`, Trail of Bits, Cloudflare, Supabase, and more) installable by short ID.
 
 ## Contributing a New Driver or Demo
 1. Add a 20–40 line `.toml` file under `registry/drivers/<name>.toml` (or demo script under `registry/demos/`).
