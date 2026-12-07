@@ -380,7 +380,7 @@ footer a:hover{color:var(--ink)}
     <div>
       <div class="pill in" style="--i:0"><span class="live"></span>Pure Rust std · 0 external crates · MIT<a id="rel" href="https://github.com/UmairBaig8/tapy/releases" style="display:none"></a></div>
       <h1 class="in" style="--i:1">Keep your AI agents. Put a wiretap underneath them.</h1>
-      <p class="sub in" style="--i:2">Claude Code, Cursor, Antigravity and your MCP servers run with <b>no live traffic view, prompt-only guardrails and no file rollback</b>. One 1.3 MB Rust binary blocks destructive calls in 0 ms, signs a SHA-256 audit log, and snapshots edited files (≤ 4 MiB) for 1-command undo.</p>
+      <p class="sub in" style="--i:2">Claude Code, Cursor, Antigravity and your MCP servers run with <b>no live traffic view, prompt-only guardrails and no rollback</b>. One 1.6 MB Rust binary blocks destructive calls in 0 ms, signs a SHA-256 audit log, and gives you Shadow Git line-by-line undo + 0-byte SQLite CoW rollback.</p>
       <div class="install in" style="--i:3">
         <div class="tabs" role="tablist"><i class="ind"></i>
           <button class="tab on" data-cmd="brew install UmairBaig8/tap/tapy">Homebrew</button>
@@ -389,7 +389,7 @@ footer a:hover{color:var(--ink)}
         </div>
         <div class="cmd"><span><i>$</i><em class="it" style="font-style:normal">brew install UmairBaig8/tap/tapy</em></span><button class="copy">Copy</button></div>
       </div>
-      <div class="facts in" style="--i:4"><span><b>1.3 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27</b> built-in drivers</span><span><b>62</b> unit tests</span><span id="dl" hidden><b></b> crates.io downloads</span></div>
+      <div class="facts in" style="--i:4"><span><b>1.6 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27 + 10</b> drivers</span><span><b>80</b> unit tests</span><a href="#demo" style="color:var(--ok);font-weight:600;text-decoration:none">▶ Watch 10 live demos →</a><span id="dl" hidden><b></b> crates.io downloads</span></div>
     </div>
 
     <div class="term in" style="--i:3" aria-label="Interactive tapy wiretap sandbox">
@@ -441,8 +441,8 @@ footer a:hover{color:var(--ink)}
       </article>
 
       <article class="pl st" style="--s:2">
-        <div class="pl-top"><h3>Live wiretap + file-edit undo</h3><span class="stat">SHA-256 · ≤ 4 MiB</span></div>
-        <svg class="viz" viewBox="0 0 460 112" role="img" aria-label="Agents flow through tapy tap into SHA-256 audit log and single-file or Redis-key undo snapshots">
+        <div class="pl-top"><h3>Live wiretap + Shadow Git &amp; CoW undo</h3><span class="stat">SHA-256 · 0-byte CoW</span></div>
+        <svg class="viz" viewBox="0 0 460 112" role="img" aria-label="Agents flow through tapy tap into SHA-256 audit log, Shadow Git line undo, and APFS CoW DB snapshots">
           <rect x="14" y="36" width="112" height="40" rx="8" fill="#161D24" stroke="rgba(255,255,255,.15)"/>
           <text x="70" y="53" text-anchor="middle" fill="#E6ECF1" font-size="10">Claude · Cursor</text>
           <text x="70" y="67" text-anchor="middle" fill="#8A949D" font-size="9.5">AGY · MCP · HTTP</text>
@@ -455,9 +455,9 @@ footer a:hover{color:var(--ink)}
           <rect x="314" y="14" width="132" height="32" rx="7" fill="#131B22" stroke="rgba(61,220,151,.4)"/>
           <text x="380" y="34" text-anchor="middle" fill="#3DDC97" font-size="9.5">audit.jsonl (SHA-256)</text>
           <rect x="314" y="66" width="132" height="32" rx="7" fill="#131B22" stroke="rgba(251,191,36,.4)"/>
-          <text x="380" y="86" text-anchor="middle" fill="#FBBF24" font-size="9.5">undo/ (files &amp; Redis)</text>
+          <text x="380" y="86" text-anchor="middle" fill="#FBBF24" font-size="9.5">Shadow Git + CoW</text>
         </svg>
-        <p><b>Pre-mutation snapshots</b> let <code>tapy undo</code> restore edited files (≤ 4 MiB) &amp; Redis keys; <code>audit --verify</code> checks hashes.</p>
+        <p><b>Line-by-line Shadow Git undo</b> (real <code>.git</code> untouched) + <b>0-byte APFS/reflink SQLite clones</b> &amp; Redis rollback.</p>
       </article>
 
       <article class="pl st" style="--s:3">
@@ -587,26 +587,38 @@ footer a:hover{color:var(--ink)}
 
 <section id="demo" class="flow">
   <div class="wrap">
-    <div class="head st" style="--s:0"><h2 class="h2">39 seconds, recorded by tapy itself.</h2><p class="lead">Every macOS scene was driven by <code>tapy act</code>: multi-brain status, context sniff, TLS read with the safety gate, Apple Reminders, and the Chrome-to-Terminal Dock morph.</p></div>
-    <div class="vid st" style="--s:1"><video controls playsinline preload="metadata" poster="./launch-thumbnail.png"><source src="./launch.mp4" type="video/mp4" /></video></div>
-    <div class="cap st" style="--s:2"><span>1920×1080 · 60 fps · narrated cut</span><a href="./demo.mp4">Watch the raw footage</a></div>
-    <div class="head st" style="--s:3;margin-top:56px"><h3 class="h2" style="font-size:clamp(1.5rem,3vw,2.1rem)">10 live use-case demos (26–27s each · 1080p).</h3><p class="lead">Every demo is runnable live on your own machine via <code>tapy demo &lt;name&gt;</code> (SHA-256 verified from Git) — switch tabs to watch, inspect, or copy the recipe.</p></div>
-    <div class="tools st" style="--s:4;margin-bottom:16px">
-      <div class="flt" id="demoTabs">
-        <button type="button" class="on" data-id="firewall" data-src="./demo-firewall.mp4" data-cap="Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)" data-dl="./demo-firewall.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh">Firewall</button>
-        <button type="button" data-id="line-undo" data-src="./demo-line-undo.mp4" data-cap="Human &amp; AI Line-by-Line Undo · auto Shadow Git, real .git untouched (27s)" data-dl="./demo-line-undo.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/line-undo.sh">Line Undo</button>
-        <button type="button" data-id="sqlite-cow" data-src="./demo-sqlite-cow.mp4" data-cap="0-Byte SQLite Time Machine · macOS APFS cp -c CoW rollback (27s)" data-dl="./demo-sqlite-cow.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/sqlite-cow.sh">SQLite CoW</button>
-        <button type="button" data-id="web-qa" data-src="./demo-web-qa.mp4" data-cap="Live Full-Stack Web QA · cdp:// Chrome form + SQLite verification, zero Playwright (26.5s)" data-dl="./demo-web-qa.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/web-qa.sh">Web QA</button>
-        <button type="button" data-id="mcp-benchmark" data-src="./demo-mcp-benchmark.mp4" data-cap="MCP Bloat Benchmark · 7 tools (~852 tok, 7ms) vs 10 Node/Python MCPs (26.5s)" data-dl="./demo-mcp-benchmark.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/mcp-benchmark.sh">MCP Benchmark</button>
-        <button type="button" data-id="dino" data-src="./dino-demo.mp4" data-cap="Chrome Dino Autopilot · 23 jumps, score 331, 0 crashes via cdp:// (26s)" data-dl="./dino-demo.gif" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/dino.py">Chrome Dino</button>
-        <button type="button" data-id="2048" data-src="./demo-2048.mp4" data-cap="2048 Live Strategy · pure DOM tile reading + Expectimax AI (174 moves · 256 tile · 2,232 pts · 26.5s)" data-dl="./demo-2048.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/2048.py">2048 Live AI</button>
-        <button type="button" data-id="minesweeper" data-src="./demo-minesweeper.mp4" data-cap="Expert Minesweeper (16×30) · CSP + Subset Deduction + precision left/right clicks on minesweeperonline.com (26.5s)" data-dl="./demo-minesweeper.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/minesweeper.py">Minesweeper CSP</button>
-        <button type="button" data-id="wordle" data-src="./demo-wordle.mp4" data-cap="Live Wordle Entropy Solver · 8,506-word Shannon entropy AI solving 2 words back-to-back on wordlegame.org (26.5s)" data-dl="./demo-wordle.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/wordle.py">Wordle Entropy</button>
-        <button type="button" data-id="flappy" data-src="./demo-flappy.mp4" data-cap="Flappy Bird 60Hz Reflex AI · real-time hitbox tracking + TARGET GAP laser (14 pipes · 52 flaps · 0 deaths · 26.6s)" data-dl="./demo-flappy.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/flappy.py">Flappy Bird AI</button>
+    <div class="head st" style="--s:0">
+      <h2 class="h2">10 live demos — run every one on your own machine.</h2>
+      <p class="lead">Start with the <b>5 core engineering demos</b> (compiled firewall, Shadow Git line undo, 0-byte SQLite CoW, full-stack QA, MCP benchmark). The <b>5 browser game cuts</b> aren't game-bot claims — they're visual stress tests proving <code>tapy</code>'s built-in pure-Rust <code>cdp://</code> engine drives live DOM &amp; 60 Hz canvas UIs with <b>0 Playwright and 0 Node</b>.</p>
+    </div>
+    <div class="tools st" style="--s:1;margin-bottom:14px;flex-direction:column;align-items:stretch;gap:10px" id="demoTabs">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#34D399;min-width:128px">Core Product Proof</span>
+        <div class="flt">
+          <button type="button" class="on" data-id="firewall" data-src="./demo-firewall.mp4" data-cap="Prompt-Injection Firewall · compiled Rust SafetyTier blocks DROP TABLE + SHA-256 audit (27s)" data-dl="./demo-firewall.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh">Firewall</button>
+          <button type="button" data-id="line-undo" data-src="./demo-line-undo.mp4" data-cap="Human &amp; AI Line-by-Line Undo · auto Shadow Git, real .git untouched (27s)" data-dl="./demo-line-undo.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/line-undo.sh">Line Undo</button>
+          <button type="button" data-id="sqlite-cow" data-src="./demo-sqlite-cow.mp4" data-cap="0-Byte SQLite Time Machine · macOS APFS cp -c CoW rollback in &lt;10ms (27s)" data-dl="./demo-sqlite-cow.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/sqlite-cow.sh">SQLite CoW</button>
+          <button type="button" data-id="web-qa" data-src="./demo-web-qa.mp4" data-cap="Live Full-Stack Web QA · cdp:// Chrome form + SQLite verification, zero Playwright (26.5s)" data-dl="./demo-web-qa.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/web-qa.sh">Web QA</button>
+          <button type="button" data-id="mcp-benchmark" data-src="./demo-mcp-benchmark.mp4" data-cap="MCP Bloat Benchmark · 7 tools (~826 tok, 7.5ms) vs 10 Node/Python MCPs (26.5s)" data-dl="./demo-mcp-benchmark.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/mcp-benchmark.sh">MCP Benchmark</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#22D3EE;min-width:128px">Zero-Playwright cdp://</span>
+        <div class="flt">
+          <button type="button" data-id="minesweeper" data-src="./demo-minesweeper.mp4" data-cap="cdp:// Stress Test: Minesweeper (16×30) · 480 live DOM cells + precision left/right clicks (26.5s)" data-dl="./demo-minesweeper.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/minesweeper.py">Minesweeper CSP</button>
+          <button type="button" data-id="wordle" data-src="./demo-wordle.mp4" data-cap="cdp:// Stress Test: Wordle SPA · dynamic React DOM transition polling — solved 2 back-to-back (26.5s)" data-dl="./demo-wordle.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/wordle.py">Wordle Entropy</button>
+          <button type="button" data-id="flappy" data-src="./demo-flappy.mp4" data-cap="cdp:// Stress Test: Flappy Bird · 60 Hz hitbox tracking + target laser (14 pipes · 0 deaths · 26.6s)" data-dl="./demo-flappy.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/flappy.py">Flappy Bird AI</button>
+          <button type="button" data-id="2048" data-src="./demo-2048.mp4" data-cap="cdp:// Stress Test: 2048 Grid · live CSS tile parsing + Expectimax loop (174 moves · 2,232 pts · 26.5s)" data-dl="./demo-2048.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/2048.py">2048 Live AI</button>
+          <button type="button" data-id="dino" data-src="./dino-demo.mp4" data-cap="cdp:// Stress Test: Chrome Dino · 60 Hz canvas lookahead (23 jumps · score 331 · 0 crashes · 26s)" data-dl="./dino-demo.gif" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/dino.py">Chrome Dino</button>
+        </div>
       </div>
     </div>
-    <div class="vid st" style="--s:5"><video id="caseVid" controls autoplay loop muted playsinline preload="metadata"><source src="./demo-firewall.mp4" type="video/mp4" /></video></div>
-    <div class="cap st" style="--s:6"><span id="caseCap">Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button type="button" id="caseRun" style="background:rgba(34,211,238,0.12);color:#22D3EE;border:1px solid rgba(34,211,238,0.35);border-radius:999px;padding:4px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;cursor:pointer" title="Click to copy live command">$ tapy demo firewall</button><a id="caseRecipe" href="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh" target="_blank" rel="noopener">View script &amp; recipe</a><a id="caseLink" href="./demo-firewall.mp4">Download MP4</a></span></div>
+    <div class="vid st" style="--s:2"><video id="caseVid" controls autoplay loop muted playsinline preload="metadata"><source src="./demo-firewall.mp4" type="video/mp4" /></video></div>
+    <div class="cap st" style="--s:3"><span id="caseCap">Prompt-Injection Firewall · compiled Rust SafetyTier blocks DROP TABLE + SHA-256 audit (27s)</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button type="button" id="caseRun" style="background:rgba(34,211,238,0.12);color:#22D3EE;border:1px solid rgba(34,211,238,0.35);border-radius:999px;padding:4px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;cursor:pointer" title="Click to copy live command">$ tapy demo firewall</button><a id="caseRecipe" href="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh" target="_blank" rel="noopener">View script &amp; recipe</a><a id="caseLink" href="./demo-firewall.mp4">Download MP4</a></span></div>
+
+    <div class="head st" style="--s:4;margin-top:56px"><h3 class="h2" style="font-size:clamp(1.4rem,2.8vw,2rem)">39-second narrated launch film (choreographed by tapy itself).</h3><p class="lead">Every macOS scene was driven live by <code>tapy act</code>: multi-brain setup, context sniff, TLS read + safety gate, Apple Reminders, and the Chrome-to-Terminal Dock morph.</p></div>
+    <div class="vid st" style="--s:5"><video controls playsinline preload="metadata" poster="./launch-thumbnail.png"><source src="./launch.mp4" type="video/mp4" /></video></div>
+    <div class="cap st" style="--s:6"><span>1920×1080 · 60 fps · narrated cut</span><a href="./demo.mp4">Watch the raw footage</a></div>
     <script>
     (() => {
       const tabs = document.getElementById('demoTabs');

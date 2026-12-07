@@ -427,11 +427,14 @@ tapy update --check</code></pre>
             <tr><td><code>tapy watch &lt;target&gt; [act]</code></td><td>—</td><td>Continuous reactive polling ($0 tokens while unchanged; AI wakes on diff)</td></tr>
             <tr><td><code>tapy tap [target]</code></td><td>—</td><td>Universal wiretap &amp; safety firewall (MCP, coding agents, HTTP/Ollama, Redis, Docker, K8s, CLI, TCP &amp; all drivers)</td></tr>
             <tr><td><code>tapy audit</code></td><td>—</td><td>Tamper-evident SHA-256 hash-chained action ledger (<code>--blocked</code>, <code>--mutations</code>, <code>--verify</code>, <code>--live</code>)</td></tr>
-            <tr><td><code>tapy undo [id]</code></td><td>—</td><td>1-command rollback of reversible file writes (incl. agent hooks) &amp; Redis mutations (<code>--list</code>, <code>--dry-run</code>)</td></tr>
+            <tr><td><code>tapy undo [id|file]</code></td><td>—</td><td>1-command native rollback: auto Shadow Git line-by-line undo (<code>--diff</code>, <code>-p</code>, <code>--pick N</code>, <code>--lines N</code>), 0-byte APFS/reflink SQLite CoW, Redis &amp; Git undo</td></tr>
+            <tr><td><code>tapy checkpoint ["msg"]</code></td><td><code>snap</code></td><td>Save an instant per-project Shadow Git checkpoint (real <code>.git</code> completely untouched)</td></tr>
+            <tr><td><code>tapy shadow [sub]</code></td><td>—</td><td>Inspect, toggle, diff, or restore per-project Shadow Git timeline (<code>status|on|off|log|diff|restore</code>)</td></tr>
+            <tr><td><code>tapy demo [name]</code></td><td><code>demos</code></td><td>List, inspect, or run SHA-256 verified live demos &amp; recipes from Git (<code>list|inspect &lt;name&gt;|&lt;name&gt;</code>)</td></tr>
             <tr><td><code>tapy see [question]</code></td><td><code>vision</code></td><td>Retina screenshot capture or <code>--image PATH</code> multimodal vision</td></tr>
             <tr><td><code>tapy listen</code></td><td><code>voice</code></td><td>Hands-free macOS voice loop (<code>SFSpeechRecognizer</code> + TTS)</td></tr>
             <tr><td><code>tapy speak "&lt;text&gt;"</code></td><td>—</td><td>Speak text aloud using macOS native TTS (<code>--voice NAME</code>)</td></tr>
-            <tr><td><code>tapy drivers</code></td><td>—</td><td>List 27 built-in + custom drivers; <code>--create</code> AI builder or <code>--init</code> scaffold</td></tr>
+            <tr><td><code>tapy drivers</code></td><td>—</td><td>List 27 built-in + custom drivers; <code>search|install|remove|update</code> Git-verified TOML drivers, <code>--create</code> AI builder, or <code>--init</code></td></tr>
             <tr><td><code>tapy remember "&lt;note&gt;"</code></td><td>—</td><td>Save distilled project memory or <code>--global</code> user profile preference</td></tr>
             <tr><td><code>tapy memory</code></td><td>—</td><td>Inspect injected token budget, global profile, project notes, or <code>--clear</code></td></tr>
             <tr><td><code>tapy radar [DIR]</code></td><td>—</td><td>Parallel multi-repo Git &amp; tech stack radar across a workspace</td></tr>
@@ -696,17 +699,30 @@ tapy undo                                    # Roll back the last file edit or R
       </div>
     </section>
 
-    <!-- ── 11. CUSTOM DRIVERS ──────────────────────────────── -->
+    <!-- ── 11. CUSTOM DRIVERS & REGISTRY ───────────────────── -->
     <section class="doc-section" id="custom-drivers">
-      <div class="kicker">Extensibility (Zero Rust Needed)</div>
-      <h2>Custom User Drivers (<code>~/.tapy/drivers/*.toml</code>)</h2>
-      <p>Define your own <code>scheme://</code> driver for internal APIs, Slack webhooks, Home Assistant, Jira, or custom scripts — once saved, it works automatically across <code>act</code>, <code>ask</code>, <code>chat</code>, <code>watch</code>, <code>dock</code>, <code>listen</code>, and <code>mcp</code>.</p>
+      <div class="kicker">Extensibility &amp; Live Demos (Zero Binary Bloat)</div>
+      <h2>Git-Verified TOML Drivers &amp; Live Demos (<code>~/.tapy/</code>)</h2>
+      <p>Keep the core <code>tapy</code> binary at ~1.6 MB forever while adding unlimited SaaS, cloud &amp; internal drivers from Git (all SHA-256 verified and TOML-validated before install) — or run any of the 10 live demos &amp; recipes right on your machine.</p>
 
       <div class="code-wrap">
-        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
-        <pre><code>tapy drivers                                                          # List 27 built-in + custom drivers
+        <div class="code-head"><span>bash — community TOML driver registry</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy drivers search                                                   # Browse 10+ verified community TOML drivers
+tapy drivers install stripe linear cloudflare supabase terraform      # SHA-256 verified install into ~/.tapy/drivers/
+tapy drivers update                                                   # Refresh installed registry drivers
+tapy drivers remove stripe                                            # Remove a custom driver
 tapy drivers --create "tap my Slack webhook in \$SLACK_WEBHOOK_URL"   # Interactive AI TOML builder
 tapy drivers --init mytool                                            # Scaffold ~/.tapy/drivers/mytool.toml</code></pre>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash — live runnable demos &amp; recipes</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy demo list                    # List all 10 SHA-256 verified demos (5 engineering + 5 cdp:// browser)
+tapy demo inspect minesweeper     # Read full script source &amp; real-world pattern before running
+tapy demo firewall                # Run live Prompt-Injection Firewall demo in a safe /tmp sandbox
+tapy demo line-undo               # Run live Shadow Git line-by-line undo demo
+tapy demo sqlite-cow              # Run live 0-byte APFS/reflink SQLite rollback demo
+tapy demo flappy                  # Launch isolated visible Chrome &amp; watch pure-Rust cdp:// live</code></pre>
       </div>
 
       <div class="code-wrap">

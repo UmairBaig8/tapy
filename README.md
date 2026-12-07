@@ -73,6 +73,33 @@
 
 ---
 
+## 10 Live Demos — Watch or Run on Your Own Machine (`tapy demo`)
+
+Every demo below is **SHA-256 verified from Git** and runnable live on your own machine with `tapy demo <name>` (or read the full source first with `tapy demo inspect <name>`). See [docs/recipes/README.md](./docs/recipes/README.md) for walkthroughs and how to adapt each pattern to your own workflow.
+
+### Core Product Proof (5 Engineering & Safety Demos — Safe `/tmp` Sandbox)
+| Demo | Watch (1080p) | Run Live | What It Proves |
+| :--- | :--- | :--- | :--- |
+| **Prompt-Injection Firewall** | [▶ Watch (27s)](https://umairbaig8.github.io/tapy/demo-firewall.mp4) | `tapy demo firewall` | Compiled Rust `SafetyTier::Destructive` blocks `DROP TABLE` in 0 ms + verifies SHA-256 audit chain |
+| **Line-by-Line Undo** | [▶ Watch (27s)](https://umairbaig8.github.io/tapy/demo-line-undo.mp4) | `tapy demo line-undo` | Zero-setup Shadow Git checkpoint, numbered line diff & rollback with real `.git` untouched |
+| **0-Byte SQLite CoW** | [▶ Watch (27s)](https://umairbaig8.github.io/tapy/demo-sqlite-cow.mp4) | `tapy demo sqlite-cow` | Instant APFS/reflink copy-on-write snapshot before SQLite write + 1-command `tapy undo` |
+| **Full-Stack Web QA** | [▶ Watch (26.5s)](https://umairbaig8.github.io/tapy/demo-web-qa.mp4) | `tapy demo web-qa` | Drives live Chrome form via `cdp://` and asserts backend SQLite row — zero Playwright/Node |
+| **MCP Bloat Benchmark** | [▶ Watch (26.5s)](https://umairbaig8.github.io/tapy/demo-mcp-benchmark.mp4) | `tapy demo mcp-benchmark` | Measures live `tapy mcp` cold-start (`~7.5 ms`), `7` tools, and `~826` tokens vs 10 MCP servers |
+
+### Zero-Playwright Browser Stress Tests (`cdp://` Live Web Games)
+> [!NOTE]
+> **What do the game demos actually show?** Not a "game bot" — they are visual stress tests proving `tapy`'s built-in pure-Rust `cdp://` engine drives live DOM, React transitions, mouse left/right clicks, and 60 Hz canvas UIs from a **1.6 MB binary with 0 Playwright and 0 Node**.
+
+| Demo | Watch (1080p) | Run Live (Visible Chrome) | Real-World Pattern |
+| :--- | :--- | :--- | :--- |
+| **Expert Minesweeper (16×30)** | [▶ Watch (26.5s)](https://umairbaig8.github.io/tapy/demo-minesweeper.mp4) | `tapy demo minesweeper` | 480 live DOM cells + precision left/right clicks (legacy admin portals & tables) |
+| **Wordle Entropy Solver** | [▶ Watch (26.5s)](https://umairbaig8.github.io/tapy/demo-wordle.mp4) | `tapy demo wordle` | Dynamic React transition polling — solved 2 live puzzles back-to-back |
+| **Flappy Bird 60 Hz** | [▶ Watch (26.6s)](https://umairbaig8.github.io/tapy/demo-flappy.mp4) | `tapy demo flappy` | 60 Hz `getBoundingClientRect()` geometry tracking (14 pipes · 0 deaths) |
+| **2048 Live Expectimax** | [▶ Watch (26.5s)](https://umairbaig8.github.io/tapy/demo-2048.mp4) | `tapy demo 2048` | Structured CSS-class grid parsing + multi-step loop (174 moves · 2,232 pts) |
+| **Chrome Dino Autopilot** | [▶ Watch (26s)](https://umairbaig8.github.io/tapy/dino-demo.mp4) | `tapy demo dino` | 60 Hz canvas lookahead & keyboard actuation (23 jumps · score 331 · 0 crashes) |
+
+---
+
 ## Why `tapy`?
 
 Most AI agent frameworks require a Python `venv` or `node_modules` tree, a pile of API keys, dozens of brittle MCP server processes, and dump raw history into every prompt. **`tapy` is built like a native systems tool:**
@@ -229,7 +256,8 @@ tapy undo --gc                        # Pack ~/.tapy/shadows/*.git & undo.git vi
 | `tapy see [question]` | `vision`, `--image PATH` | Retina screen capture or image file multimodal vision |
 | `tapy listen` | `voice`, `--ptt`, `--once`, `--quiet`, `-y` | Hands-free macOS voice loop (`SFSpeechRecognizer` + TTS) |
 | `tapy speak "<text>"` | `--voice NAME` | Speak text aloud via native macOS TTS |
-| `tapy drivers` | `--create [desc]`, `--init NAME` | List 27 built-in + custom drivers; AI-build or scaffold TOML driver |
+| `tapy drivers` | `search [q]`, `install <name...>`, `remove <name>`, `update`, `--create [desc]`, `--init NAME` | Manage 27 built-in + SHA-256 verified Git TOML drivers, AI-build or scaffold your own |
+| `tapy demo [name]` | `list`, `inspect <name>`, `clean`, `-y` | List, inspect source, or run SHA-256 verified live demos & recipes |
 | `tapy remember "<note>"` | `--global` / `-g`, `--dir DIR` | Save distilled global user preference or project fact |
 | `tapy memory` | `--dir DIR`, `--clear`, `--clear-global` | View stored distilled memory & exact injected token budget (`~150` cap) |
 | `tapy radar [DIR]` | `--dirty`, `--json` | Parallel multi-repo Git & tech stack radar |
@@ -315,12 +343,17 @@ Every built-in and custom driver implements the same lazy `introspect()` + safet
 
 ---
 
-## Custom User Drivers (Zero Rust Needed)
+## Community TOML Drivers & Custom Drivers (Zero Rust, Zero Binary Bloat)
 
-Tap any internal company API, Slack webhook, Home Assistant instance, or custom script in 30 seconds:
+Keep the core `tapy` binary at **~1.6 MB forever** while installing SHA-256 verified TOML drivers on demand from [`registry/drivers/`](./registry/drivers) (Stripe, Linear, Jira, Slack, Cloudflare, Supabase, Terraform, GCP, Sentry, Home Assistant), or build your own in 30 seconds:
 
 ```bash
-# Interactive AI builder (clarifies URL & env vars, previews TOML & safety tiers before saving)
+# Browse & install verified community TOML drivers into ~/.tapy/drivers/
+tapy drivers search
+tapy drivers install stripe linear cloudflare supabase terraform
+tapy drivers update
+
+# Or build your own interactively with AI (never asks for raw secrets)
 tapy drivers --create "tap my Slack webhook in $SLACK_WEBHOOK_URL to send alerts"
 
 # Or scaffold a starter template directly
