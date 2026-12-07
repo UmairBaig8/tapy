@@ -9,6 +9,7 @@ What this teaches:
   2. Running real-time Expectimax lookahead and firing native Arrow KeyboardEvents.
   3. Same pattern applies to automating multi-step web dashboards & interactive grids.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -153,15 +154,45 @@ def find_chrome():
     return None
 
 
-def wait_cdp(port, timeout=10.0):
+def prepare_clean_profile(profile):
+    """Skip Chrome's First-Run / Sign-In / Welcome modal cleanly on macOS, Linux & Windows."""
+    open(os.path.join(profile, "First Run"), "w").close()
+    default_dir = os.path.join(profile, "Default")
+    os.makedirs(default_dir, exist_ok=True)
+    prefs = {
+        "browser": {"has_seen_welcome_page": True, "check_default_browser": False},
+        "profile": {"exit_type": "Normal"},
+        "signin": {"allowed": False},
+        "sync_promo": {"show_on_first_run_allowed": False},
+    }
+    with open(os.path.join(default_dir, "Preferences"), "w", encoding="utf-8") as f:
+        json.dump(prefs, f)
+
+
+def wait_cdp_page(port, timeout=15.0):
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=1) as r:
                 if r.status == 200:
-                    return True
+                    tabs = json.loads(r.read().decode("utf-8", "ignore"))
+                    pages = [t for t in tabs if t.get("type") == "page" and not str(t.get("url", "")).startswith("chrome://")]
+                    if pages:
+                        return True
         except Exception:
-            time.sleep(0.25)
+            pass
+        time.sleep(0.25)
+    return False
+
+
+def wait_page_ready(port, selector, timeout=12.0):
+    deadline = time.time() + timeout
+    check_js = f'document.readyState === "complete" && !!document.querySelector({json.dumps(selector)}) ? "READY" : "WAIT"'
+    while time.time() < deadline:
+        res = subprocess.run([TAPY, "act", f"cdp://127.0.0.1:{port}", "eval", check_js, "-y"], text=True, capture_output=True)
+        if "READY" in res.stdout:
+            return True
+        time.sleep(0.35)
     return False
 
 
@@ -170,15 +201,30 @@ def main():
     if not chrome:
         sys.exit("error: Chrome/Chromium/Brave not found.")
     profile = tempfile.mkdtemp(prefix="tapy-demo-2048-")
+    prepare_clean_profile(profile)
     print("\033[1;36m=== tapy Live Demo: 2048 Expectimax AI ===\033[0m")
     proc = subprocess.Popen(
-        [chrome, f"--remote-debugging-port={PORT}", f"--user-data-dir={profile}", "--window-size=1100,820", URL],
+        [
+            chrome,
+            f"--remote-debugging-port={PORT}",
+            f"--user-data-dir={profile}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-fre",
+            "--disable-signin-promo",
+            "--password-store=basic",
+            "--use-mock-keychain",
+            "--window-size=1100,820",
+            "--new-window",
+            URL,
+        ],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
-        if not wait_cdp(PORT):
-            sys.exit("error: Chrome CDP endpoint did not come up.")
-        time.sleep(2.5)
+        if not wait_cdp_page(PORT):
+            sys.exit("error: Chrome CDP page tab did not come up in time.")
+        subprocess.run([TAPY, "act", f"cdp://127.0.0.1:{PORT}", "navigate", URL, "-y"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wait_page_ready(PORT, ".tile-container")
         print(f"$ {TAPY} act cdp://127.0.0.1:{PORT} eval \"play_2048_expectimax()\" -y")
         out = subprocess.run([TAPY, "act", f"cdp://127.0.0.1:{PORT}", "eval", AI_2048_JS, "-y"], text=True, capture_output=True)
         print(out.stdout.strip() or out.stderr.strip())

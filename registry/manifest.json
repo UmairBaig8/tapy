@@ -85,7 +85,7 @@
       ],
       "real_world": "Continuous 60 Hz monitoring & actuation of canvas/WebGL browser apps",
       "recipe": "https://github.com/UmairBaig8/tapy/blob/main/docs/recipes/README.md#6-chrome-dino-60-fps-autopilot-tapy-demo-dino",
-      "sha256": "19ce149a51b58fb9df8964c15aba202cca24ae5bd1af85cfac46358f26d82a0a"
+      "sha256": "6f473c658423a1f627ce35c5ab5349241497930dcacd08c88a9e99022478f3ba"
     },
     {
       "id": "2048",
@@ -100,7 +100,7 @@
       ],
       "real_world": "Parse structured state from DOM classes & automate multi-step web grids",
       "recipe": "https://github.com/UmairBaig8/tapy/blob/main/docs/recipes/README.md#7-2048-expectimax-ai-tapy-demo-2048",
-      "sha256": "10f1588cd2d0bc66599294df61c2e46eb5764edc9f58f5f9b1ead77cecf943e2"
+      "sha256": "8697832b5079cba2fa008b4aea66ae61c733473ac62a198ce081bc0e271628c4"
     },
     {
       "id": "minesweeper",
@@ -115,7 +115,7 @@
       ],
       "real_world": "Automate dense legacy web admin portals, tables & context menus",
       "recipe": "https://github.com/UmairBaig8/tapy/blob/main/docs/recipes/README.md#8-expert-minesweeper-1630-csp-solver-tapy-demo-minesweeper",
-      "sha256": "2cc65434206af721239cacfef3f65055bb4d0adb1a9b7c2a7f671c9ce9cccfc5"
+      "sha256": "ec20fccaa6cb54a23db91884337d38259a11b4f220907d79e852870ee49109a5"
     },
     {
       "id": "wordle",
@@ -130,7 +130,7 @@
       ],
       "real_world": "Reliable async React/SPA form testing that polls real CSS feedback",
       "recipe": "https://github.com/UmairBaig8/tapy/blob/main/docs/recipes/README.md#9-wordle-shannon-entropy-solver-tapy-demo-wordle",
-      "sha256": "0fd28234d9d6ce41ed1ed98d00e5dea5ae1affc391d2199640e1ad4e1bbc3ce7"
+      "sha256": "4524d96bf74abf4b4b878baddef0a29c9771ca7971ecbfd55503e710710dde3e"
     },
     {
       "id": "flappy",
@@ -145,7 +145,7 @@
       ],
       "real_world": "Visual layout geometry assertions & live interactive browser overlays",
       "recipe": "https://github.com/UmairBaig8/tapy/blob/main/docs/recipes/README.md#10-flappy-bird-60-hz-reflex-ai-tapy-demo-flappy",
-      "sha256": "f04d0101fd9980e20770efd8f135e3a0aea2c4afd741445d76b15ea38da849de"
+      "sha256": "0b0e8a4014c7c6858aa43889bbcf8ac3a3dfd40bc6d8b72d4c8a06d2b5e0a964"
     }
   ],
   "drivers": [
