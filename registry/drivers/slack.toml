@@ -1,0 +1,23 @@
+# tapy Community Driver: Slack Web API (`slack://`)
+# Install: tapy drivers install slack
+# Requires: curl + SLACK_BOT_TOKEN (xoxb-...)
+
+name = "slack"
+scheme = "slack://"
+summary = "Slack Web API driver for listing channels, reading history & posting messages"
+introspect = 'test -n "$SLACK_BOT_TOKEN" && curl -fsSL -H "Authorization: Bearer $SLACK_BOT_TOKEN" https://slack.com/api/auth.test || echo "Set SLACK_BOT_TOKEN (xoxb-...)"'
+
+[actions.channels]
+tier = "read"
+description = "List Slack channels visible to the bot"
+cmd = 'curl -fsSL -H "Authorization: Bearer $SLACK_BOT_TOKEN" "https://slack.com/api/conversations.list?limit=25"'
+
+[actions.history]
+tier = "read"
+description = "Read recent messages from channel ID in target (e.g. slack://C01234567)"
+cmd = 'curl -fsSL -H "Authorization: Bearer $SLACK_BOT_TOKEN" "https://slack.com/api/conversations.history?channel=$TAPY_TARGET&limit=${TAPY_PAYLOAD:-10}"'
+
+[actions.post]
+tier = "mutate"
+description = "Send a message to channel ID in target (payload: message text)"
+cmd = 'curl -fsSL -X POST -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H "Content-Type: application/json" https://slack.com/api/chat.postMessage --data-binary "$(python3 -c "import json,os; print(json.dumps({\"channel\":os.environ[\"TAPY_TARGET\"],\"text\":os.environ[\"TAPY_PAYLOAD\"]}))")"'

@@ -590,30 +590,41 @@ footer a:hover{color:var(--ink)}
     <div class="head st" style="--s:0"><h2 class="h2">39 seconds, recorded by tapy itself.</h2><p class="lead">Every macOS scene was driven by <code>tapy act</code>: multi-brain status, context sniff, TLS read with the safety gate, Apple Reminders, and the Chrome-to-Terminal Dock morph.</p></div>
     <div class="vid st" style="--s:1"><video controls playsinline preload="metadata" poster="./launch-thumbnail.png"><source src="./launch.mp4" type="video/mp4" /></video></div>
     <div class="cap st" style="--s:2"><span>1920×1080 · 60 fps · narrated cut</span><a href="./demo.mp4">Watch the raw footage</a></div>
-    <div class="head st" style="--s:3;margin-top:56px"><h3 class="h2" style="font-size:clamp(1.5rem,3vw,2.1rem)">10 live use-case demos (26–27s each · 1080p).</h3><p class="lead">Every command and measurement ran live against the pure-Rust <code>tapy</code> binary — switch tabs to explore.</p></div>
+    <div class="head st" style="--s:3;margin-top:56px"><h3 class="h2" style="font-size:clamp(1.5rem,3vw,2.1rem)">10 live use-case demos (26–27s each · 1080p).</h3><p class="lead">Every demo is runnable live on your own machine via <code>tapy demo &lt;name&gt;</code> (SHA-256 verified from Git) — switch tabs to watch, inspect, or copy the recipe.</p></div>
     <div class="tools st" style="--s:4;margin-bottom:16px">
       <div class="flt" id="demoTabs">
-        <button type="button" class="on" data-src="./demo-firewall.mp4" data-cap="Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)" data-dl="./demo-firewall.mp4">Firewall</button>
-        <button type="button" data-src="./demo-line-undo.mp4" data-cap="Human &amp; AI Line-by-Line Undo · auto Shadow Git, real .git untouched (27s)" data-dl="./demo-line-undo.mp4">Line Undo</button>
-        <button type="button" data-src="./demo-sqlite-cow.mp4" data-cap="0-Byte SQLite Time Machine · macOS APFS cp -c CoW rollback (27s)" data-dl="./demo-sqlite-cow.mp4">SQLite CoW</button>
-        <button type="button" data-src="./demo-web-qa.mp4" data-cap="Live Full-Stack Web QA · cdp:// Chrome form + SQLite verification, zero Playwright (26.5s)" data-dl="./demo-web-qa.mp4">Web QA</button>
-        <button type="button" data-src="./demo-mcp-benchmark.mp4" data-cap="MCP Bloat Benchmark · 7 tools (~852 tok, 7ms) vs 10 Node/Python MCPs (26.5s)" data-dl="./demo-mcp-benchmark.mp4">MCP Benchmark</button>
-        <button type="button" data-src="./dino-demo.mp4" data-cap="Chrome Dino Autopilot · 23 jumps, score 331, 0 crashes via cdp:// (26s)" data-dl="./dino-demo.gif">Chrome Dino</button>
-        <button type="button" data-src="./demo-2048.mp4" data-cap="2048 Live Strategy · pure DOM tile reading + Expectimax AI (174 moves · 256 tile · 2,232 pts · 26.5s)" data-dl="./demo-2048.mp4">2048 Live AI</button>
-        <button type="button" data-src="./demo-minesweeper.mp4" data-cap="Expert Minesweeper (16×30) · CSP + Subset Deduction + precision left/right clicks on minesweeperonline.com (26.5s)" data-dl="./demo-minesweeper.mp4">Minesweeper CSP</button>
-        <button type="button" data-src="./demo-wordle.mp4" data-cap="Live Wordle Entropy Solver · 8,506-word Shannon entropy AI solving 2 words back-to-back on wordlegame.org (26.5s)" data-dl="./demo-wordle.mp4">Wordle Entropy</button>
-        <button type="button" data-src="./demo-flappy.mp4" data-cap="Flappy Bird 60Hz Reflex AI · real-time hitbox tracking + TARGET GAP laser (14 pipes · 52 flaps · 0 deaths · 26.6s)" data-dl="./demo-flappy.mp4">Flappy Bird AI</button>
+        <button type="button" class="on" data-id="firewall" data-src="./demo-firewall.mp4" data-cap="Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)" data-dl="./demo-firewall.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh">Firewall</button>
+        <button type="button" data-id="line-undo" data-src="./demo-line-undo.mp4" data-cap="Human &amp; AI Line-by-Line Undo · auto Shadow Git, real .git untouched (27s)" data-dl="./demo-line-undo.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/line-undo.sh">Line Undo</button>
+        <button type="button" data-id="sqlite-cow" data-src="./demo-sqlite-cow.mp4" data-cap="0-Byte SQLite Time Machine · macOS APFS cp -c CoW rollback (27s)" data-dl="./demo-sqlite-cow.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/sqlite-cow.sh">SQLite CoW</button>
+        <button type="button" data-id="web-qa" data-src="./demo-web-qa.mp4" data-cap="Live Full-Stack Web QA · cdp:// Chrome form + SQLite verification, zero Playwright (26.5s)" data-dl="./demo-web-qa.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/web-qa.sh">Web QA</button>
+        <button type="button" data-id="mcp-benchmark" data-src="./demo-mcp-benchmark.mp4" data-cap="MCP Bloat Benchmark · 7 tools (~852 tok, 7ms) vs 10 Node/Python MCPs (26.5s)" data-dl="./demo-mcp-benchmark.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/mcp-benchmark.sh">MCP Benchmark</button>
+        <button type="button" data-id="dino" data-src="./dino-demo.mp4" data-cap="Chrome Dino Autopilot · 23 jumps, score 331, 0 crashes via cdp:// (26s)" data-dl="./dino-demo.gif" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/dino.py">Chrome Dino</button>
+        <button type="button" data-id="2048" data-src="./demo-2048.mp4" data-cap="2048 Live Strategy · pure DOM tile reading + Expectimax AI (174 moves · 256 tile · 2,232 pts · 26.5s)" data-dl="./demo-2048.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/2048.py">2048 Live AI</button>
+        <button type="button" data-id="minesweeper" data-src="./demo-minesweeper.mp4" data-cap="Expert Minesweeper (16×30) · CSP + Subset Deduction + precision left/right clicks on minesweeperonline.com (26.5s)" data-dl="./demo-minesweeper.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/minesweeper.py">Minesweeper CSP</button>
+        <button type="button" data-id="wordle" data-src="./demo-wordle.mp4" data-cap="Live Wordle Entropy Solver · 8,506-word Shannon entropy AI solving 2 words back-to-back on wordlegame.org (26.5s)" data-dl="./demo-wordle.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/wordle.py">Wordle Entropy</button>
+        <button type="button" data-id="flappy" data-src="./demo-flappy.mp4" data-cap="Flappy Bird 60Hz Reflex AI · real-time hitbox tracking + TARGET GAP laser (14 pipes · 52 flaps · 0 deaths · 26.6s)" data-dl="./demo-flappy.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/flappy.py">Flappy Bird AI</button>
       </div>
     </div>
     <div class="vid st" style="--s:5"><video id="caseVid" controls autoplay loop muted playsinline preload="metadata"><source src="./demo-firewall.mp4" type="video/mp4" /></video></div>
-    <div class="cap st" style="--s:6"><span id="caseCap">Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)</span><a id="caseLink" href="./demo-firewall.mp4">Download MP4</a></div>
+    <div class="cap st" style="--s:6"><span id="caseCap">Prompt-Injection Firewall · compiled Rust SafetyTier + SHA-256 audit (27s)</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button type="button" id="caseRun" style="background:rgba(34,211,238,0.12);color:#22D3EE;border:1px solid rgba(34,211,238,0.35);border-radius:999px;padding:4px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;cursor:pointer" title="Click to copy live command">$ tapy demo firewall</button><a id="caseRecipe" href="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh" target="_blank" rel="noopener">View script &amp; recipe</a><a id="caseLink" href="./demo-firewall.mp4">Download MP4</a></span></div>
     <script>
     (() => {
       const tabs = document.getElementById('demoTabs');
       const vid = document.getElementById('caseVid');
       const cap = document.getElementById('caseCap');
       const link = document.getElementById('caseLink');
+      const runBtn = document.getElementById('caseRun');
+      const recipe = document.getElementById('caseRecipe');
+      let currentCmd = 'tapy demo firewall';
       if (!tabs || !vid) return;
+      if (runBtn) {
+        runBtn.addEventListener('click', () => {
+          navigator.clipboard && navigator.clipboard.writeText(currentCmd).catch(() => {});
+          const prev = runBtn.textContent;
+          runBtn.textContent = '✓ Copied: ' + currentCmd;
+          setTimeout(() => { runBtn.textContent = prev; }, 1600);
+        });
+      }
       tabs.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-src]');
         if (!btn) return;
@@ -623,6 +634,11 @@ footer a:hover{color:var(--ink)}
         vid.currentTime = 0;
         vid.play().catch(() => {});
         if (cap) cap.textContent = btn.dataset.cap || '';
+        if (btn.dataset.id) {
+          currentCmd = 'tapy demo ' + btn.dataset.id;
+          if (runBtn) runBtn.textContent = '$ ' + currentCmd;
+        }
+        if (recipe && btn.dataset.script) recipe.href = btn.dataset.script;
         if (link) {
           link.href = btn.dataset.dl || btn.dataset.src;
           link.textContent = (btn.dataset.dl || '').endsWith('.gif') ? 'Open lightweight GIF' : 'Download MP4';
@@ -635,7 +651,7 @@ footer a:hover{color:var(--ink)}
 
 <section id="drivers" class="flow">
   <div class="wrap">
-    <div class="head st" style="--s:0"><h2 class="h2">27 built-in drivers. Same URI everywhere.</h2><p class="lead">Click any card to copy its command. Need Stripe, Jira or internal CLIs? Drop a TOML file in <code>~/.tapy/drivers/</code> with <code>tapy drivers --init</code>.</p></div>
+    <div class="head st" style="--s:0"><h2 class="h2">27 built-in drivers. Same URI everywhere.</h2><p class="lead">Click any card to copy its command. Need Stripe, Linear, Cloudflare, Supabase, Terraform, GCP, Jira, Slack, Sentry or Home Assistant? Install SHA-256 verified TOML drivers on demand with <code>tapy drivers search</code> &amp; <code>tapy drivers install stripe</code> — binary stays 1.5 MB forever.</p></div>
     <div class="tools st" style="--s:1">
       <div class="flt" id="flt"><i class="ind"></i><button class="on" data-c="all">All (27)</button><button data-c="data">Data</button><button data-c="infra">Infra &amp; cloud</button><button data-c="code">Code</button><button data-c="os">macOS, web &amp; IoT</button></div>
       <input class="srch" id="q" type="search" placeholder="Search drivers (/)" aria-label="Search drivers" />

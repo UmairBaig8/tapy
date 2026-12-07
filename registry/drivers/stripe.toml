@@ -1,0 +1,33 @@
+# tapy Community Driver: Stripe CLI (`stripe://`)
+# Install: tapy drivers install stripe
+# Requires: Stripe CLI (`brew install stripe/stripe-cli/stripe` + `stripe login`)
+
+name = "stripe"
+scheme = "stripe://"
+summary = "Stripe CLI driver for customers, charges, webhooks & refunds"
+introspect = "stripe --version && stripe config --list | head -n 15"
+
+[actions.customers]
+tier = "read"
+description = "List recent Stripe customers (optional payload: limit, default 10)"
+cmd = 'stripe customers list --limit "${TAPY_PAYLOAD:-10}"'
+
+[actions.charges]
+tier = "read"
+description = "List recent Stripe charges (optional payload: limit, default 10)"
+cmd = 'stripe charges list --limit "${TAPY_PAYLOAD:-10}"'
+
+[actions.events]
+tier = "read"
+description = "List recent Stripe events"
+cmd = 'stripe events list --limit "${TAPY_PAYLOAD:-10}"'
+
+[actions.trigger]
+tier = "mutate"
+description = "Trigger a test webhook event (payload: event name, e.g. payment_intent.succeeded)"
+cmd = 'stripe trigger "${TAPY_PAYLOAD:-payment_intent.succeeded}"'
+
+[actions.refund]
+tier = "destructive"
+description = "Create a refund for charge ID in target or payload (requires CONFIRM)"
+cmd = 'stripe refunds create --charge "${TAPY_PAYLOAD:-$TAPY_TARGET}"'

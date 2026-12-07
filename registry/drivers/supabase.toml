@@ -1,0 +1,33 @@
+# tapy Community Driver: Supabase CLI (`supabase://`)
+# Install: tapy drivers install supabase
+# Requires: supabase CLI (`brew install supabase/tap/supabase`)
+
+name = "supabase"
+scheme = "supabase://"
+summary = "Supabase CLI driver for local status, DB diffs, migrations & edge functions"
+introspect = "supabase --version && supabase status 2>&1 | head -n 25"
+
+[actions.status]
+tier = "read"
+description = "Show local Supabase services, URLs & keys"
+cmd = "supabase status"
+
+[actions.db_diff]
+tier = "read"
+description = "Preview schema diff against local database"
+cmd = "supabase db diff"
+
+[actions.functions]
+tier = "read"
+description = "List Supabase Edge Functions"
+cmd = "supabase functions list"
+
+[actions.db_push]
+tier = "mutate"
+description = "Push pending SQL migrations to linked Supabase project"
+cmd = "supabase db push"
+
+[actions.db_reset]
+tier = "destructive"
+description = "Reset local Supabase database to clean seed state (requires CONFIRM)"
+cmd = "supabase db reset"

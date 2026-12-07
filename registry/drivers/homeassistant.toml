@@ -1,0 +1,28 @@
+# tapy Community Driver: Home Assistant REST API (`ha://`)
+# Install: tapy drivers install homeassistant
+# Requires: curl + HA_URL (e.g. http://homeassistant.local:8123) + HA_TOKEN
+
+name = "homeassistant"
+scheme = "ha://"
+summary = "Home Assistant REST API driver for reading sensors & toggling smart devices"
+introspect = 'test -n "$HA_URL" && curl -fsSL -H "Authorization: Bearer $HA_TOKEN" "$HA_URL/api/" || echo "Set HA_URL and HA_TOKEN"'
+
+[actions.state]
+tier = "read"
+description = "Read current state of entity ID in target (e.g. ha://light.desk)"
+cmd = 'curl -fsSL -H "Authorization: Bearer $HA_TOKEN" "$HA_URL/api/states/$TAPY_TARGET"'
+
+[actions.states]
+tier = "read"
+description = "List all Home Assistant entities and states"
+cmd = 'curl -fsSL -H "Authorization: Bearer $HA_TOKEN" "$HA_URL/api/states"'
+
+[actions.toggle]
+tier = "mutate"
+description = "Toggle entity ID in target (e.g. ha://light.desk)"
+cmd = 'curl -fsSL -X POST -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" -d "{\"entity_id\":\"$TAPY_TARGET\"}" "$HA_URL/api/services/homeassistant/toggle"'
+
+[actions.turn_off]
+tier = "mutate"
+description = "Turn off entity ID in target"
+cmd = 'curl -fsSL -X POST -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" -d "{\"entity_id\":\"$TAPY_TARGET\"}" "$HA_URL/api/services/homeassistant/turn_off"'

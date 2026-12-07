@@ -9,6 +9,7 @@ mod llm;
 mod mcp;
 mod memory;
 mod model;
+mod registry;
 mod server;
 mod setup;
 mod shadow;
@@ -66,6 +67,7 @@ fn main() {
         }
         Some("skill") => run_skill(&args[1..]),
         Some("hub") => run_hub_cmd(&args[1..]),
+        Some("demo") | Some("demos") => registry::run_demo_cmd(&args[1..]),
         Some("drivers") => run_drivers_cmd(&args[1..]),
         Some("remember") => run_remember(&args[1..]),
         Some("memory") => run_memory(&args[1..]),
@@ -98,6 +100,43 @@ fn main() {
 const BUNDLED_SKILL_MD: &str = include_str!("../skills/tapy/SKILL.md");
 
 fn run_drivers_cmd(args: &[String]) {
+    match args.first().map(String::as_str) {
+        Some("search") | Some("--remote") | Some("remote") | Some("browse") => {
+            let query = args.get(1).map(String::as_str);
+            if let Err(err) = registry::search_remote_drivers(query) {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+            return;
+        }
+        Some("install") | Some("add") => {
+            if let Err(err) = registry::install_registry_drivers(&args[1..]) {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+            return;
+        }
+        Some("remove") | Some("rm") | Some("uninstall") => {
+            let Some(name) = args.get(1) else {
+                eprintln!("Usage: tapy drivers remove <driver_name>");
+                std::process::exit(1);
+            };
+            if let Err(err) = registry::remove_custom_driver(name) {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+            return;
+        }
+        Some("update") | Some("upgrade") => {
+            if let Err(err) = registry::update_registry_drivers() {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+            return;
+        }
+        _ => {}
+    }
+
     if let Some(pos) = args
         .iter()
         .position(|a| a == "--create" || a == "create" || a == "--ai")
@@ -1280,7 +1319,8 @@ USAGE:
   tapy clean <rel_cache> [--dir DIR]   Safely remove an allowlisted cache dir (requires CONFIRM)
   tapy inspect <uri|name> [--dir DIR]  Lazily bind a target driver & introspect capabilities
   tapy act <uri|name> <action> [body]  Execute an action through the 3-tier safety gate
-  tapy drivers [--create [desc] | --init NAME] List 27 built-in + custom drivers, AI-build or scaffold a driver
+  tapy drivers [search|install|remove|update|--create|--init] Manage built-in + Git-verified TOML drivers
+  tapy demo [list|inspect <name>|<name> [-y]]                 Run or inspect SHA-256 verified live demos & recipes
   tapy \"<natural language>\"            One-shot agent: auto-sniff, lazily bind, and answer
   tapy chat [DIR]                      Interactive multi-turn sidecar REPL
   tapy watch <target> [act] [--every 10s] [--on \"rule\"] Continuous reactive watch ($0 idle tokens)

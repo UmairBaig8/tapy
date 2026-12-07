@@ -1,0 +1,33 @@
+# tapy Community Driver: Cloudflare Wrangler (`cf://`)
+# Install: tapy drivers install cloudflare
+# Requires: wrangler (`npm i -g wrangler` + `wrangler login`)
+
+name = "cloudflare"
+scheme = "cf://"
+summary = "Cloudflare Wrangler driver for Workers, KV, D1 & deployments"
+introspect = "wrangler whoami"
+
+[actions.deployments]
+tier = "read"
+description = "List recent Worker deployments"
+cmd = 'wrangler deployments list'
+
+[actions.kv_list]
+tier = "read"
+description = "List KV namespaces"
+cmd = 'wrangler kv namespace list'
+
+[actions.d1_query]
+tier = "read"
+description = "Run a read-only D1 SQL query on DB in target (payload: SELECT query)"
+cmd = 'wrangler d1 execute "$TAPY_TARGET" --command "$TAPY_PAYLOAD"'
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy current Cloudflare Worker"
+cmd = 'wrangler deploy'
+
+[actions.delete_worker]
+tier = "destructive"
+description = "Delete a deployed Cloudflare Worker by name in target (requires CONFIRM)"
+cmd = 'wrangler delete --name "$TAPY_TARGET" --force'

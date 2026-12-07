@@ -1,0 +1,23 @@
+# tapy Community Driver: Linear GraphQL API (`linear://`)
+# Install: tapy drivers install linear
+# Requires: curl + LINEAR_API_KEY environment variable
+
+name = "linear"
+scheme = "linear://"
+summary = "Linear GraphQL API driver for teams, issues & workflow updates"
+introspect = 'test -n "$LINEAR_API_KEY" && curl -fsSL -X POST https://api.linear.app/graphql -H "Authorization: $LINEAR_API_KEY" -H "Content-Type: application/json" -d "{\"query\":\"{ viewer { name email } teams { nodes { key name } } }\"}" || echo "Set LINEAR_API_KEY to authenticate"'
+
+[actions.issues]
+tier = "read"
+description = "List recent open Linear issues"
+cmd = 'curl -fsSL -X POST https://api.linear.app/graphql -H "Authorization: $LINEAR_API_KEY" -H "Content-Type: application/json" -d "{\"query\":\"{ issues(first: 15) { nodes { identifier title state { name } priority } } }\"}"'
+
+[actions.search]
+tier = "read"
+description = "Search Linear issues by query in payload"
+cmd = 'curl -fsSL -X POST https://api.linear.app/graphql -H "Authorization: $LINEAR_API_KEY" -H "Content-Type: application/json" --data-binary "$(python3 -c "import json,os; q=os.environ.get(\"TAPY_PAYLOAD\",\"\"); print(json.dumps({\"query\":\"query($q:String!){ issueSearch(query:$q, first:10){ nodes{ identifier title state{name} } } }\",\"variables\":{\"q\":q}}))")"'
+
+[actions.comment]
+tier = "mutate"
+description = "Add a comment to issue ID in target (payload: comment body)"
+cmd = 'curl -fsSL -X POST https://api.linear.app/graphql -H "Authorization: $LINEAR_API_KEY" -H "Content-Type: application/json" --data-binary "$(python3 -c "import json,os; print(json.dumps({\"query\":\"mutation($id:String!,$body:String!){ commentCreate(input:{issueId:$id,body:$body}){ success } }\",\"variables\":{\"id\":os.environ[\"TAPY_TARGET\"],\"body\":os.environ[\"TAPY_PAYLOAD\"]}}))")"'

@@ -1,0 +1,23 @@
+# tapy Community Driver: Sentry REST API (`sentry://`)
+# Install: tapy drivers install sentry
+# Requires: curl + SENTRY_AUTH_TOKEN (and target as `<org>/<project>`)
+
+name = "sentry"
+scheme = "sentry://"
+summary = "Sentry REST API driver for inspecting & resolving live production errors"
+introspect = 'test -n "$SENTRY_AUTH_TOKEN" && curl -fsSL -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" "https://sentry.io/api/0/organizations/" | head -c 400 || echo "Set SENTRY_AUTH_TOKEN"'
+
+[actions.issues]
+tier = "read"
+description = "List unresolved issues for <org>/<project> in target (e.g. sentry://acme/web)"
+cmd = 'curl -fsSL -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" "https://sentry.io/api/0/projects/$TAPY_TARGET/issues/?query=is:unresolved&limit=10"'
+
+[actions.events]
+tier = "read"
+description = "List recent error events for <org>/<project> in target"
+cmd = 'curl -fsSL -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" "https://sentry.io/api/0/projects/$TAPY_TARGET/events/?limit=10"'
+
+[actions.resolve]
+tier = "mutate"
+description = "Mark Sentry issue ID (in target or payload) as resolved"
+cmd = 'curl -fsSL -X PUT -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" -H "Content-Type: application/json" -d "{\"status\":\"resolved\"}" "https://sentry.io/api/0/issues/${TAPY_PAYLOAD:-$TAPY_TARGET}/"'
