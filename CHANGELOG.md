@@ -10,6 +10,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.4.1] — 2026-12-07
+
+### Added
+- **Curated Agent & Skill Hub Directory (`tapy hub search`, `src/registry.rs`, `src/catalog.rs`, `registry/manifest.json`):**
+  - Added 28 live-verified GitHub skill/agent hubs (`humanizer`, `superpowers`, `anthropic-skills`, `openai-skills`, `vercel-skills`, `trailofbits-skills`, `cloudflare-skills`, `supabase-skills`, `wshobson-agents`, and more) with `tapy hub search [query]` and short-ID multi-install (`tapy hub add humanizer superpowers`).
+  - Upgraded `scan_repo_items` in `src/catalog.rs` to detect root-level `SKILL.md`, `CLAUDE.md`, `.claude/{skills,agents,commands}`, nested `skills/<group>/<name>/SKILL.md`, top-level `<skill>/SKILL.md`, and multiline YAML `description: |` frontmatter.
+- **417 SHA-256 Verified Community TOML Drivers (`registry/drivers/*.toml`, `docs/index.html`, `docs/registry.json`):**
+  - Expanded the Git TOML driver registry from 10 to 417 verified drivers across Cloud, Data, Infra, Code, AI/ML, Security, Observability, Comms, Payments, Issues, Network, Storage, Media, and Desktop — keeping the compiled binary at ~1.6 MB with 0 external crates.
+  - Added an interactive searchable Registry Explorer (`#registry`) on the landing page for all 417 drivers and 28 hubs.
+- **Automated Homebrew Tap Releases (`.github/workflows/release.yml`):**
+  - Added an `update-homebrew` job that automatically updates `UmairBaig8/homebrew-tap/Formula/tapy.rb` with exact release SHA-256 checksums on every `v*` tag when `HOMEBREW_TAP_TOKEN` is set.
+
+---
+
 ## [0.4.0] — 2026-12-07
 
 ### Added
