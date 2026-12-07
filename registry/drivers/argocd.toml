@@ -1,0 +1,34 @@
+# tapy Community Driver: argocd (argocd://)
+# Category: infra
+# Requires: argocd
+# Install:  tapy drivers install argocd
+
+name = "argocd"
+scheme = "argocd://"
+summary = "Argo CD GitOps driver for app sync status, diffs & rollbacks"
+introspect = "argocd version --client && argocd app list"
+
+[actions.apps]
+tier = "read"
+description = "List Argo CD applications"
+cmd = "argocd app list"
+
+[actions.diff]
+tier = "read"
+description = "Show live vs Git diff for app in target"
+cmd = "argocd app diff \"$TAPY_TARGET\""
+
+[actions.sync]
+tier = "mutate"
+description = "Sync Argo CD app in target"
+cmd = "argocd app sync \"$TAPY_TARGET\""
+
+[actions.rollback]
+tier = "mutate"
+description = "Roll back app in target"
+cmd = "argocd app rollback \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Argo CD app in target"
+cmd = "argocd app delete \"$TAPY_TARGET\" --yes"

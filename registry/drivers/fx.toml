@@ -1,0 +1,14 @@
+# tapy Community Driver: fx (fx://)
+# Category: payments
+# Requires: curl
+# Install:  tapy drivers install fx
+
+name = "fx"
+scheme = "fx://"
+summary = "Frankfurter ECB public exchange-rate API driver (zero auth)"
+introspect = "curl -fsSL \"https://api.frankfurter.app/latest?from=${TAPY_TARGET:-USD}&to=EUR,GBP,JPY,INR\""
+
+[actions.rates]
+tier = "read"
+description = "Fetch latest FX rates from currency in target (e.g. USD)"
+cmd = "curl -fsSL \"https://api.frankfurter.app/latest?from=${TAPY_TARGET:-USD}&to=${TAPY_PAYLOAD:-EUR,GBP,JPY,INR,CAD}\""

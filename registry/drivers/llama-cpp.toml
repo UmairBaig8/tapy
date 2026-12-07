@@ -1,0 +1,19 @@
+# tapy Community Driver: llama-cpp (llamacpp://)
+# Category: ai
+# Requires: curl
+# Install:  tapy drivers install llama-cpp
+
+name = "llama-cpp"
+scheme = "llamacpp://"
+summary = "llama.cpp llama-server health, slots & metrics REST driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/health\""
+
+[actions.health]
+tier = "read"
+description = "Check llama-server readiness"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/health\""
+
+[actions.slots]
+tier = "read"
+description = "Inspect active KV-cache inference slots"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/slots\""

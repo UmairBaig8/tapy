@@ -1,0 +1,24 @@
+# tapy Community Driver: memcached (memcached://)
+# Category: data
+# Requires: nc
+# Install:  tapy drivers install memcached
+
+name = "memcached"
+scheme = "memcached://"
+summary = "Memcached TCP stats & flush driver"
+introspect = "printf \"stats\\r\\nquit\\r\\n\" | nc -w 2 \"${TAPY_TARGET:-127.0.0.1}\" 11211 | head -n 20"
+
+[actions.stats]
+tier = "read"
+description = "Read Memcached server stats"
+cmd = "printf \"stats\\r\\nquit\\r\\n\" | nc -w 2 \"${TAPY_TARGET:-127.0.0.1}\" 11211"
+
+[actions.get]
+tier = "read"
+description = "Get Memcached key in payload"
+cmd = "printf \"get %s\\r\\nquit\\r\\n\" \"$TAPY_PAYLOAD\" | nc -w 2 \"${TAPY_TARGET:-127.0.0.1}\" 11211"
+
+[actions.flush_all]
+tier = "destructive"
+description = "Flush all Memcached items"
+cmd = "printf \"flush_all\\r\\nquit\\r\\n\" | nc -w 2 \"${TAPY_TARGET:-127.0.0.1}\" 11211"

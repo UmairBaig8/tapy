@@ -1,0 +1,14 @@
+# tapy Community Driver: pipedrive (pipedrive://)
+# Category: comms
+# Requires: curl, $PIPEDRIVE_API_TOKEN
+# Install:  tapy drivers install pipedrive
+
+name = "pipedrive"
+scheme = "pipedrive://"
+summary = "Pipedrive CRM REST API driver for deals & organizations"
+introspect = "test -n \"$PIPEDRIVE_API_TOKEN\" && curl -fsSL \"https://api.pipedrive.com/v1/users/me?api_token=$PIPEDRIVE_API_TOKEN\" | head -c 400 || echo \"Set PIPEDRIVE_API_TOKEN\""
+
+[actions.deals]
+tier = "read"
+description = "List open Pipedrive deals"
+cmd = "curl -fsSL \"https://api.pipedrive.com/v1/deals?status=open&limit=15&api_token=$PIPEDRIVE_API_TOKEN\""

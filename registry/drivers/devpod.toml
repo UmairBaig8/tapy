@@ -1,0 +1,29 @@
+# tapy Community Driver: devpod (devpod://)
+# Category: cloud
+# Requires: devpod
+# Install:  tapy drivers install devpod
+
+name = "devpod"
+scheme = "devpod://"
+summary = "DevPod open-source devcontainer workspace CLI driver"
+introspect = "devpod list"
+
+[actions.list]
+tier = "read"
+description = "List DevPod workspaces"
+cmd = "devpod list"
+
+[actions.up]
+tier = "mutate"
+description = "Start DevPod workspace in target"
+cmd = "devpod up \"$TAPY_TARGET\""
+
+[actions.stop]
+tier = "mutate"
+description = "Stop DevPod workspace in target"
+cmd = "devpod stop \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete DevPod workspace in target"
+cmd = "devpod delete \"$TAPY_TARGET\" --force"

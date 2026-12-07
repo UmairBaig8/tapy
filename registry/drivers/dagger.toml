@@ -1,0 +1,19 @@
+# tapy Community Driver: dagger (dagger://)
+# Category: code
+# Requires: dagger
+# Install:  tapy drivers install dagger
+
+name = "dagger"
+scheme = "dagger://"
+summary = "Dagger programmable CI/CD engine CLI driver"
+introspect = "dagger version"
+
+[actions.functions]
+tier = "read"
+description = "Inspect callable Dagger module functions"
+cmd = "dagger functions"
+
+[actions.call]
+tier = "mutate"
+description = "Run Dagger function in payload"
+cmd = "dagger call $TAPY_PAYLOAD"

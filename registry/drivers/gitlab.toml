@@ -1,0 +1,29 @@
+# tapy Community Driver: gitlab (glab://)
+# Category: code
+# Requires: glab
+# Install:  tapy drivers install gitlab
+
+name = "gitlab"
+scheme = "glab://"
+summary = "GitLab CLI (glab) driver for MRs, CI pipelines & issues"
+introspect = "glab auth status"
+
+[actions.mrs]
+tier = "read"
+description = "List open GitLab merge requests"
+cmd = "glab mr list"
+
+[actions.issues]
+tier = "read"
+description = "List open GitLab issues"
+cmd = "glab issue list"
+
+[actions.ci]
+tier = "read"
+description = "Show latest GitLab CI pipeline status"
+cmd = "glab ci status"
+
+[actions.merge]
+tier = "mutate"
+description = "Merge MR ID in target"
+cmd = "glab mr merge \"$TAPY_TARGET\""

@@ -1,0 +1,24 @@
+# tapy Community Driver: skaffold (skaffold://)
+# Category: infra
+# Requires: skaffold
+# Install:  tapy drivers install skaffold
+
+name = "skaffold"
+scheme = "skaffold://"
+summary = "Skaffold Kubernetes continuous dev & deploy CLI driver"
+introspect = "skaffold version"
+
+[actions.diagnose]
+tier = "read"
+description = "Inspect Skaffold build & deploy config"
+cmd = "skaffold diagnose"
+
+[actions.render]
+tier = "read"
+description = "Render Kubernetes manifests"
+cmd = "skaffold render"
+
+[actions.run]
+tier = "mutate"
+description = "Build & deploy once with Skaffold"
+cmd = "skaffold run"

@@ -1,0 +1,34 @@
+# tapy Community Driver: consul (consul://)
+# Category: infra
+# Requires: consul
+# Install:  tapy drivers install consul
+
+name = "consul"
+scheme = "consul://"
+summary = "HashiCorp Consul service mesh & KV driver"
+introspect = "consul members"
+
+[actions.members]
+tier = "read"
+description = "List Consul cluster members"
+cmd = "consul members"
+
+[actions.services]
+tier = "read"
+description = "List registered Consul services"
+cmd = "consul catalog services"
+
+[actions.kv_get]
+tier = "read"
+description = "Read Consul KV key in target"
+cmd = "consul kv get \"$TAPY_TARGET\""
+
+[actions.kv_put]
+tier = "mutate"
+description = "Write payload to Consul KV key in target"
+cmd = "consul kv put \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.kv_delete]
+tier = "destructive"
+description = "Delete Consul KV key in target"
+cmd = "consul kv delete \"$TAPY_TARGET\""

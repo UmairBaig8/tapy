@@ -1,0 +1,19 @@
+# tapy Community Driver: sops (sops://)
+# Category: security
+# Requires: sops
+# Install:  tapy drivers install sops
+
+name = "sops"
+scheme = "sops://"
+summary = "Mozilla SOPS encrypted YAML/JSON secrets driver"
+introspect = "sops --version"
+
+[actions.keys]
+tier = "read"
+description = "Show top-level keys of encrypted file in target"
+cmd = "sops -d \"$TAPY_TARGET\" | head -n 30 | sed \"s/:.*/: <redacted>/\""
+
+[actions.rotate]
+tier = "mutate"
+description = "Rotate data key for SOPS file in target"
+cmd = "sops -r -i \"$TAPY_TARGET\""

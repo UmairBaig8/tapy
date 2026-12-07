@@ -1,0 +1,24 @@
+# tapy Community Driver: traefik (traefik://)
+# Category: network
+# Requires: curl
+# Install:  tapy drivers install traefik
+
+name = "traefik"
+scheme = "traefik://"
+summary = "Traefik proxy API driver for routers, services & middleware"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/api/overview\""
+
+[actions.overview]
+tier = "read"
+description = "Show Traefik router & service health overview"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/api/overview\""
+
+[actions.routers]
+tier = "read"
+description = "List active HTTP routers"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/api/http/routers\""
+
+[actions.services]
+tier = "read"
+description = "List active HTTP backend services"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/api/http/services\""

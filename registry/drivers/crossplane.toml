@@ -1,0 +1,14 @@
+# tapy Community Driver: crossplane (crossplane://)
+# Category: infra
+# Requires: crossplane
+# Install:  tapy drivers install crossplane
+
+name = "crossplane"
+scheme = "crossplane://"
+summary = "Crossplane Kubernetes control-plane CLI driver"
+introspect = "crossplane --version"
+
+[actions.trace]
+tier = "read"
+description = "Trace Crossplane resource tree in target"
+cmd = "crossplane beta trace \"$TAPY_TARGET\""

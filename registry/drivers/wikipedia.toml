@@ -1,0 +1,14 @@
+# tapy Community Driver: wikipedia (wiki://)
+# Category: research
+# Requires: curl
+# Install:  tapy drivers install wikipedia
+
+name = "wikipedia"
+scheme = "wiki://"
+summary = "Wikipedia REST summary API driver (zero auth)"
+introspect = "echo \"Wikipedia REST summary ready — run: tapy act wiki://Rust_(programming_language) summary\""
+
+[actions.summary]
+tier = "read"
+description = "Fetch plain summary for article title in target"
+cmd = "curl -fsSL \"https://en.wikipedia.org/api/rest_v1/page/summary/$TAPY_TARGET\" | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d.get(\\\"title\\\"), \\\"\\n\\n\\\", d.get(\\\"extract\\\"))\""

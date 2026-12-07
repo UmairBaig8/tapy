@@ -1,0 +1,29 @@
+# tapy Community Driver: bitwarden (bw://)
+# Category: security
+# Requires: bw
+# Install:  tapy drivers install bitwarden
+
+name = "bitwarden"
+scheme = "bw://"
+summary = "Bitwarden CLI (bw) driver for vault status & sync"
+introspect = "bw status"
+
+[actions.status]
+tier = "read"
+description = "Show Bitwarden vault lock status"
+cmd = "bw status"
+
+[actions.folders]
+tier = "read"
+description = "List Bitwarden folders"
+cmd = "bw list folders"
+
+[actions.sync]
+tier = "mutate"
+description = "Sync Bitwarden vault"
+cmd = "bw sync"
+
+[actions.lock]
+tier = "mutate"
+description = "Lock Bitwarden vault immediately"
+cmd = "bw lock"

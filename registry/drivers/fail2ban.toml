@@ -1,0 +1,19 @@
+# tapy Community Driver: fail2ban (fail2ban://)
+# Category: security
+# Requires: fail2ban-client
+# Install:  tapy drivers install fail2ban
+
+name = "fail2ban"
+scheme = "fail2ban://"
+summary = "Fail2ban intrusion prevention jail status driver"
+introspect = "fail2ban-client status"
+
+[actions.status]
+tier = "read"
+description = "Show active Fail2ban jails or inspect jail in target"
+cmd = "fail2ban-client status ${TAPY_TARGET:+\"$TAPY_TARGET\"}"
+
+[actions.unban]
+tier = "mutate"
+description = "Unban IP in payload from jail target"
+cmd = "fail2ban-client set \"$TAPY_TARGET\" unbanip \"$TAPY_PAYLOAD\""

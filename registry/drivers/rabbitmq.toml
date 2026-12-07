@@ -1,0 +1,29 @@
+# tapy Community Driver: rabbitmq (amqp://)
+# Category: streaming
+# Requires: rabbitmqadmin
+# Install:  tapy drivers install rabbitmq
+
+name = "rabbitmq"
+scheme = "amqp://"
+summary = "RabbitMQ management CLI (rabbitmqadmin) driver"
+introspect = "rabbitmqadmin list queues name messages consumers"
+
+[actions.queues]
+tier = "read"
+description = "List RabbitMQ queues & message depth"
+cmd = "rabbitmqadmin list queues name messages consumers"
+
+[actions.exchanges]
+tier = "read"
+description = "List RabbitMQ exchanges"
+cmd = "rabbitmqadmin list exchanges name type"
+
+[actions.publish]
+tier = "mutate"
+description = "Publish payload to routing key in target"
+cmd = "rabbitmqadmin publish routing_key=\"$TAPY_TARGET\" payload=\"$TAPY_PAYLOAD\""
+
+[actions.purge_queue]
+tier = "destructive"
+description = "Purge all messages in queue target"
+cmd = "rabbitmqadmin purge queue name=\"$TAPY_TARGET\""

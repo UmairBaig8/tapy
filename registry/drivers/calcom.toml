@@ -1,0 +1,14 @@
+# tapy Community Driver: calcom (calcom://)
+# Category: comms
+# Requires: curl, $CALCOM_API_KEY
+# Install:  tapy drivers install calcom
+
+name = "calcom"
+scheme = "calcom://"
+summary = "Cal.com scheduling REST API driver for bookings & event types"
+introspect = "test -n \"$CALCOM_API_KEY\" && curl -fsSL \"https://api.cal.com/v1/event-types?apiKey=$CALCOM_API_KEY\" | head -c 500 || echo \"Set CALCOM_API_KEY\""
+
+[actions.bookings]
+tier = "read"
+description = "List upcoming Cal.com bookings"
+cmd = "curl -fsSL \"https://api.cal.com/v1/bookings?apiKey=$CALCOM_API_KEY&status=upcoming\" | head -c 1500"

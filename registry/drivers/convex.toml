@@ -1,0 +1,24 @@
+# tapy Community Driver: convex (convex://)
+# Category: data
+# Requires: npx
+# Install:  tapy drivers install convex
+
+name = "convex"
+scheme = "convex://"
+summary = "Convex reactive TypeScript backend CLI driver"
+introspect = "npx convex --version"
+
+[actions.tables]
+tier = "read"
+description = "List Convex tables & data preview"
+cmd = "npx convex data"
+
+[actions.env]
+tier = "read"
+description = "List Convex environment variable names"
+cmd = "npx convex env list | cut -d= -f1"
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy Convex functions to production"
+cmd = "npx convex deploy"

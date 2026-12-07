@@ -1,0 +1,29 @@
+# tapy Community Driver: zfs (zfs://)
+# Category: storage
+# Requires: zfs
+# Install:  tapy drivers install zfs
+
+name = "zfs"
+scheme = "zfs://"
+summary = "OpenZFS pool health, datasets & instant snapshots driver"
+introspect = "zpool status && zfs list"
+
+[actions.pools]
+tier = "read"
+description = "Show ZFS pool health & scrub status"
+cmd = "zpool status"
+
+[actions.list]
+tier = "read"
+description = "List ZFS datasets & snapshots"
+cmd = "zfs list -t filesystem,snapshot"
+
+[actions.snapshot]
+tier = "mutate"
+description = "Create instant ZFS snapshot dataset@name in target"
+cmd = "zfs snapshot \"$TAPY_TARGET\""
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy ZFS snapshot/dataset in target"
+cmd = "zfs destroy \"$TAPY_TARGET\""

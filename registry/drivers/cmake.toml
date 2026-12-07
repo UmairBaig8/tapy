@@ -1,0 +1,19 @@
+# tapy Community Driver: cmake (cmake://)
+# Category: build
+# Requires: cmake
+# Install:  tapy drivers install cmake
+
+name = "cmake"
+scheme = "cmake://"
+summary = "CMake C/C++ build system driver"
+introspect = "cmake --version | head -n 2"
+
+[actions.build]
+tier = "mutate"
+description = "Build CMake directory in target"
+cmd = "cmake --build \"${TAPY_TARGET:-build}\""
+
+[actions.test]
+tier = "read"
+description = "Run CTest suite in build dir target"
+cmd = "ctest --test-dir \"${TAPY_TARGET:-build}\" --output-on-failure"

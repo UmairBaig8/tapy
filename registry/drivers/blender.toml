@@ -1,0 +1,14 @@
+# tapy Community Driver: blender (blender://)
+# Category: media
+# Requires: blender
+# Install:  tapy drivers install blender
+
+name = "blender"
+scheme = "blender://"
+summary = "Blender headless 3D scene info & frame rendering CLI driver"
+introspect = "blender --version | head -n 2"
+
+[actions.render_frame]
+tier = "mutate"
+description = "Render frame 1 of .blend file target to PNG"
+cmd = "blender -b \"$TAPY_TARGET\" -f \"${TAPY_PAYLOAD:-1}\""

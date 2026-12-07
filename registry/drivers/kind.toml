@@ -1,0 +1,29 @@
+# tapy Community Driver: kind (kind://)
+# Category: infra
+# Requires: kind
+# Install:  tapy drivers install kind
+
+name = "kind"
+scheme = "kind://"
+summary = "Kubernetes IN Docker (kind) local cluster driver"
+introspect = "kind version && kind get clusters"
+
+[actions.clusters]
+tier = "read"
+description = "List kind clusters"
+cmd = "kind get clusters"
+
+[actions.nodes]
+tier = "read"
+description = "List nodes for cluster in target"
+cmd = "kind get nodes --name \"${TAPY_TARGET:-kind}\""
+
+[actions.create]
+tier = "mutate"
+description = "Create kind cluster named in target"
+cmd = "kind create cluster --name \"${TAPY_TARGET:-kind}\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete kind cluster named in target"
+cmd = "kind delete cluster --name \"${TAPY_TARGET:-kind}\""

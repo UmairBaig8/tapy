@@ -1,0 +1,19 @@
+# tapy Community Driver: influxdb (influx://)
+# Category: data
+# Requires: influx
+# Install:  tapy drivers install influxdb
+
+name = "influxdb"
+scheme = "influx://"
+summary = "InfluxDB time-series CLI driver for buckets, orgs & Flux queries"
+introspect = "influx ping && influx bucket list"
+
+[actions.buckets]
+tier = "read"
+description = "List InfluxDB buckets"
+cmd = "influx bucket list"
+
+[actions.query]
+tier = "read"
+description = "Run Flux query in payload"
+cmd = "influx query \"$TAPY_PAYLOAD\""

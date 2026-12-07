@@ -1,0 +1,29 @@
+# tapy Community Driver: ansible (ansible://)
+# Category: infra
+# Requires: ansible
+# Install:  tapy drivers install ansible
+
+name = "ansible"
+scheme = "ansible://"
+summary = "Ansible driver for inventory inspection, ping & playbook runs"
+introspect = "ansible --version"
+
+[actions.inventory]
+tier = "read"
+description = "List inventory hosts graph"
+cmd = "ansible-inventory --graph ${TAPY_TARGET:+-i \"$TAPY_TARGET\"}"
+
+[actions.ping]
+tier = "read"
+description = "Ping hosts in target group"
+cmd = "ansible \"${TAPY_TARGET:-all}\" -m ping"
+
+[actions.check]
+tier = "read"
+description = "Dry-run playbook in payload (--check)"
+cmd = "ansible-playbook --check \"$TAPY_PAYLOAD\""
+
+[actions.playbook]
+tier = "mutate"
+description = "Run playbook in payload"
+cmd = "ansible-playbook \"$TAPY_PAYLOAD\""

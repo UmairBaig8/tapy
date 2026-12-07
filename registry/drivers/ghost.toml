@@ -1,0 +1,19 @@
+# tapy Community Driver: ghost (ghost://)
+# Category: cms
+# Requires: curl, $GHOST_URL, $GHOST_CONTENT_KEY
+# Install:  tapy drivers install ghost
+
+name = "ghost"
+scheme = "ghost://"
+summary = "Ghost CMS Content API driver for posts, tags & authors"
+introspect = "test -n \"$GHOST_URL\" && curl -fsSL \"$GHOST_URL/ghost/api/content/settings/?key=$GHOST_CONTENT_KEY\" | head -c 500 || echo \"Set GHOST_URL and GHOST_CONTENT_KEY\""
+
+[actions.posts]
+tier = "read"
+description = "List recent published Ghost posts"
+cmd = "curl -fsSL \"$GHOST_URL/ghost/api/content/posts/?key=$GHOST_CONTENT_KEY&limit=10&fields=title,slug,published_at\""
+
+[actions.tags]
+tier = "read"
+description = "List Ghost tags"
+cmd = "curl -fsSL \"$GHOST_URL/ghost/api/content/tags/?key=$GHOST_CONTENT_KEY&limit=20\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: airtable (airtable://)
+# Category: issues
+# Requires: curl, $AIRTABLE_TOKEN
+# Install:  tapy drivers install airtable
+
+name = "airtable"
+scheme = "airtable://"
+summary = "Airtable REST API driver for bases, schemas & table records"
+introspect = "test -n \"$AIRTABLE_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $AIRTABLE_TOKEN\" \"https://api.airtable.com/v0/meta/bases\" | head -c 500 || echo \"Set AIRTABLE_TOKEN\""
+
+[actions.bases]
+tier = "read"
+description = "List accessible Airtable bases"
+cmd = "curl -fsSL -H \"Authorization: Bearer $AIRTABLE_TOKEN\" \"https://api.airtable.com/v0/meta/bases\""
+
+[actions.records]
+tier = "read"
+description = "List records for <baseId>/<tableName> in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $AIRTABLE_TOKEN\" \"https://api.airtable.com/v0/$TAPY_TARGET?maxRecords=20\""

@@ -1,0 +1,24 @@
+# tapy Community Driver: duckdb-cli (parquet://)
+# Category: data
+# Requires: duckdb
+# Install:  tapy drivers install duckdb-cli
+
+name = "duckdb-cli"
+scheme = "parquet://"
+summary = "DuckDB zero-copy Parquet/CSV/JSON SQL inspector driver"
+introspect = "duckdb --version"
+
+[actions.describe]
+tier = "read"
+description = "Describe schema of Parquet/CSV/JSON file in target"
+cmd = "duckdb -c \"DESCRIBE SELECT * FROM '$TAPY_TARGET';\""
+
+[actions.head]
+tier = "read"
+description = "Preview first 15 rows of Parquet/CSV/JSON file target"
+cmd = "duckdb -c \"SELECT * FROM '$TAPY_TARGET' LIMIT 15;\""
+
+[actions.count]
+tier = "read"
+description = "Count rows in Parquet/CSV/JSON file target"
+cmd = "duckdb -c \"SELECT COUNT(*) AS rows FROM '$TAPY_TARGET';\""

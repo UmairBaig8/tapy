@@ -1,0 +1,24 @@
+# tapy Community Driver: dagster (dagster://)
+# Category: streaming
+# Requires: dagster
+# Install:  tapy drivers install dagster
+
+name = "dagster"
+scheme = "dagster://"
+summary = "Dagster data orchestration CLI driver"
+introspect = "dagster --version"
+
+[actions.jobs]
+tier = "read"
+description = "List Dagster jobs"
+cmd = "dagster job list"
+
+[actions.assets]
+tier = "read"
+description = "List Dagster software-defined assets"
+cmd = "dagster asset list"
+
+[actions.execute]
+tier = "mutate"
+description = "Execute Dagster job named in target"
+cmd = "dagster job execute -j \"$TAPY_TARGET\""

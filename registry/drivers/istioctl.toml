@@ -1,0 +1,24 @@
+# tapy Community Driver: istioctl (istio://)
+# Category: infra
+# Requires: istioctl
+# Install:  tapy drivers install istioctl
+
+name = "istioctl"
+scheme = "istio://"
+summary = "Istio service mesh CLI driver for proxy status & config analysis"
+introspect = "istioctl version --short"
+
+[actions.proxy_status]
+tier = "read"
+description = "Check Envoy proxy sync status"
+cmd = "istioctl proxy-status"
+
+[actions.analyze]
+tier = "read"
+description = "Analyze mesh config for issues"
+cmd = "istioctl analyze --all-namespaces"
+
+[actions.uninstall]
+tier = "destructive"
+description = "Uninstall Istio control plane"
+cmd = "istioctl uninstall --purge -y"

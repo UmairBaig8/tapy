@@ -1,0 +1,29 @@
+# tapy Community Driver: qdrant (qdrant://)
+# Category: data
+# Requires: curl
+# Install:  tapy drivers install qdrant
+
+name = "qdrant"
+scheme = "qdrant://"
+summary = "Qdrant vector database REST API driver for collections & snapshots"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:6333}/collections\""
+
+[actions.collections]
+tier = "read"
+description = "List Qdrant vector collections"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:6333}/collections\""
+
+[actions.info]
+tier = "read"
+description = "Inspect collection named in payload"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:6333}/collections/$TAPY_PAYLOAD\""
+
+[actions.snapshot]
+tier = "mutate"
+description = "Create snapshot for collection in payload"
+cmd = "curl -fsSL -X POST \"http://${TAPY_TARGET:-127.0.0.1:6333}/collections/$TAPY_PAYLOAD/snapshots\""
+
+[actions.delete_collection]
+tier = "destructive"
+description = "Delete vector collection in payload"
+cmd = "curl -fsSL -X DELETE \"http://${TAPY_TARGET:-127.0.0.1:6333}/collections/$TAPY_PAYLOAD\""

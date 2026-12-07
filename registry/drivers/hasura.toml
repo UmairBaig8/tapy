@@ -1,0 +1,24 @@
+# tapy Community Driver: hasura (hasura://)
+# Category: data
+# Requires: hasura
+# Install:  tapy drivers install hasura
+
+name = "hasura"
+scheme = "hasura://"
+summary = "Hasura GraphQL Engine CLI driver for metadata & migrations"
+introspect = "hasura version"
+
+[actions.status]
+tier = "read"
+description = "Show Hasura migration status"
+cmd = "hasura migrate status"
+
+[actions.diff]
+tier = "read"
+description = "Show Hasura metadata diff"
+cmd = "hasura metadata diff"
+
+[actions.apply]
+tier = "mutate"
+description = "Apply Hasura metadata & migrations"
+cmd = "hasura metadata apply && hasura migrate apply"

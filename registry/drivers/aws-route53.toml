@@ -1,0 +1,19 @@
+# tapy Community Driver: aws-route53 (route53://)
+# Category: network
+# Requires: aws
+# Install:  tapy drivers install aws-route53
+
+name = "aws-route53"
+scheme = "route53://"
+summary = "AWS Route 53 hosted zones & DNS records CLI driver"
+introspect = "aws route53 list-hosted-zones --query 'HostedZones[].[Id,Name]' --output table"
+
+[actions.zones]
+tier = "read"
+description = "List Route 53 hosted zones"
+cmd = "aws route53 list-hosted-zones --query 'HostedZones[].[Id,Name]' --output table"
+
+[actions.records]
+tier = "read"
+description = "List DNS records in hosted zone ID target"
+cmd = "aws route53 list-resource-record-sets --hosted-zone-id \"$TAPY_TARGET\" --max-items 30"

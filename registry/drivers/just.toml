@@ -1,0 +1,19 @@
+# tapy Community Driver: just (just://)
+# Category: build
+# Requires: just
+# Install:  tapy drivers install just
+
+name = "just"
+scheme = "just://"
+summary = "just command runner driver for listing & running recipes"
+introspect = "just --list"
+
+[actions.list]
+tier = "read"
+description = "List all justfile recipes"
+cmd = "just --list"
+
+[actions.run]
+tier = "mutate"
+description = "Run recipe named in target"
+cmd = "just \"$TAPY_TARGET\" $TAPY_PAYLOAD"

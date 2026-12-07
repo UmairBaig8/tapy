@@ -1,0 +1,24 @@
+# tapy Community Driver: neo4j (neo4j://)
+# Category: data
+# Requires: cypher-shell
+# Install:  tapy drivers install neo4j
+
+name = "neo4j"
+scheme = "neo4j://"
+summary = "Neo4j graph database (cypher-shell) driver"
+introspect = "cypher-shell -a \"${TAPY_TARGET:-bolt://localhost:7687}\" \"CALL dbms.components() YIELD name, versions RETURN name, versions;\""
+
+[actions.labels]
+tier = "read"
+description = "List node labels in graph"
+cmd = "cypher-shell -a \"${TAPY_TARGET:-bolt://localhost:7687}\" \"CALL db.labels();\""
+
+[actions.query]
+tier = "read"
+description = "Run read Cypher query in payload"
+cmd = "cypher-shell -a \"${TAPY_TARGET:-bolt://localhost:7687}\" \"$TAPY_PAYLOAD\""
+
+[actions.write]
+tier = "mutate"
+description = "Run mutating Cypher query in payload"
+cmd = "cypher-shell -a \"${TAPY_TARGET:-bolt://localhost:7687}\" \"$TAPY_PAYLOAD\""

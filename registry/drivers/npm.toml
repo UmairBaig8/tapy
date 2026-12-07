@@ -1,0 +1,29 @@
+# tapy Community Driver: npm (npm://)
+# Category: code
+# Requires: npm
+# Install:  tapy drivers install npm
+
+name = "npm"
+scheme = "npm://"
+summary = "npm Node.js package registry & audit CLI driver"
+introspect = "npm --version && npm whoami 2>/dev/null || true"
+
+[actions.outdated]
+tier = "read"
+description = "Check outdated npm dependencies"
+cmd = "npm outdated || true"
+
+[actions.audit]
+tier = "read"
+description = "Run npm security vulnerability audit"
+cmd = "npm audit --omit=dev || true"
+
+[actions.view]
+tier = "read"
+description = "Inspect package metadata on npm registry"
+cmd = "npm view \"$TAPY_TARGET\" version description license"
+
+[actions.publish]
+tier = "destructive"
+description = "Publish current package to npm registry"
+cmd = "npm publish"

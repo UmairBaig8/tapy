@@ -1,0 +1,24 @@
+# tapy Community Driver: twilio (twilio://)
+# Category: comms
+# Requires: twilio
+# Install:  tapy drivers install twilio
+
+name = "twilio"
+scheme = "twilio://"
+summary = "Twilio CLI driver for SMS, phone numbers & message logs"
+introspect = "twilio profiles:list"
+
+[actions.messages]
+tier = "read"
+description = "List recent Twilio SMS messages"
+cmd = "twilio api:core:messages:list --limit 15"
+
+[actions.numbers]
+tier = "read"
+description = "List incoming Twilio phone numbers"
+cmd = "twilio api:core:incoming-phone-numbers:list"
+
+[actions.send_sms]
+tier = "mutate"
+description = "Send SMS payload to E.164 phone number in target"
+cmd = "twilio api:core:messages:create --from \"$TWILIO_FROM\" --to \"$TAPY_TARGET\" --body \"$TAPY_PAYLOAD\""

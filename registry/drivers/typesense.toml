@@ -1,0 +1,24 @@
+# tapy Community Driver: typesense (typesense://)
+# Category: data
+# Requires: curl, $TYPESENSE_API_KEY
+# Install:  tapy drivers install typesense
+
+name = "typesense"
+scheme = "typesense://"
+summary = "Typesense instant search engine REST API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8108}/health\""
+
+[actions.collections]
+tier = "read"
+description = "List Typesense collections"
+cmd = "curl -fsSL -H \"X-TYPESENSE-API-KEY: $TYPESENSE_API_KEY\" \"http://${TAPY_TARGET:-127.0.0.1:8108}/collections\""
+
+[actions.metrics]
+tier = "read"
+description = "Read Typesense CPU/RAM/disk metrics"
+cmd = "curl -fsSL -H \"X-TYPESENSE-API-KEY: $TYPESENSE_API_KEY\" \"http://${TAPY_TARGET:-127.0.0.1:8108}/metrics.json\""
+
+[actions.delete_collection]
+tier = "destructive"
+description = "Delete Typesense collection named in payload"
+cmd = "curl -fsSL -X DELETE -H \"X-TYPESENSE-API-KEY: $TYPESENSE_API_KEY\" \"http://${TAPY_TARGET:-127.0.0.1:8108}/collections/$TAPY_PAYLOAD\""

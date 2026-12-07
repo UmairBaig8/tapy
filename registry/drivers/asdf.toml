@@ -1,0 +1,24 @@
+# tapy Community Driver: asdf (asdf://)
+# Category: desktop
+# Requires: asdf
+# Install:  tapy drivers install asdf
+
+name = "asdf"
+scheme = "asdf://"
+summary = "asdf runtime version manager CLI driver"
+introspect = "asdf current"
+
+[actions.current]
+tier = "read"
+description = "Show active tool versions"
+cmd = "asdf current"
+
+[actions.plugins]
+tier = "read"
+description = "List installed asdf plugins"
+cmd = "asdf plugin list"
+
+[actions.install]
+tier = "mutate"
+description = "Install tool versions from .tool-versions"
+cmd = "asdf install"

@@ -1,0 +1,24 @@
+# tapy Community Driver: composer (composer://)
+# Category: code
+# Requires: composer
+# Install:  tapy drivers install composer
+
+name = "composer"
+scheme = "composer://"
+summary = "PHP Composer dependency, audit & validate CLI driver"
+introspect = "composer --version"
+
+[actions.validate]
+tier = "read"
+description = "Validate composer.json"
+cmd = "composer validate"
+
+[actions.audit]
+tier = "read"
+description = "Run Composer security advisory audit"
+cmd = "composer audit || true"
+
+[actions.install]
+tier = "mutate"
+description = "Install Composer dependencies"
+cmd = "composer install"

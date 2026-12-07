@@ -1,0 +1,19 @@
+# tapy Community Driver: make (make://)
+# Category: build
+# Requires: make
+# Install:  tapy drivers install make
+
+name = "make"
+scheme = "make://"
+summary = "GNU Make dry-run & target execution driver"
+introspect = "make --version | head -n 2"
+
+[actions.dry_run]
+tier = "read"
+description = "Dry-run Make target without executing commands"
+cmd = "make -n \"${TAPY_TARGET:-all}\""
+
+[actions.run]
+tier = "mutate"
+description = "Run Make target"
+cmd = "make \"${TAPY_TARGET:-all}\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: coda (coda://)
+# Category: issues
+# Requires: curl, $CODA_TOKEN
+# Install:  tapy drivers install coda
+
+name = "coda"
+scheme = "coda://"
+summary = "Coda REST API driver for docs, tables & rows"
+introspect = "test -n \"$CODA_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $CODA_TOKEN\" \"https://coda.io/apis/v1/whoami\" || echo \"Set CODA_TOKEN\""
+
+[actions.docs]
+tier = "read"
+description = "List Coda docs"
+cmd = "curl -fsSL -H \"Authorization: Bearer $CODA_TOKEN\" \"https://coda.io/apis/v1/docs?limit=15\""
+
+[actions.tables]
+tier = "read"
+description = "List tables in doc ID target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $CODA_TOKEN\" \"https://coda.io/apis/v1/docs/$TAPY_TARGET/tables\""

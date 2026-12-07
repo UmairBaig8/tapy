@@ -1,0 +1,14 @@
+# tapy Community Driver: groq (groq://)
+# Category: ai
+# Requires: curl, $GROQ_API_KEY
+# Install:  tapy drivers install groq
+
+name = "groq"
+scheme = "groq://"
+summary = "Groq Cloud REST API driver for ultra-fast LPU models"
+introspect = "test -n \"$GROQ_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $GROQ_API_KEY\" \"https://api.groq.com/openai/v1/models\" | head -c 500 || echo \"Set GROQ_API_KEY\""
+
+[actions.models]
+tier = "read"
+description = "List available Groq LPU models"
+cmd = "curl -fsSL -H \"Authorization: Bearer $GROQ_API_KEY\" \"https://api.groq.com/openai/v1/models\""

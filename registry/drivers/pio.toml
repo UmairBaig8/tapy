@@ -1,0 +1,24 @@
+# tapy Community Driver: pio (pio://)
+# Category: iot
+# Requires: pio
+# Install:  tapy drivers install pio
+
+name = "pio"
+scheme = "pio://"
+summary = "PlatformIO embedded firmware build, device list & upload driver"
+introspect = "pio device list"
+
+[actions.devices]
+tier = "read"
+description = "List connected microcontroller serial devices"
+cmd = "pio device list"
+
+[actions.build]
+tier = "mutate"
+description = "Compile PlatformIO firmware"
+cmd = "pio run"
+
+[actions.upload]
+tier = "destructive"
+description = "Flash compiled firmware to microcontroller"
+cmd = "pio run --target upload"

@@ -1,0 +1,14 @@
+# tapy Community Driver: semgrep (semgrep://)
+# Category: security
+# Requires: semgrep
+# Install:  tapy drivers install semgrep
+
+name = "semgrep"
+scheme = "semgrep://"
+summary = "Semgrep static security & code pattern scanner driver"
+introspect = "semgrep --version"
+
+[actions.scan]
+tier = "read"
+description = "Run Semgrep auto rules on target path"
+cmd = "semgrep --config auto --quiet \"${TAPY_TARGET:-.}\""

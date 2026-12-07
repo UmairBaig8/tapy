@@ -1,0 +1,14 @@
+# tapy Community Driver: box (box://)
+# Category: storage
+# Requires: curl, $BOX_ACCESS_TOKEN
+# Install:  tapy drivers install box
+
+name = "box"
+scheme = "box://"
+summary = "Box Enterprise Storage REST API driver"
+introspect = "test -n \"$BOX_ACCESS_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $BOX_ACCESS_TOKEN\" \"https://api.box.com/2.0/users/me\" | head -c 400 || echo \"Set BOX_ACCESS_TOKEN\""
+
+[actions.items]
+tier = "read"
+description = "List items in Box folder ID target (default 0 root)"
+cmd = "curl -fsSL -H \"Authorization: Bearer $BOX_ACCESS_TOKEN\" \"https://api.box.com/2.0/folders/${TAPY_TARGET:-0}/items?limit=20\""

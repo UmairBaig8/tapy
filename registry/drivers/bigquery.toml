@@ -1,0 +1,29 @@
+# tapy Community Driver: bigquery (bq://)
+# Category: data
+# Requires: bq
+# Install:  tapy drivers install bigquery
+
+name = "bigquery"
+scheme = "bq://"
+summary = "Google BigQuery (bq) data warehouse CLI driver"
+introspect = "bq ls"
+
+[actions.datasets]
+tier = "read"
+description = "List BigQuery datasets"
+cmd = "bq ls"
+
+[actions.tables]
+tier = "read"
+description = "List tables in dataset target"
+cmd = "bq ls \"$TAPY_TARGET\""
+
+[actions.query]
+tier = "read"
+description = "Run Standard SQL query in payload (dry/read)"
+cmd = "bq query --use_legacy_sql=false --max_rows=50 \"$TAPY_PAYLOAD\""
+
+[actions.rm_table]
+tier = "destructive"
+description = "Delete BigQuery table in target"
+cmd = "bq rm -f -t \"$TAPY_TARGET\""

@@ -1,0 +1,14 @@
+# tapy Community Driver: mitmproxy (mitm://)
+# Category: network
+# Requires: mitmdump
+# Install:  tapy drivers install mitmproxy
+
+name = "mitmproxy"
+scheme = "mitm://"
+summary = "mitmproxy CLI traffic capture status driver"
+introspect = "mitmdump --version | head -n 3"
+
+[actions.version]
+tier = "read"
+description = "Show mitmdump version & Python runtime"
+cmd = "mitmdump --version"

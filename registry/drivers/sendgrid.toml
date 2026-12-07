@@ -1,0 +1,19 @@
+# tapy Community Driver: sendgrid (sendgrid://)
+# Category: comms
+# Requires: curl, $SENDGRID_API_KEY
+# Install:  tapy drivers install sendgrid
+
+name = "sendgrid"
+scheme = "sendgrid://"
+summary = "Twilio SendGrid REST API driver for stats & mail send"
+introspect = "test -n \"$SENDGRID_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $SENDGRID_API_KEY\" \"https://api.sendgrid.com/v3/user/profile\" || echo \"Set SENDGRID_API_KEY\""
+
+[actions.stats]
+tier = "read"
+description = "Fetch SendGrid global stats (payload: start_date YYYY-MM-DD)"
+cmd = "curl -fsSL -H \"Authorization: Bearer $SENDGRID_API_KEY\" \"https://api.sendgrid.com/v3/stats?start_date=${TAPY_PAYLOAD:-2026-01-01}\""
+
+[actions.send]
+tier = "mutate"
+description = "Send SendGrid v3 JSON payload"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $SENDGRID_API_KEY\" -H \"Content-Type: application/json\" -d \"$TAPY_PAYLOAD\" \"https://api.sendgrid.com/v3/mail/send\""

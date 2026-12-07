@@ -1,0 +1,24 @@
+# tapy Community Driver: prefect (prefect://)
+# Category: streaming
+# Requires: prefect
+# Install:  tapy drivers install prefect
+
+name = "prefect"
+scheme = "prefect://"
+summary = "Prefect workflow orchestration CLI driver"
+introspect = "prefect version && prefect deployment ls"
+
+[actions.deployments]
+tier = "read"
+description = "List Prefect deployments"
+cmd = "prefect deployment ls"
+
+[actions.runs]
+tier = "read"
+description = "List recent Prefect flow runs"
+cmd = "prefect flow-run ls --limit 15"
+
+[actions.run]
+tier = "mutate"
+description = "Trigger deployment name in target"
+cmd = "prefect deployment run \"$TAPY_TARGET\""

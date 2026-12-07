@@ -1,0 +1,14 @@
+# tapy Community Driver: zoom (zoom://)
+# Category: comms
+# Requires: curl, $ZOOM_ACCESS_TOKEN
+# Install:  tapy drivers install zoom
+
+name = "zoom"
+scheme = "zoom://"
+summary = "Zoom REST API driver for upcoming meetings"
+introspect = "test -n \"$ZOOM_ACCESS_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $ZOOM_ACCESS_TOKEN\" \"https://api.zoom.us/v2/users/me\" | head -c 400 || echo \"Set ZOOM_ACCESS_TOKEN\""
+
+[actions.meetings]
+tier = "read"
+description = "List upcoming Zoom meetings"
+cmd = "curl -fsSL -H \"Authorization: Bearer $ZOOM_ACCESS_TOKEN\" \"https://api.zoom.us/v2/users/me/meetings?type=upcoming\""

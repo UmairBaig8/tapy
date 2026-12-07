@@ -1,0 +1,14 @@
+# tapy Community Driver: nuclei (nuclei://)
+# Category: security
+# Requires: nuclei
+# Install:  tapy drivers install nuclei
+
+name = "nuclei"
+scheme = "nuclei://"
+summary = "ProjectDiscovery Nuclei template vulnerability scanner driver"
+introspect = "nuclei -version"
+
+[actions.scan]
+tier = "read"
+description = "Run Nuclei severity high/critical scan against URL target"
+cmd = "nuclei -u \"$TAPY_TARGET\" -severity high,critical -silent"

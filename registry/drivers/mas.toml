@@ -1,0 +1,24 @@
+# tapy Community Driver: mas (mas://)
+# Category: desktop
+# Requires: mas
+# Install:  tapy drivers install mas
+
+name = "mas"
+scheme = "mas://"
+summary = "Mac App Store CLI (mas) installed apps & updates driver"
+introspect = "mas list | head -n 25"
+
+[actions.list]
+tier = "read"
+description = "List installed Mac App Store apps"
+cmd = "mas list"
+
+[actions.outdated]
+tier = "read"
+description = "List available Mac App Store updates"
+cmd = "mas outdated"
+
+[actions.upgrade]
+tier = "mutate"
+description = "Upgrade all outdated Mac App Store apps"
+cmd = "mas upgrade"

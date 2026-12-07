@@ -1,0 +1,24 @@
+# tapy Community Driver: pagerduty (pagerduty://)
+# Category: observability
+# Requires: curl, $PAGERDUTY_TOKEN
+# Install:  tapy drivers install pagerduty
+
+name = "pagerduty"
+scheme = "pagerduty://"
+summary = "PagerDuty REST API driver for on-call schedules & incidents"
+introspect = "test -n \"$PAGERDUTY_TOKEN\" && curl -fsSL -H \"Authorization: Token token=$PAGERDUTY_TOKEN\" \"https://api.pagerduty.com/incidents?statuses[]=triggered&statuses[]=acknowledged\" | head -c 500 || echo \"Set PAGERDUTY_TOKEN\""
+
+[actions.incidents]
+tier = "read"
+description = "List triggered & acknowledged incidents"
+cmd = "curl -fsSL -H \"Authorization: Token token=$PAGERDUTY_TOKEN\" \"https://api.pagerduty.com/incidents?statuses[]=triggered&statuses[]=acknowledged&limit=15\""
+
+[actions.oncalls]
+tier = "read"
+description = "Show who is currently on call"
+cmd = "curl -fsSL -H \"Authorization: Token token=$PAGERDUTY_TOKEN\" \"https://api.pagerduty.com/oncalls?limit=15\""
+
+[actions.ack]
+tier = "mutate"
+description = "Acknowledge incident ID in target"
+cmd = "curl -fsSL -X PUT -H \"Authorization: Token token=$PAGERDUTY_TOKEN\" -H \"Content-Type: application/json\" -d \"{\\\"incident\\\":{\\\"type\\\":\\\"incident_reference\\\",\\\"status\\\":\\\"acknowledged\\\"}}\" \"https://api.pagerduty.com/incidents/$TAPY_TARGET\""

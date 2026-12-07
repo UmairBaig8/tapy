@@ -1,0 +1,19 @@
+# tapy Community Driver: bitbucket (bb://)
+# Category: code
+# Requires: curl, $BITBUCKET_TOKEN
+# Install:  tapy drivers install bitbucket
+
+name = "bitbucket"
+scheme = "bb://"
+summary = "Bitbucket Cloud REST API driver for repos & pull requests"
+introspect = "test -n \"$BITBUCKET_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $BITBUCKET_TOKEN\" \"https://api.bitbucket.org/2.0/user\" | head -c 400 || echo \"Set BITBUCKET_TOKEN\""
+
+[actions.prs]
+tier = "read"
+description = "List open PRs for workspace/repo in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $BITBUCKET_TOKEN\" \"https://api.bitbucket.org/2.0/repositories/$TAPY_TARGET/pullrequests\""
+
+[actions.pipelines]
+tier = "read"
+description = "List pipelines for workspace/repo in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $BITBUCKET_TOKEN\" \"https://api.bitbucket.org/2.0/repositories/$TAPY_TARGET/pipelines/?pagelen=10\""

@@ -1,0 +1,14 @@
+# tapy Community Driver: whisper (whisper://)
+# Category: media
+# Requires: whisper
+# Install:  tapy drivers install whisper
+
+name = "whisper"
+scheme = "whisper://"
+summary = "OpenAI Whisper local audio transcription CLI driver"
+introspect = "whisper --help | head -n 5"
+
+[actions.transcribe]
+tier = "mutate"
+description = "Transcribe audio file in target to text"
+cmd = "whisper \"$TAPY_TARGET\" --model \"${TAPY_PAYLOAD:-base}\" --output_format txt"

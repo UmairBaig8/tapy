@@ -1,0 +1,24 @@
+# tapy Community Driver: dbt (dbt://)
+# Category: data
+# Requires: dbt
+# Install:  tapy drivers install dbt
+
+name = "dbt"
+scheme = "dbt://"
+summary = "dbt analytics engineering SQL model build & test driver"
+introspect = "dbt --version | head -n 5"
+
+[actions.ls]
+tier = "read"
+description = "List dbt models & tests"
+cmd = "dbt ls"
+
+[actions.test]
+tier = "read"
+description = "Run dbt data tests"
+cmd = "dbt test"
+
+[actions.run]
+tier = "mutate"
+description = "Run dbt models"
+cmd = "dbt run"

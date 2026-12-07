@@ -1,0 +1,24 @@
+# tapy Community Driver: aws-ecs (ecs://)
+# Category: cloud
+# Requires: aws
+# Install:  tapy drivers install aws-ecs
+
+name = "aws-ecs"
+scheme = "ecs://"
+summary = "AWS ECS cluster, service & task inspection driver"
+introspect = "aws ecs list-clusters"
+
+[actions.clusters]
+tier = "read"
+description = "List ECS clusters"
+cmd = "aws ecs list-clusters"
+
+[actions.services]
+tier = "read"
+description = "List services in cluster target"
+cmd = "aws ecs list-services --cluster \"$TAPY_TARGET\""
+
+[actions.force_deploy]
+tier = "mutate"
+description = "Force new deployment for service in payload on cluster target"
+cmd = "aws ecs update-service --cluster \"$TAPY_TARGET\" --service \"$TAPY_PAYLOAD\" --force-new-deployment"

@@ -1,0 +1,29 @@
+# tapy Community Driver: vultr (vultr://)
+# Category: cloud
+# Requires: vultr-cli
+# Install:  tapy drivers install vultr
+
+name = "vultr"
+scheme = "vultr://"
+summary = "Vultr CLI driver for cloud compute instances, regions & DNS"
+introspect = "vultr-cli account"
+
+[actions.instances]
+tier = "read"
+description = "List Vultr instances"
+cmd = "vultr-cli instance list"
+
+[actions.domains]
+tier = "read"
+description = "List Vultr DNS domains"
+cmd = "vultr-cli dns domain list"
+
+[actions.reboot]
+tier = "mutate"
+description = "Reboot instance ID in target"
+cmd = "vultr-cli instance reboot \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Destroy instance ID in target"
+cmd = "vultr-cli instance delete \"$TAPY_TARGET\""

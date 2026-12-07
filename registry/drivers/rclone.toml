@@ -1,0 +1,34 @@
+# tapy Community Driver: rclone (rclone://)
+# Category: storage
+# Requires: rclone
+# Install:  tapy drivers install rclone
+
+name = "rclone"
+scheme = "rclone://"
+summary = "rclone multi-cloud storage driver (S3, GCS, Drive, Dropbox, R2)"
+introspect = "rclone listremotes"
+
+[actions.remotes]
+tier = "read"
+description = "List configured rclone cloud remotes"
+cmd = "rclone listremotes"
+
+[actions.ls]
+tier = "read"
+description = "List files at remote:path in target"
+cmd = "rclone lsf \"$TAPY_TARGET\" | head -n 40"
+
+[actions.size]
+tier = "read"
+description = "Calculate total size of remote:path in target"
+cmd = "rclone size \"$TAPY_TARGET\""
+
+[actions.copy]
+tier = "mutate"
+description = "Copy remote:src in target to dst in payload"
+cmd = "rclone copy \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.purge]
+tier = "destructive"
+description = "Permanently purge remote:path in target"
+cmd = "rclone purge \"$TAPY_TARGET\""

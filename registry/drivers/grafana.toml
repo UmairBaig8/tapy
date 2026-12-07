@@ -1,0 +1,24 @@
+# tapy Community Driver: grafana (grafana://)
+# Category: observability
+# Requires: curl, $GRAFANA_URL, $GRAFANA_TOKEN
+# Install:  tapy drivers install grafana
+
+name = "grafana"
+scheme = "grafana://"
+summary = "Grafana REST API driver for dashboards, datasources & alerts"
+introspect = "test -n \"$GRAFANA_URL\" && curl -fsSL -H \"Authorization: Bearer $GRAFANA_TOKEN\" \"$GRAFANA_URL/api/health\" || echo \"Set GRAFANA_URL and GRAFANA_TOKEN\""
+
+[actions.dashboards]
+tier = "read"
+description = "Search Grafana dashboards"
+cmd = "curl -fsSL -H \"Authorization: Bearer $GRAFANA_TOKEN\" \"$GRAFANA_URL/api/search?type=dash-db&limit=20\""
+
+[actions.datasources]
+tier = "read"
+description = "List configured Grafana datasources"
+cmd = "curl -fsSL -H \"Authorization: Bearer $GRAFANA_TOKEN\" \"$GRAFANA_URL/api/datasources\""
+
+[actions.alerts]
+tier = "read"
+description = "List Grafana alerting rules"
+cmd = "curl -fsSL -H \"Authorization: Bearer $GRAFANA_TOKEN\" \"$GRAFANA_URL/api/v1/provisioning/alert-rules\""

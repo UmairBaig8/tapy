@@ -1,0 +1,14 @@
+# tapy Community Driver: mermaid (mermaid://)
+# Category: media
+# Requires: mmdc
+# Install:  tapy drivers install mermaid
+
+name = "mermaid"
+scheme = "mermaid://"
+summary = "Mermaid CLI (mmdc) diagram rendering driver"
+introspect = "mmdc --version"
+
+[actions.render]
+tier = "mutate"
+description = "Render Mermaid .mmd file target to SVG/PNG in payload"
+cmd = "mmdc -i \"$TAPY_TARGET\" -o \"${TAPY_PAYLOAD:-diagram.svg}\""

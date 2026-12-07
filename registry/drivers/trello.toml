@@ -1,0 +1,24 @@
+# tapy Community Driver: trello (trello://)
+# Category: issues
+# Requires: curl, $TRELLO_KEY, $TRELLO_TOKEN
+# Install:  tapy drivers install trello
+
+name = "trello"
+scheme = "trello://"
+summary = "Trello REST API driver for boards, lists & cards"
+introspect = "test -n \"$TRELLO_KEY\" && curl -fsSL \"https://api.trello.com/1/members/me/boards?fields=name,id&key=$TRELLO_KEY&token=$TRELLO_TOKEN\" || echo \"Set TRELLO_KEY and TRELLO_TOKEN\""
+
+[actions.boards]
+tier = "read"
+description = "List Trello boards"
+cmd = "curl -fsSL \"https://api.trello.com/1/members/me/boards?fields=name,id&key=$TRELLO_KEY&token=$TRELLO_TOKEN\""
+
+[actions.cards]
+tier = "read"
+description = "List cards on board ID in target"
+cmd = "curl -fsSL \"https://api.trello.com/1/boards/$TAPY_TARGET/cards?fields=name,idList&key=$TRELLO_KEY&token=$TRELLO_TOKEN\""
+
+[actions.add_card]
+tier = "mutate"
+description = "Add card named in payload to list ID in target"
+cmd = "curl -fsSL -X POST \"https://api.trello.com/1/cards?idList=$TAPY_TARGET&key=$TRELLO_KEY&token=$TRELLO_TOKEN\" --data-urlencode \"name=$TAPY_PAYLOAD\""

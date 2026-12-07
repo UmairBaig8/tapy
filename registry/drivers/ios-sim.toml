@@ -1,0 +1,29 @@
+# tapy Community Driver: ios-sim (simctl://)
+# Category: mobile
+# Requires: xcrun
+# Install:  tapy drivers install ios-sim
+
+name = "ios-sim"
+scheme = "simctl://"
+summary = "Apple Xcode iOS Simulator (xcrun simctl) driver"
+introspect = "xcrun simctl list devices booted"
+
+[actions.devices]
+tier = "read"
+description = "List available iOS Simulators"
+cmd = "xcrun simctl list devices available"
+
+[actions.boot]
+tier = "mutate"
+description = "Boot simulator UDID/name in target"
+cmd = "xcrun simctl boot \"$TAPY_TARGET\""
+
+[actions.openurl]
+tier = "mutate"
+description = "Open deep link URL in payload on booted simulator"
+cmd = "xcrun simctl openurl booted \"$TAPY_PAYLOAD\""
+
+[actions.erase]
+tier = "destructive"
+description = "Erase all content and settings on simulator target"
+cmd = "xcrun simctl erase \"$TAPY_TARGET\""

@@ -1,0 +1,29 @@
+# tapy Community Driver: flutter (flutter://)
+# Category: mobile
+# Requires: flutter
+# Install:  tapy drivers install flutter
+
+name = "flutter"
+scheme = "flutter://"
+summary = "Flutter cross-platform SDK diagnostics, devices & test driver"
+introspect = "flutter --version && flutter devices"
+
+[actions.doctor]
+tier = "read"
+description = "Run flutter doctor environment diagnostics"
+cmd = "flutter doctor"
+
+[actions.devices]
+tier = "read"
+description = "List connected Flutter devices"
+cmd = "flutter devices"
+
+[actions.test]
+tier = "read"
+description = "Run Flutter tests"
+cmd = "flutter test"
+
+[actions.clean]
+tier = "destructive"
+description = "Clean Flutter build artifacts"
+cmd = "flutter clean"

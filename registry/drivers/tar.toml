@@ -1,0 +1,19 @@
+# tapy Community Driver: tar (archive://)
+# Category: storage
+# Requires: tar
+# Install:  tapy drivers install tar
+
+name = "tar"
+scheme = "archive://"
+summary = "Tar/gzip archive inspection & extraction driver"
+introspect = "tar --version | head -n 2"
+
+[actions.list]
+tier = "read"
+description = "List contents of tar/tar.gz archive in target"
+cmd = "tar -tf \"$TAPY_TARGET\" | head -n 50"
+
+[actions.extract]
+tier = "mutate"
+description = "Extract archive target into payload directory"
+cmd = "tar -xf \"$TAPY_TARGET\" -C \"${TAPY_PAYLOAD:-.}\""

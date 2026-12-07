@@ -1,0 +1,29 @@
+# tapy Community Driver: scaleway (scw://)
+# Category: cloud
+# Requires: scw
+# Install:  tapy drivers install scaleway
+
+name = "scaleway"
+scheme = "scw://"
+summary = "Scaleway CLI (scw) driver for instances, Kubernetes & buckets"
+introspect = "scw info"
+
+[actions.servers]
+tier = "read"
+description = "List Scaleway compute instances"
+cmd = "scw instance server list"
+
+[actions.k8s]
+tier = "read"
+description = "List Scaleway Kapsule clusters"
+cmd = "scw k8s cluster list"
+
+[actions.reboot]
+tier = "mutate"
+description = "Reboot instance ID in target"
+cmd = "scw instance server reboot \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete instance ID in target"
+cmd = "scw instance server delete \"$TAPY_TARGET\""

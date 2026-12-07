@@ -1,0 +1,19 @@
+# tapy Community Driver: confluence (confluence://)
+# Category: issues
+# Requires: curl, $CONFLUENCE_URL, $CONFLUENCE_AUTH
+# Install:  tapy drivers install confluence
+
+name = "confluence"
+scheme = "confluence://"
+summary = "Atlassian Confluence REST API driver for spaces & wiki search"
+introspect = "test -n \"$CONFLUENCE_URL\" && curl -fsSL -u \"$CONFLUENCE_AUTH\" \"$CONFLUENCE_URL/wiki/api/v2/spaces?limit=10\" | head -c 500 || echo \"Set CONFLUENCE_URL and CONFLUENCE_AUTH\""
+
+[actions.spaces]
+tier = "read"
+description = "List Confluence spaces"
+cmd = "curl -fsSL -u \"$CONFLUENCE_AUTH\" \"$CONFLUENCE_URL/wiki/api/v2/spaces?limit=20\""
+
+[actions.page]
+tier = "read"
+description = "Read Confluence page ID in target"
+cmd = "curl -fsSL -u \"$CONFLUENCE_AUTH\" \"$CONFLUENCE_URL/wiki/api/v2/pages/$TAPY_TARGET?body-format=storage\""

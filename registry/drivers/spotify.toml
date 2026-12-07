@@ -1,0 +1,24 @@
+# tapy Community Driver: spotify (spotify://)
+# Category: desktop
+# Requires: osascript
+# Install:  tapy drivers install spotify
+
+name = "spotify"
+scheme = "spotify://"
+summary = "macOS Spotify desktop playback controller via osascript"
+introspect = "osascript -e 'tell application \"Spotify\" to (name of current track & \" — \" & artist of current track & \" [\" & player state & \"]\")'"
+
+[actions.status]
+tier = "read"
+description = "Show current Spotify track & state"
+cmd = "osascript -e 'tell application \"Spotify\" to (name of current track & \" — \" & artist of current track & \" [\" & player state & \"]\")'"
+
+[actions.playpause]
+tier = "mutate"
+description = "Toggle Spotify play/pause"
+cmd = "osascript -e 'tell application \"Spotify\" to playpause'"
+
+[actions.next]
+tier = "mutate"
+description = "Skip to next Spotify track"
+cmd = "osascript -e 'tell application \"Spotify\" to next track'"

@@ -1,0 +1,14 @@
+# tapy Community Driver: defaults (defaults://)
+# Category: desktop
+# Requires: defaults
+# Install:  tapy drivers install defaults
+
+name = "defaults"
+scheme = "defaults://"
+summary = "macOS NSUserDefaults preference reader driver"
+introspect = "defaults read \"${TAPY_TARGET:-NSGlobalDomain}\" | head -n 30"
+
+[actions.read]
+tier = "read"
+description = "Read macOS defaults domain in target (optional key in payload)"
+cmd = "defaults read \"$TAPY_TARGET\" ${TAPY_PAYLOAD:+\"$TAPY_PAYLOAD\"}"

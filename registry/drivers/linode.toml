@@ -1,0 +1,29 @@
+# tapy Community Driver: linode (linode://)
+# Category: cloud
+# Requires: linode-cli
+# Install:  tapy drivers install linode
+
+name = "linode"
+scheme = "linode://"
+summary = "Akamai Linode CLI driver for instances, domains & nodebalancers"
+introspect = "linode-cli account view"
+
+[actions.instances]
+tier = "read"
+description = "List Linode instances"
+cmd = "linode-cli linodes list"
+
+[actions.domains]
+tier = "read"
+description = "List DNS domains"
+cmd = "linode-cli domains list"
+
+[actions.reboot]
+tier = "mutate"
+description = "Reboot Linode ID in target"
+cmd = "linode-cli linodes reboot \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Linode ID in target"
+cmd = "linode-cli linodes delete \"$TAPY_TARGET\""

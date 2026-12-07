@@ -1,0 +1,34 @@
+# tapy Community Driver: digitalocean (do://)
+# Category: cloud
+# Requires: doctl
+# Install:  tapy drivers install digitalocean
+
+name = "digitalocean"
+scheme = "do://"
+summary = "DigitalOcean doctl driver for droplets, apps, Kubernetes & volumes"
+introspect = "doctl account get"
+
+[actions.droplets]
+tier = "read"
+description = "List DigitalOcean droplets"
+cmd = "doctl compute droplet list"
+
+[actions.apps]
+tier = "read"
+description = "List App Platform apps"
+cmd = "doctl apps list"
+
+[actions.k8s]
+tier = "read"
+description = "List DOKS Kubernetes clusters"
+cmd = "doctl kubernetes cluster list"
+
+[actions.reboot]
+tier = "mutate"
+description = "Reboot droplet ID in target"
+cmd = "doctl compute droplet-action reboot \"$TAPY_TARGET\""
+
+[actions.delete_droplet]
+tier = "destructive"
+description = "Destroy droplet ID in target"
+cmd = "doctl compute droplet delete \"$TAPY_TARGET\" --force"

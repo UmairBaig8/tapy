@@ -1,0 +1,19 @@
+# tapy Community Driver: appwrite (appwrite://)
+# Category: cloud
+# Requires: appwrite
+# Install:  tapy drivers install appwrite
+
+name = "appwrite"
+scheme = "appwrite://"
+summary = "Appwrite open-source BaaS CLI driver"
+introspect = "appwrite --version"
+
+[actions.databases]
+tier = "read"
+description = "List Appwrite databases"
+cmd = "appwrite databases list"
+
+[actions.functions]
+tier = "read"
+description = "List Appwrite cloud functions"
+cmd = "appwrite functions list"

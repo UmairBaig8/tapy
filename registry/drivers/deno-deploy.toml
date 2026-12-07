@@ -1,0 +1,24 @@
+# tapy Community Driver: deno-deploy (denodeploy://)
+# Category: cloud
+# Requires: deployctl
+# Install:  tapy drivers install deno-deploy
+
+name = "deno-deploy"
+scheme = "denodeploy://"
+summary = "Deno Deploy (deployctl) driver for edge projects & logs"
+introspect = "deployctl --version && deployctl projects list"
+
+[actions.projects]
+tier = "read"
+description = "List Deno Deploy projects"
+cmd = "deployctl projects list"
+
+[actions.logs]
+tier = "read"
+description = "Stream recent logs for project in target"
+cmd = "deployctl logs --project=\"$TAPY_TARGET\" --limit=50"
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy entrypoint in payload to project in target"
+cmd = "deployctl deploy --project=\"$TAPY_TARGET\" \"${TAPY_PAYLOAD:-main.ts}\""

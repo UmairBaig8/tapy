@@ -1,0 +1,24 @@
+# tapy Community Driver: crowdsec (crowdsec://)
+# Category: security
+# Requires: cscli
+# Install:  tapy drivers install crowdsec
+
+name = "crowdsec"
+scheme = "crowdsec://"
+summary = "CrowdSec collaborative IPS decisions & alerts CLI driver"
+introspect = "cscli metrics | head -n 25"
+
+[actions.alerts]
+tier = "read"
+description = "List recent CrowdSec security alerts"
+cmd = "cscli alerts list"
+
+[actions.decisions]
+tier = "read"
+description = "List active CrowdSec ban decisions"
+cmd = "cscli decisions list"
+
+[actions.unban]
+tier = "mutate"
+description = "Remove ban for IP in target"
+cmd = "cscli decisions delete --ip \"$TAPY_TARGET\""

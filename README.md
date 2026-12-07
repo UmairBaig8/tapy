@@ -343,23 +343,37 @@ Every built-in and custom driver implements the same lazy `introspect()` + safet
 
 ---
 
-## Community TOML Drivers & Custom Drivers (Zero Rust, Zero Binary Bloat)
+## Community TOML Drivers (417) & Curated Skill Hubs (28) — Zero Binary Bloat
 
-Keep the core `tapy` binary at **~1.6 MB forever** while installing SHA-256 verified TOML drivers on demand from [`registry/drivers/`](./registry/drivers) (Stripe, Linear, Jira, Slack, Cloudflare, Supabase, Terraform, GCP, Sentry, Home Assistant), or build your own in 30 seconds:
+Keep the core `tapy` binary at **~1.6 MB forever** while installing **417 SHA-256 verified TOML drivers** from [`registry/drivers/`](./registry/drivers) and **28 curated GitHub skill/agent hubs** from [`registry/manifest.json`](./registry/manifest.json) on demand:
 
 ```bash
-# Browse & install verified community TOML drivers into ~/.tapy/drivers/
-tapy drivers search
+# Browse & install from 417 SHA-256 verified community TOML drivers into ~/.tapy/drivers/
+tapy drivers search                   # browse all 417 community TOML drivers
+tapy drivers search ai                # filter by category or keyword (cloud, data, security, ai…)
 tapy drivers install stripe linear cloudflare supabase terraform
 tapy drivers update
 
-# Or build your own interactively with AI (never asks for raw secrets)
-tapy drivers --create "tap my Slack webhook in $SLACK_WEBHOOK_URL to send alerts"
+# Browse & install from 28 curated GitHub agent/skill hubs (by short ID or owner/repo)
+tapy hub search                       # humanizer, superpowers, anthropic-skills, openai-skills, trailofbits-skills…
+tapy hub add humanizer superpowers
+tapy --skill humanizer "rewrite this launch post"
 
-# Or scaffold a starter template directly
+# Or build your own TOML driver interactively with AI (never asks for raw secrets)
+tapy drivers --create "tap my Slack webhook in $SLACK_WEBHOOK_URL to send alerts"
 tapy drivers --init mytool
-tapy drivers
 ```
+
+| Registry Category | Examples (`tapy drivers install <id>`) |
+| :--- | :--- |
+| **Cloud & Hosting (33)** | `gcp`, `azure`, `cloudflare`, `digitalocean`, `hetzner`, `heroku`, `railway`, `render`, `netlify`, `firebase`, `kamal`, `coolify`, `aws-lambda`, `aws-ecs` |
+| **Data, Vector & ORM (42)** | `supabase`, `neon`, `planetscale`, `turso`, `mongodb`, `clickhouse`, `snowflake`, `bigquery`, `qdrant`, `pinecone`, `elasticsearch`, `meilisearch`, `prisma`, `dbt` |
+| **Infra & K8s (27)** | `terraform`, `opentofu`, `pulumi`, `ansible`, `helm`, `argocd`, `flux`, `podman`, `colima`, `orbstack`, `nomad`, `consul`, `vault`, `velero` |
+| **Code & CI/CD (41)** | `gitlab`, `github-actions`, `circleci`, `buildkite`, `jenkins`, `dagger`, `cargo`, `npm`, `pnpm`, `uv`, `homebrew`, `nix`, `jj`, `sonarqube` |
+| **Security & Auth (38)** | `1password`, `bitwarden`, `doppler`, `sops`, `trivy`, `grype`, `syft`, `semgrep`, `gitleaks`, `cosign`, `opa`, `auth0`, `clerk`, `okta`, `certbot` |
+| **AI & GPU Ops (28)** | `ollama`, `openai`, `anthropic`, `gemini`, `huggingface`, `replicate`, `groq`, `openrouter`, `modal`, `runpod`, `vllm`, `nvidia-smi`, `mlx`, `wandb` |
+| **Observability, Comms & SaaS (65+)** | `sentry`, `datadog`, `grafana`, `prometheus`, `pagerduty`, `posthog`, `slack`, `discord`, `resend`, `linear`, `jira`, `notion`, `stripe`, `shopify`, `paddle` |
+| **Network, Storage, Media & Desktop (90+)** | `ngrok`, `wireguard`, `caddy`, `nginx`, `traefik`, `rclone`, `restic`, `zfs`, `ffmpeg`, `yt-dlp`, `homeassistant`, `adb`, `tmux`, `aerospace`, `systemd` |
 
 <details>
 <summary><strong>Example: <code>~/.tapy/drivers/slack.toml</code> (works across CLI, Dock, Watch, Voice & MCP)</strong></summary>

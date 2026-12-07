@@ -1,0 +1,24 @@
+# tapy Community Driver: rustup (rustup://)
+# Category: code
+# Requires: rustup
+# Install:  tapy drivers install rustup
+
+name = "rustup"
+scheme = "rustup://"
+summary = "rustup Rust toolchain & target manager driver"
+introspect = "rustup show active-toolchain && rustup target list --installed"
+
+[actions.show]
+tier = "read"
+description = "Show installed Rust toolchains & active target"
+cmd = "rustup show"
+
+[actions.targets]
+tier = "read"
+description = "List installed compilation targets"
+cmd = "rustup target list --installed"
+
+[actions.update]
+tier = "mutate"
+description = "Update installed Rust toolchains"
+cmd = "rustup update"

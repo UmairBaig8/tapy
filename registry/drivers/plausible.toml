@@ -1,0 +1,19 @@
+# tapy Community Driver: plausible (plausible://)
+# Category: observability
+# Requires: curl, $PLAUSIBLE_API_KEY
+# Install:  tapy drivers install plausible
+
+name = "plausible"
+scheme = "plausible://"
+summary = "Plausible Analytics REST API driver for realtime visitors & stats"
+introspect = "test -n \"$PLAUSIBLE_API_KEY\" && echo \"Plausible API configured\" || echo \"Set PLAUSIBLE_API_KEY\""
+
+[actions.realtime]
+tier = "read"
+description = "Get realtime visitor count for site domain target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $PLAUSIBLE_API_KEY\" \"https://plausible.io/api/v1/stats/realtime/visitors?site_id=$TAPY_TARGET\""
+
+[actions.aggregate]
+tier = "read"
+description = "Get 30-day aggregate stats for site domain target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $PLAUSIBLE_API_KEY\" \"https://plausible.io/api/v1/stats/aggregate?site_id=$TAPY_TARGET&period=30d&metrics=visitors,pageviews,bounce_rate\""

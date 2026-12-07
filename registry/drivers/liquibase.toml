@@ -1,0 +1,24 @@
+# tapy Community Driver: liquibase (liquibase://)
+# Category: data
+# Requires: liquibase
+# Install:  tapy drivers install liquibase
+
+name = "liquibase"
+scheme = "liquibase://"
+summary = "Liquibase database schema changelog status & update driver"
+introspect = "liquibase --version | head -n 4"
+
+[actions.status]
+tier = "read"
+description = "Show unrun Liquibase changesets"
+cmd = "liquibase status"
+
+[actions.validate]
+tier = "read"
+description = "Validate Liquibase changelog"
+cmd = "liquibase validate"
+
+[actions.update]
+tier = "mutate"
+description = "Apply pending Liquibase changesets"
+cmd = "liquibase update"

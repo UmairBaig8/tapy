@@ -1,0 +1,24 @@
+# tapy Community Driver: cloudflared (cftunnel://)
+# Category: network
+# Requires: cloudflared
+# Install:  tapy drivers install cloudflared
+
+name = "cloudflared"
+scheme = "cftunnel://"
+summary = "Cloudflare Tunnel (cloudflared) CLI driver"
+introspect = "cloudflared tunnel list"
+
+[actions.tunnels]
+tier = "read"
+description = "List Cloudflare Tunnels"
+cmd = "cloudflared tunnel list"
+
+[actions.info]
+tier = "read"
+description = "Show active connections for tunnel in target"
+cmd = "cloudflared tunnel info \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Cloudflare Tunnel in target"
+cmd = "cloudflared tunnel delete -f \"$TAPY_TARGET\""

@@ -1,0 +1,24 @@
+# tapy Community Driver: launchd (launchd://)
+# Category: desktop
+# Requires: launchctl
+# Install:  tapy drivers install launchd
+
+name = "launchd"
+scheme = "launchd://"
+summary = "macOS launchd (launchctl) LaunchAgent inspection driver"
+introspect = "launchctl list | head -n 25"
+
+[actions.list]
+tier = "read"
+description = "List user LaunchAgents matching payload"
+cmd = "launchctl list | grep -i \"${TAPY_PAYLOAD:-.}\" | head -n 30"
+
+[actions.print]
+tier = "read"
+description = "Inspect service label in target"
+cmd = "launchctl print \"gui/$(id -u)/$TAPY_TARGET\" | head -n 40"
+
+[actions.kickstart]
+tier = "mutate"
+description = "Restart LaunchAgent label in target"
+cmd = "launchctl kickstart -k \"gui/$(id -u)/$TAPY_TARGET\""

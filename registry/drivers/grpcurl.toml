@@ -1,0 +1,19 @@
+# tapy Community Driver: grpcurl (grpc://)
+# Category: network
+# Requires: grpcurl
+# Install:  tapy drivers install grpcurl
+
+name = "grpcurl"
+scheme = "grpc://"
+summary = "gRPC reflection & RPC inspection CLI driver (grpcurl)"
+introspect = "grpcurl --version 2>&1"
+
+[actions.list]
+tier = "read"
+description = "List reflected gRPC services at host:port target"
+cmd = "grpcurl -plaintext \"$TAPY_TARGET\" list"
+
+[actions.describe]
+tier = "read"
+description = "Describe gRPC symbol in payload at host:port target"
+cmd = "grpcurl -plaintext \"$TAPY_TARGET\" describe \"$TAPY_PAYLOAD\""

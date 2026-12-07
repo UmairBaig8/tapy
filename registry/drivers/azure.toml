@@ -1,0 +1,34 @@
+# tapy Community Driver: azure (az://)
+# Category: cloud
+# Requires: az
+# Install:  tapy drivers install azure
+
+name = "azure"
+scheme = "az://"
+summary = "Microsoft Azure CLI driver for subscriptions, resource groups & VMs"
+introspect = "az account show -o table"
+
+[actions.groups]
+tier = "read"
+description = "List Azure resource groups"
+cmd = "az group list -o table"
+
+[actions.vms]
+tier = "read"
+description = "List Azure virtual machines"
+cmd = "az vm list -o table"
+
+[actions.webapps]
+tier = "read"
+description = "List Azure App Service web apps"
+cmd = "az webapp list -o table"
+
+[actions.restart_vm]
+tier = "mutate"
+description = "Restart VM in target (format: group/vm)"
+cmd = "az vm restart --ids \"$TAPY_TARGET\""
+
+[actions.delete_group]
+tier = "destructive"
+description = "Delete Azure resource group in target"
+cmd = "az group delete --name \"$TAPY_TARGET\" --yes --no-wait"

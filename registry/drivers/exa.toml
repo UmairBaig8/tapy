@@ -1,0 +1,14 @@
+# tapy Community Driver: exa (exa://)
+# Category: research
+# Requires: curl, $EXA_API_KEY
+# Install:  tapy drivers install exa
+
+name = "exa"
+scheme = "exa://"
+summary = "Exa neural web search REST API driver"
+introspect = "test -n \"$EXA_API_KEY\" && echo \"Exa Search API configured\" || echo \"Set EXA_API_KEY\""
+
+[actions.search]
+tier = "read"
+description = "Run Exa neural search for query in payload"
+cmd = "curl -fsSL -X POST -H \"x-api-key: $EXA_API_KEY\" -H \"Content-Type: application/json\" \"https://api.exa.ai/search\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"query\\\":os.environ[\\\"TAPY_PAYLOAD\\\"],\\\"numResults\\\":6}))\")\""

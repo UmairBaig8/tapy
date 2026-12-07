@@ -1,0 +1,24 @@
+# tapy Community Driver: pixi (pixi://)
+# Category: ai
+# Requires: pixi
+# Install:  tapy drivers install pixi
+
+name = "pixi"
+scheme = "pixi://"
+summary = "Prefix.dev Pixi fast conda/PyPI workspace manager driver"
+introspect = "pixi info"
+
+[actions.info]
+tier = "read"
+description = "Show Pixi project & environment info"
+cmd = "pixi info"
+
+[actions.list]
+tier = "read"
+description = "List installed Pixi packages"
+cmd = "pixi list"
+
+[actions.install]
+tier = "mutate"
+description = "Install Pixi environment"
+cmd = "pixi install"

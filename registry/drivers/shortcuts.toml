@@ -1,0 +1,19 @@
+# tapy Community Driver: shortcuts (shortcuts://)
+# Category: desktop
+# Requires: shortcuts
+# Install:  tapy drivers install shortcuts
+
+name = "shortcuts"
+scheme = "shortcuts://"
+summary = "macOS Apple Shortcuts CLI driver for listing & running shortcuts"
+introspect = "shortcuts list | head -n 30"
+
+[actions.list]
+tier = "read"
+description = "List installed Apple Shortcuts"
+cmd = "shortcuts list"
+
+[actions.run]
+tier = "mutate"
+description = "Run Apple Shortcut named in target"
+cmd = "shortcuts run \"$TAPY_TARGET\""

@@ -1,0 +1,24 @@
+# tapy Community Driver: resend (resend://)
+# Category: comms
+# Requires: curl, $RESEND_API_KEY
+# Install:  tapy drivers install resend
+
+name = "resend"
+scheme = "resend://"
+summary = "Resend transactional email REST API driver"
+introspect = "test -n \"$RESEND_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $RESEND_API_KEY\" \"https://api.resend.com/domains\" || echo \"Set RESEND_API_KEY\""
+
+[actions.domains]
+tier = "read"
+description = "List verified Resend sending domains"
+cmd = "curl -fsSL -H \"Authorization: Bearer $RESEND_API_KEY\" \"https://api.resend.com/domains\""
+
+[actions.email]
+tier = "read"
+description = "Inspect sent email ID in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $RESEND_API_KEY\" \"https://api.resend.com/emails/$TAPY_TARGET\""
+
+[actions.send]
+tier = "mutate"
+description = "Send JSON email payload via Resend"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $RESEND_API_KEY\" -H \"Content-Type: application/json\" -d \"$TAPY_PAYLOAD\" \"https://api.resend.com/emails\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: graphviz (dot://)
+# Category: media
+# Requires: dot
+# Install:  tapy drivers install graphviz
+
+name = "graphviz"
+scheme = "dot://"
+summary = "Graphviz DOT diagram rendering CLI driver"
+introspect = "dot -V 2>&1"
+
+[actions.svg]
+tier = "mutate"
+description = "Render DOT file target to SVG at payload path"
+cmd = "dot -Tsvg \"$TAPY_TARGET\" -o \"${TAPY_PAYLOAD:-graph.svg}\""
+
+[actions.png]
+tier = "mutate"
+description = "Render DOT file target to PNG at payload path"
+cmd = "dot -Tpng \"$TAPY_TARGET\" -o \"${TAPY_PAYLOAD:-graph.png}\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: nmap (nmap://)
+# Category: security
+# Requires: nmap
+# Install:  tapy drivers install nmap
+
+name = "nmap"
+scheme = "nmap://"
+summary = "Nmap network port & service discovery driver"
+introspect = "nmap --version | head -n 2"
+
+[actions.fast]
+tier = "read"
+description = "Fast top-100 TCP port scan of host in target"
+cmd = "nmap -F \"$TAPY_TARGET\""
+
+[actions.ping]
+tier = "read"
+description = "Host discovery ping sweep of CIDR in target"
+cmd = "nmap -sn \"$TAPY_TARGET\""

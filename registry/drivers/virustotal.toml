@@ -1,0 +1,19 @@
+# tapy Community Driver: virustotal (vt://)
+# Category: security
+# Requires: curl, $VT_API_KEY
+# Install:  tapy drivers install virustotal
+
+name = "virustotal"
+scheme = "vt://"
+summary = "VirusTotal v3 REST API driver for domain & hash reputation"
+introspect = "test -n \"$VT_API_KEY\" && echo \"VirusTotal API configured\" || echo \"Set VT_API_KEY\""
+
+[actions.domain]
+tier = "read"
+description = "Check VirusTotal reputation for domain in target"
+cmd = "curl -fsSL -H \"x-apikey: $VT_API_KEY\" \"https://www.virustotal.com/api/v3/domains/$TAPY_TARGET\" | head -c 1500"
+
+[actions.hash]
+tier = "read"
+description = "Check SHA-256 file hash in target on VirusTotal"
+cmd = "curl -fsSL -H \"x-apikey: $VT_API_KEY\" \"https://www.virustotal.com/api/v3/files/$TAPY_TARGET\" | head -c 1500"

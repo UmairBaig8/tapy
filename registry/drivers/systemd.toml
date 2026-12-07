@@ -1,0 +1,29 @@
+# tapy Community Driver: systemd (systemd://)
+# Category: desktop
+# Requires: systemctl
+# Install:  tapy drivers install systemd
+
+name = "systemd"
+scheme = "systemd://"
+summary = "Linux systemd (systemctl) service status, logs & restarts"
+introspect = "systemctl --failed"
+
+[actions.status]
+tier = "read"
+description = "Show status of systemd unit in target"
+cmd = "systemctl status \"$TAPY_TARGET\" --no-pager"
+
+[actions.logs]
+tier = "read"
+description = "Show recent journalctl logs for unit in target"
+cmd = "journalctl -u \"$TAPY_TARGET\" -n 60 --no-pager"
+
+[actions.restart]
+tier = "mutate"
+description = "Restart systemd unit in target"
+cmd = "systemctl restart \"$TAPY_TARGET\""
+
+[actions.stop]
+tier = "destructive"
+description = "Stop systemd unit in target"
+cmd = "systemctl stop \"$TAPY_TARGET\""

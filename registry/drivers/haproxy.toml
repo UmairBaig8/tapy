@@ -1,0 +1,14 @@
+# tapy Community Driver: haproxy (haproxy://)
+# Category: network
+# Requires: haproxy
+# Install:  tapy drivers install haproxy
+
+name = "haproxy"
+scheme = "haproxy://"
+summary = "HAProxy config validation & version CLI driver"
+introspect = "haproxy -v | head -n 2"
+
+[actions.check]
+tier = "read"
+description = "Validate HAProxy config file in target"
+cmd = "haproxy -c -f \"${TAPY_TARGET:-/etc/haproxy/haproxy.cfg}\""

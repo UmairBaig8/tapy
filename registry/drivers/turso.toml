@@ -1,0 +1,34 @@
+# tapy Community Driver: turso (turso://)
+# Category: data
+# Requires: turso
+# Install:  tapy drivers install turso
+
+name = "turso"
+scheme = "turso://"
+summary = "Turso libSQL edge database CLI driver"
+introspect = "turso db list"
+
+[actions.databases]
+tier = "read"
+description = "List Turso databases"
+cmd = "turso db list"
+
+[actions.show]
+tier = "read"
+description = "Show details for database in target"
+cmd = "turso db show \"$TAPY_TARGET\""
+
+[actions.query]
+tier = "read"
+description = "Run read query in payload on DB target"
+cmd = "turso db shell \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.create]
+tier = "mutate"
+description = "Create new Turso database named in target"
+cmd = "turso db create \"$TAPY_TARGET\""
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy Turso database named in target"
+cmd = "turso db destroy \"$TAPY_TARGET\" --yes"

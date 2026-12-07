@@ -1,0 +1,29 @@
+# tapy Community Driver: flux (flux://)
+# Category: infra
+# Requires: flux
+# Install:  tapy drivers install flux
+
+name = "flux"
+scheme = "flux://"
+summary = "Flux CD GitOps driver for Kustomizations, HelmReleases & reconcile"
+introspect = "flux check --pre && flux get all -A"
+
+[actions.get]
+tier = "read"
+description = "List all Flux resources across namespaces"
+cmd = "flux get all -A"
+
+[actions.logs]
+tier = "read"
+description = "Show recent Flux controller logs"
+cmd = "flux logs --tail=60"
+
+[actions.reconcile]
+tier = "mutate"
+description = "Reconcile kustomization in target"
+cmd = "flux reconcile kustomization \"$TAPY_TARGET\""
+
+[actions.suspend]
+tier = "destructive"
+description = "Suspend kustomization in target"
+cmd = "flux suspend kustomization \"$TAPY_TARGET\""

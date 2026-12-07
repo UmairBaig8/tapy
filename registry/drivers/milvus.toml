@@ -1,0 +1,19 @@
+# tapy Community Driver: milvus (milvus://)
+# Category: data
+# Requires: curl
+# Install:  tapy drivers install milvus
+
+name = "milvus"
+scheme = "milvus://"
+summary = "Milvus vector database REST v2 health & collection driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9091}/healthz\""
+
+[actions.health]
+tier = "read"
+description = "Check Milvus server health"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9091}/healthz\""
+
+[actions.collections]
+tier = "read"
+description = "List Milvus collections via REST v2"
+cmd = "curl -fsSL -X POST -H \"Content-Type: application/json\" -d \"{}\" \"http://${TAPY_TARGET:-127.0.0.1:19530}/v2/vectordb/collections/list\""

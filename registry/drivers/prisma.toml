@@ -1,0 +1,29 @@
+# tapy Community Driver: prisma (prisma://)
+# Category: data
+# Requires: npx
+# Install:  tapy drivers install prisma
+
+name = "prisma"
+scheme = "prisma://"
+summary = "Prisma ORM schema validation, migration status & generate driver"
+introspect = "npx prisma --version | head -n 5"
+
+[actions.validate]
+tier = "read"
+description = "Validate schema.prisma"
+cmd = "npx prisma validate"
+
+[actions.status]
+tier = "read"
+description = "Show Prisma migration status"
+cmd = "npx prisma migrate status"
+
+[actions.generate]
+tier = "mutate"
+description = "Regenerate Prisma Client"
+cmd = "npx prisma generate"
+
+[actions.reset]
+tier = "destructive"
+description = "Reset database & reapply migrations"
+cmd = "npx prisma migrate reset --force"

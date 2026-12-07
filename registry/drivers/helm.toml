@@ -1,0 +1,34 @@
+# tapy Community Driver: helm (helm://)
+# Category: infra
+# Requires: helm
+# Install:  tapy drivers install helm
+
+name = "helm"
+scheme = "helm://"
+summary = "Helm Kubernetes package manager driver for releases, history & rollbacks"
+introspect = "helm version --short && helm list -A"
+
+[actions.list]
+tier = "read"
+description = "List Helm releases across namespaces"
+cmd = "helm list -A"
+
+[actions.status]
+tier = "read"
+description = "Show status of release in target"
+cmd = "helm status \"$TAPY_TARGET\""
+
+[actions.history]
+tier = "read"
+description = "Show revision history for release in target"
+cmd = "helm history \"$TAPY_TARGET\""
+
+[actions.rollback]
+tier = "mutate"
+description = "Roll back release in target to revision in payload"
+cmd = "helm rollback \"$TAPY_TARGET\" \"${TAPY_PAYLOAD:-0}\""
+
+[actions.uninstall]
+tier = "destructive"
+description = "Uninstall Helm release in target"
+cmd = "helm uninstall \"$TAPY_TARGET\""

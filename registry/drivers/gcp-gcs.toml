@@ -1,0 +1,24 @@
+# tapy Community Driver: gcp-gcs (gcs://)
+# Category: storage
+# Requires: gcloud
+# Install:  tapy drivers install gcp-gcs
+
+name = "gcp-gcs"
+scheme = "gcs://"
+summary = "Google Cloud Storage (gcloud storage) bucket & object driver"
+introspect = "gcloud storage ls"
+
+[actions.ls]
+tier = "read"
+description = "List GCS buckets or objects at gs:// target"
+cmd = "gcloud storage ls \"gs://$TAPY_TARGET\""
+
+[actions.du]
+tier = "read"
+description = "Show storage usage for gs:// target"
+cmd = "gcloud storage du -s -r \"gs://$TAPY_TARGET\""
+
+[actions.rm]
+tier = "destructive"
+description = "Delete object at gs:// target"
+cmd = "gcloud storage rm \"gs://$TAPY_TARGET\""

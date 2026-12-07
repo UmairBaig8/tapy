@@ -1,0 +1,24 @@
+# tapy Community Driver: nix (nix://)
+# Category: code
+# Requires: nix
+# Install:  tapy drivers install nix
+
+name = "nix"
+scheme = "nix://"
+summary = "Nix reproducible package & flake CLI driver"
+introspect = "nix --version"
+
+[actions.flake_show]
+tier = "read"
+description = "Inspect flake outputs in target dir"
+cmd = "nix flake show \"${TAPY_TARGET:-.}\""
+
+[actions.flake_check]
+tier = "read"
+description = "Run flake checks"
+cmd = "nix flake check \"${TAPY_TARGET:-.}\""
+
+[actions.gc]
+tier = "destructive"
+description = "Garbage-collect unreachable Nix store paths"
+cmd = "nix-collect-garbage -d"

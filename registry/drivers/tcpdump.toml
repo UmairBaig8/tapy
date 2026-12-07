@@ -1,0 +1,14 @@
+# tapy Community Driver: tcpdump (pcap://)
+# Category: network
+# Requires: tcpdump
+# Install:  tapy drivers install tcpdump
+
+name = "tcpdump"
+scheme = "pcap://"
+summary = "Packet capture summary reader (tcpdump -r on .pcap files)"
+introspect = "tcpdump --version 2>&1 | head -n 2"
+
+[actions.read]
+tier = "read"
+description = "Read first 40 packets from .pcap file in target"
+cmd = "tcpdump -nn -c 40 -r \"$TAPY_TARGET\""

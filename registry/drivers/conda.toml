@@ -1,0 +1,24 @@
+# tapy Community Driver: conda (conda://)
+# Category: ai
+# Requires: conda
+# Install:  tapy drivers install conda
+
+name = "conda"
+scheme = "conda://"
+summary = "Conda / Mamba Python data-science environment driver"
+introspect = "conda env list"
+
+[actions.envs]
+tier = "read"
+description = "List Conda environments"
+cmd = "conda env list"
+
+[actions.packages]
+tier = "read"
+description = "List packages in env target"
+cmd = "conda list -n \"${TAPY_TARGET:-base}\" | head -n 40"
+
+[actions.remove_env]
+tier = "destructive"
+description = "Remove Conda environment named in target"
+cmd = "conda env remove -n \"$TAPY_TARGET\" -y"

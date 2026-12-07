@@ -1,0 +1,14 @@
+# tapy Community Driver: mlx (mlx://)
+# Category: ai
+# Requires: python3
+# Install:  tapy drivers install mlx
+
+name = "mlx"
+scheme = "mlx://"
+summary = "Apple Silicon MLX local model & memory check driver"
+introspect = "python3 -c \"import mlx.core as mx; print(\\\"MLX\\\", mx.__version__, mx.default_device())\""
+
+[actions.info]
+tier = "read"
+description = "Check MLX version & Apple Silicon Metal device info"
+cmd = "python3 -c \"import mlx.core as mx; print(mx.metal.device_info())\""

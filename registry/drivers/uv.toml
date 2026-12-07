@@ -1,0 +1,24 @@
+# tapy Community Driver: uv (uv://)
+# Category: code
+# Requires: uv
+# Install:  tapy drivers install uv
+
+name = "uv"
+scheme = "uv://"
+summary = "Astral uv ultra-fast Python environment & package driver"
+introspect = "uv --version"
+
+[actions.tree]
+tier = "read"
+description = "Inspect Python dependency tree"
+cmd = "uv tree --depth 2"
+
+[actions.sync]
+tier = "mutate"
+description = "Sync virtual environment with lockfile"
+cmd = "uv sync"
+
+[actions.cache_clean]
+tier = "destructive"
+description = "Prune uv package cache"
+cmd = "uv cache prune"

@@ -1,0 +1,29 @@
+# tapy Community Driver: k3d (k3d://)
+# Category: infra
+# Requires: k3d
+# Install:  tapy drivers install k3d
+
+name = "k3d"
+scheme = "k3d://"
+summary = "k3d lightweight Rancher K3s-in-Docker cluster driver"
+introspect = "k3d version && k3d cluster list"
+
+[actions.clusters]
+tier = "read"
+description = "List k3d clusters"
+cmd = "k3d cluster list"
+
+[actions.start]
+tier = "mutate"
+description = "Start k3d cluster in target"
+cmd = "k3d cluster start \"$TAPY_TARGET\""
+
+[actions.stop]
+tier = "mutate"
+description = "Stop k3d cluster in target"
+cmd = "k3d cluster stop \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete k3d cluster in target"
+cmd = "k3d cluster delete \"$TAPY_TARGET\""

@@ -1,0 +1,14 @@
+# tapy Community Driver: lighthouse (lighthouse://)
+# Category: observability
+# Requires: npx
+# Install:  tapy drivers install lighthouse
+
+name = "lighthouse"
+scheme = "lighthouse://"
+summary = "Google Lighthouse web performance, SEO & a11y audit driver"
+introspect = "npx lighthouse --version"
+
+[actions.audit]
+tier = "read"
+description = "Run headless Lighthouse score audit on URL target"
+cmd = "npx lighthouse \"$TAPY_TARGET\" --chrome-flags=\"--headless\" --output=json --quiet | python3 -c \"import sys,json; c=json.load(sys.stdin)[\"categories\"]; print({k: round(v[\"score\"]*100) for k,v in c.items()})\""

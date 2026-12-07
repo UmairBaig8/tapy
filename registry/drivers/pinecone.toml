@@ -1,0 +1,19 @@
+# tapy Community Driver: pinecone (pinecone://)
+# Category: data
+# Requires: curl, $PINECONE_API_KEY
+# Install:  tapy drivers install pinecone
+
+name = "pinecone"
+scheme = "pinecone://"
+summary = "Pinecone managed vector database REST API driver"
+introspect = "test -n \"$PINECONE_API_KEY\" && curl -fsSL -H \"Api-Key: $PINECONE_API_KEY\" \"https://api.pinecone.io/indexes\" | head -c 500 || echo \"Set PINECONE_API_KEY\""
+
+[actions.indexes]
+tier = "read"
+description = "List Pinecone vector indexes"
+cmd = "curl -fsSL -H \"Api-Key: $PINECONE_API_KEY\" \"https://api.pinecone.io/indexes\""
+
+[actions.delete_index]
+tier = "destructive"
+description = "Delete Pinecone index named in target"
+cmd = "curl -fsSL -X DELETE -H \"Api-Key: $PINECONE_API_KEY\" \"https://api.pinecone.io/indexes/$TAPY_TARGET\""

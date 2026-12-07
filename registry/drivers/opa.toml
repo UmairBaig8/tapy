@@ -1,0 +1,19 @@
+# tapy Community Driver: opa (opa://)
+# Category: security
+# Requires: opa
+# Install:  tapy drivers install opa
+
+name = "opa"
+scheme = "opa://"
+summary = "Open Policy Agent (OPA) Rego evaluation & test driver"
+introspect = "opa version"
+
+[actions.test]
+tier = "read"
+description = "Run Rego policy tests in target dir"
+cmd = "opa test \"${TAPY_TARGET:-.}\""
+
+[actions.eval]
+tier = "read"
+description = "Evaluate Rego query in payload"
+cmd = "opa eval \"$TAPY_PAYLOAD\""

@@ -1,0 +1,29 @@
+# tapy Community Driver: vagrant (vagrant://)
+# Category: infra
+# Requires: vagrant
+# Install:  tapy drivers install vagrant
+
+name = "vagrant"
+scheme = "vagrant://"
+summary = "HashiCorp Vagrant local VM environment driver"
+introspect = "vagrant global-status"
+
+[actions.status]
+tier = "read"
+description = "Show global Vagrant VM status"
+cmd = "vagrant global-status"
+
+[actions.up]
+tier = "mutate"
+description = "Boot Vagrant VM"
+cmd = "vagrant up"
+
+[actions.halt]
+tier = "mutate"
+description = "Halt Vagrant VM"
+cmd = "vagrant halt"
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy Vagrant VM"
+cmd = "vagrant destroy -f"

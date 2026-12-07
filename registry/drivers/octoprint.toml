@@ -1,0 +1,24 @@
+# tapy Community Driver: octoprint (octoprint://)
+# Category: iot
+# Requires: curl, $OCTOPRINT_URL, $OCTOPRINT_API_KEY
+# Install:  tapy drivers install octoprint
+
+name = "octoprint"
+scheme = "octoprint://"
+summary = "OctoPrint 3D printer REST API driver for job progress & temps"
+introspect = "test -n \"$OCTOPRINT_URL\" && curl -fsSL -H \"X-Api-Key: $OCTOPRINT_API_KEY\" \"$OCTOPRINT_URL/api/printer\" | head -c 500 || echo \"Set OCTOPRINT_URL and OCTOPRINT_API_KEY\""
+
+[actions.job]
+tier = "read"
+description = "Show current 3D print job progress"
+cmd = "curl -fsSL -H \"X-Api-Key: $OCTOPRINT_API_KEY\" \"$OCTOPRINT_URL/api/job\""
+
+[actions.pause]
+tier = "mutate"
+description = "Pause current 3D print job"
+cmd = "curl -fsSL -X POST -H \"X-Api-Key: $OCTOPRINT_API_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"command\\\":\\\"pause\\\",\\\"action\\\":\\\"pause\\\"}\" \"$OCTOPRINT_URL/api/job\""
+
+[actions.cancel]
+tier = "destructive"
+description = "Cancel active 3D print job"
+cmd = "curl -fsSL -X POST -H \"X-Api-Key: $OCTOPRINT_API_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"command\\\":\\\"cancel\\\"}\" \"$OCTOPRINT_URL/api/job\""

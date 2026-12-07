@@ -1,0 +1,14 @@
+# tapy Community Driver: wrk (wrk://)
+# Category: build
+# Requires: wrk
+# Install:  tapy drivers install wrk
+
+name = "wrk"
+scheme = "wrk://"
+summary = "wrk HTTP benchmarking CLI driver"
+introspect = "wrk --version"
+
+[actions.bench]
+tier = "read"
+description = "Run 5-second HTTP benchmark against URL target"
+cmd = "wrk -t2 -c10 -d5s \"$TAPY_TARGET\""

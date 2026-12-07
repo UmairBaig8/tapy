@@ -1,0 +1,34 @@
+# tapy Community Driver: opentofu (tofu://)
+# Category: infra
+# Requires: tofu
+# Install:  tapy drivers install opentofu
+
+name = "opentofu"
+scheme = "tofu://"
+summary = "OpenTofu open-source IaC driver for plan, state, apply & destroy"
+introspect = "tofu -chdir=\"${TAPY_TARGET:-.}\" version && tofu -chdir=\"${TAPY_TARGET:-.}\" workspace show"
+
+[actions.validate]
+tier = "read"
+description = "Validate OpenTofu config"
+cmd = "tofu -chdir=\"${TAPY_TARGET:-.}\" validate"
+
+[actions.plan]
+tier = "read"
+description = "Run read-only OpenTofu plan"
+cmd = "tofu -chdir=\"${TAPY_TARGET:-.}\" plan -no-color"
+
+[actions.state_list]
+tier = "read"
+description = "List OpenTofu state resources"
+cmd = "tofu -chdir=\"${TAPY_TARGET:-.}\" state list"
+
+[actions.apply]
+tier = "mutate"
+description = "Apply OpenTofu plan"
+cmd = "tofu -chdir=\"${TAPY_TARGET:-.}\" apply -auto-approve -no-color"
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy OpenTofu resources"
+cmd = "tofu -chdir=\"${TAPY_TARGET:-.}\" destroy -auto-approve -no-color"

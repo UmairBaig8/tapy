@@ -1,0 +1,24 @@
+# tapy Community Driver: go-mod (gomod://)
+# Category: code
+# Requires: go
+# Install:  tapy drivers install go-mod
+
+name = "go-mod"
+scheme = "gomod://"
+summary = "Go module graph, test & vet CLI driver"
+introspect = "go version"
+
+[actions.vet]
+tier = "read"
+description = "Run go vet static analysis"
+cmd = "go vet ./..."
+
+[actions.test]
+tier = "read"
+description = "Run Go test suite"
+cmd = "go test ./..."
+
+[actions.tidy]
+tier = "mutate"
+description = "Tidy go.mod and go.sum"
+cmd = "go mod tidy"

@@ -1,0 +1,24 @@
+# tapy Community Driver: mise (mise://)
+# Category: desktop
+# Requires: mise
+# Install:  tapy drivers install mise
+
+name = "mise"
+scheme = "mise://"
+summary = "mise polyglot tool version manager CLI driver"
+introspect = "mise ls"
+
+[actions.ls]
+tier = "read"
+description = "List installed & active mise tool versions"
+cmd = "mise ls"
+
+[actions.doctor]
+tier = "read"
+description = "Run mise environment diagnostics"
+cmd = "mise doctor"
+
+[actions.install]
+tier = "mutate"
+description = "Install tools declared in mise.toml"
+cmd = "mise install"

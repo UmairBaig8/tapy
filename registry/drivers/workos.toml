@@ -1,0 +1,19 @@
+# tapy Community Driver: workos (workos://)
+# Category: security
+# Requires: curl, $WORKOS_API_KEY
+# Install:  tapy drivers install workos
+
+name = "workos"
+scheme = "workos://"
+summary = "WorkOS Enterprise SSO & Directory Sync REST API driver"
+introspect = "test -n \"$WORKOS_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $WORKOS_API_KEY\" \"https://api.workos.com/organizations?limit=5\" | head -c 500 || echo \"Set WORKOS_API_KEY\""
+
+[actions.orgs]
+tier = "read"
+description = "List WorkOS organizations"
+cmd = "curl -fsSL -H \"Authorization: Bearer $WORKOS_API_KEY\" \"https://api.workos.com/organizations?limit=15\""
+
+[actions.connections]
+tier = "read"
+description = "List WorkOS SSO connections"
+cmd = "curl -fsSL -H \"Authorization: Bearer $WORKOS_API_KEY\" \"https://api.workos.com/connections?limit=15\""

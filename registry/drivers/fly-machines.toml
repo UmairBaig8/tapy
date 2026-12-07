@@ -1,0 +1,29 @@
+# tapy Community Driver: fly-machines (flym://)
+# Category: cloud
+# Requires: flyctl
+# Install:  tapy drivers install fly-machines
+
+name = "fly-machines"
+scheme = "flym://"
+summary = "Fly.io Machines fine-grained VM status, start, stop & destroy driver"
+introspect = "flyctl machine list ${TAPY_TARGET:+-a \"$TAPY_TARGET\"}"
+
+[actions.list]
+tier = "read"
+description = "List Fly Machines for app in target"
+cmd = "flyctl machine list -a \"$TAPY_TARGET\""
+
+[actions.start]
+tier = "mutate"
+description = "Start machine ID in payload for app target"
+cmd = "flyctl machine start \"$TAPY_PAYLOAD\" -a \"$TAPY_TARGET\""
+
+[actions.stop]
+tier = "mutate"
+description = "Stop machine ID in payload for app target"
+cmd = "flyctl machine stop \"$TAPY_PAYLOAD\" -a \"$TAPY_TARGET\""
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy machine ID in payload for app target"
+cmd = "flyctl machine destroy \"$TAPY_PAYLOAD\" -a \"$TAPY_TARGET\" --force"

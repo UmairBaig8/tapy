@@ -1,0 +1,19 @@
+# tapy Community Driver: umami (umami://)
+# Category: observability
+# Requires: curl, $UMAMI_URL, $UMAMI_TOKEN
+# Install:  tapy drivers install umami
+
+name = "umami"
+scheme = "umami://"
+summary = "Umami self-hosted web analytics REST API driver"
+introspect = "test -n \"$UMAMI_URL\" && curl -fsSL -H \"Authorization: Bearer $UMAMI_TOKEN\" \"$UMAMI_URL/api/websites\" | head -c 500 || echo \"Set UMAMI_URL and UMAMI_TOKEN\""
+
+[actions.websites]
+tier = "read"
+description = "List Umami tracked websites"
+cmd = "curl -fsSL -H \"Authorization: Bearer $UMAMI_TOKEN\" \"$UMAMI_URL/api/websites\""
+
+[actions.active]
+tier = "read"
+description = "Count active visitors for website ID target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $UMAMI_TOKEN\" \"$UMAMI_URL/api/websites/$TAPY_TARGET/active\""

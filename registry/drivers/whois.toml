@@ -1,0 +1,14 @@
+# tapy Community Driver: whois (whois://)
+# Category: network
+# Requires: whois
+# Install:  tapy drivers install whois
+
+name = "whois"
+scheme = "whois://"
+summary = "Domain & IP WHOIS registration lookup driver"
+introspect = "whois \"${TAPY_TARGET:-example.com}\" | head -n 30"
+
+[actions.lookup]
+tier = "read"
+description = "Query WHOIS record for domain or IP in target"
+cmd = "whois \"$TAPY_TARGET\" | head -n 50"

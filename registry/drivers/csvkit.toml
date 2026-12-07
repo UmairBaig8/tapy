@@ -1,0 +1,19 @@
+# tapy Community Driver: csvkit (csvkit://)
+# Category: data
+# Requires: csvstat
+# Install:  tapy drivers install csvkit
+
+name = "csvkit"
+scheme = "csvkit://"
+summary = "csvkit CSV statistics, column names & SQL query driver"
+introspect = "csvstat --version"
+
+[actions.columns]
+tier = "read"
+description = "List column names of CSV file target"
+cmd = "csvcut -n \"$TAPY_TARGET\""
+
+[actions.stats]
+tier = "read"
+description = "Show summary statistics for CSV file target"
+cmd = "csvstat --count --nulls --unique \"$TAPY_TARGET\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: hn (hn://)
+# Category: research
+# Requires: curl
+# Install:  tapy drivers install hn
+
+name = "hn"
+scheme = "hn://"
+summary = "Hacker News Firebase public API driver (top/new/item — zero auth)"
+introspect = "curl -fsSL \"https://hacker-news.firebaseio.com/v0/topstories.json\" | python3 -c \"import sys,json; print(len(json.load(sys.stdin)), \"top stories\")\""
+
+[actions.top]
+tier = "read"
+description = "Fetch top 10 Hacker News front-page stories"
+cmd = "python3 -c \"import json,urllib.request; ids=json.loads(urllib.request.urlopen(\\\"https://hacker-news.firebaseio.com/v0/topstories.json\\\").read())[:10]; [print(f\\\"{d.get('score',0):>4} pts | {d.get('title')} ({d.get('url','https://news.ycombinator.com/item?id='+str(i))})\\\") for i in ids for d in [json.loads(urllib.request.urlopen(f\\\"https://hacker-news.firebaseio.com/v0/item/{i}.json\\\").read())]]\""
+
+[actions.item]
+tier = "read"
+description = "Read Hacker News item JSON by ID in target"
+cmd = "curl -fsSL \"https://hacker-news.firebaseio.com/v0/item/$TAPY_TARGET.json\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: rsync (rsync://)
+# Category: storage
+# Requires: rsync
+# Install:  tapy drivers install rsync
+
+name = "rsync"
+scheme = "rsync://"
+summary = "rsync incremental file sync driver with dry-run preview"
+introspect = "rsync --version | head -n 2"
+
+[actions.dry_run]
+tier = "read"
+description = "Preview rsync transfer from target to payload"
+cmd = "rsync -avzn \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.sync]
+tier = "mutate"
+description = "Run rsync transfer from target to payload"
+cmd = "rsync -avz \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""

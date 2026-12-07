@@ -1,0 +1,19 @@
+# tapy Community Driver: loki (loki://)
+# Category: observability
+# Requires: logcli
+# Install:  tapy drivers install loki
+
+name = "loki"
+scheme = "loki://"
+summary = "Grafana Loki (logcli) LogQL querying driver"
+introspect = "logcli labels"
+
+[actions.labels]
+tier = "read"
+description = "List Loki log stream labels"
+cmd = "logcli labels"
+
+[actions.query]
+tier = "read"
+description = "Run LogQL query in payload"
+cmd = "logcli query --limit=40 \"$TAPY_PAYLOAD\""

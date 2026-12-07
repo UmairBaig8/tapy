@@ -1,0 +1,24 @@
+# tapy Community Driver: packer (packer://)
+# Category: infra
+# Requires: packer
+# Install:  tapy drivers install packer
+
+name = "packer"
+scheme = "packer://"
+summary = "HashiCorp Packer machine image builder driver"
+introspect = "packer version"
+
+[actions.validate]
+tier = "read"
+description = "Validate Packer template in target"
+cmd = "packer validate \"${TAPY_TARGET:-.}\""
+
+[actions.inspect]
+tier = "read"
+description = "Inspect Packer template components"
+cmd = "packer inspect \"${TAPY_TARGET:-.}\""
+
+[actions.build]
+tier = "mutate"
+description = "Build machine image from template in target"
+cmd = "packer build \"${TAPY_TARGET:-.}\""

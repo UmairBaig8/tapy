@@ -1,0 +1,24 @@
+# tapy Community Driver: yt-dlp (ytdlp://)
+# Category: media
+# Requires: yt-dlp
+# Install:  tapy drivers install yt-dlp
+
+name = "yt-dlp"
+scheme = "ytdlp://"
+summary = "yt-dlp video metadata, formats & transcript extractor driver"
+introspect = "yt-dlp --version"
+
+[actions.info]
+tier = "read"
+description = "Inspect title, duration & channel for URL target"
+cmd = "yt-dlp --skip-download --print \"%(title)s | %(duration_string)s | %(uploader)s\" \"$TAPY_TARGET\""
+
+[actions.formats]
+tier = "read"
+description = "List available video/audio formats for URL target"
+cmd = "yt-dlp -F \"$TAPY_TARGET\""
+
+[actions.download]
+tier = "mutate"
+description = "Download media from URL target"
+cmd = "yt-dlp \"$TAPY_TARGET\""

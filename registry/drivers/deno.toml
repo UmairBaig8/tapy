@@ -1,0 +1,24 @@
+# tapy Community Driver: deno (deno://)
+# Category: code
+# Requires: deno
+# Install:  tapy drivers install deno
+
+name = "deno"
+scheme = "deno://"
+summary = "Deno TypeScript/JS runtime check, lint & test driver"
+introspect = "deno --version"
+
+[actions.lint]
+tier = "read"
+description = "Run Deno linter"
+cmd = "deno lint"
+
+[actions.test]
+tier = "read"
+description = "Run Deno tests"
+cmd = "deno test"
+
+[actions.fmt]
+tier = "mutate"
+description = "Format code with Deno"
+cmd = "deno fmt"

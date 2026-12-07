@@ -1,0 +1,29 @@
+# tapy Community Driver: firebase (firebase://)
+# Category: cloud
+# Requires: firebase
+# Install:  tapy drivers install firebase
+
+name = "firebase"
+scheme = "firebase://"
+summary = "Firebase CLI driver for projects, Hosting, Firestore & Functions"
+introspect = "firebase --version && firebase projects:list"
+
+[actions.projects]
+tier = "read"
+description = "List Firebase projects"
+cmd = "firebase projects:list"
+
+[actions.apps]
+tier = "read"
+description = "List apps in current project"
+cmd = "firebase apps:list"
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy Firebase target (default hosting)"
+cmd = "firebase deploy --only \"${TAPY_PAYLOAD:-hosting}\""
+
+[actions.firestore_delete]
+tier = "destructive"
+description = "Delete Firestore collection path in target"
+cmd = "firebase firestore:delete \"$TAPY_TARGET\" --recursive --force"

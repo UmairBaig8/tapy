@@ -1,0 +1,19 @@
+# tapy Community Driver: telegram (telegram://)
+# Category: comms
+# Requires: curl, $TELEGRAM_BOT_TOKEN
+# Install:  tapy drivers install telegram
+
+name = "telegram"
+scheme = "telegram://"
+summary = "Telegram Bot API driver for updates & chat messages"
+introspect = "test -n \"$TELEGRAM_BOT_TOKEN\" && curl -fsSL \"https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getMe\" || echo \"Set TELEGRAM_BOT_TOKEN\""
+
+[actions.updates]
+tier = "read"
+description = "Fetch recent bot updates"
+cmd = "curl -fsSL \"https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getUpdates?limit=10\""
+
+[actions.send]
+tier = "mutate"
+description = "Send payload text to chat_id in target"
+cmd = "curl -fsSL -X POST \"https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage\" -d \"chat_id=$TAPY_TARGET\" --data-urlencode \"text=$TAPY_PAYLOAD\""

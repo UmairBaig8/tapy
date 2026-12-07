@@ -1,0 +1,19 @@
+# tapy Community Driver: du (disk://)
+# Category: desktop
+# Requires: du
+# Install:  tapy drivers install du
+
+name = "du"
+scheme = "disk://"
+summary = "Disk space & directory size inspector (df / du)"
+introspect = "df -h /"
+
+[actions.usage]
+tier = "read"
+description = "Show filesystem free space"
+cmd = "df -h"
+
+[actions.top]
+tier = "read"
+description = "Rank largest folders inside path target"
+cmd = "du -sh \"${TAPY_TARGET:-.}\"/* 2>/dev/null | sort -hr | head -n 20"

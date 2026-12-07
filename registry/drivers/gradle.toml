@@ -1,0 +1,24 @@
+# tapy Community Driver: gradle (gradle://)
+# Category: build
+# Requires: gradle
+# Install:  tapy drivers install gradle
+
+name = "gradle"
+scheme = "gradle://"
+summary = "Gradle JVM/Android build & task runner driver"
+introspect = "gradle --version | head -n 6"
+
+[actions.tasks]
+tier = "read"
+description = "List Gradle tasks"
+cmd = "gradle tasks --quiet"
+
+[actions.test]
+tier = "read"
+description = "Run Gradle test suite"
+cmd = "gradle test"
+
+[actions.build]
+tier = "mutate"
+description = "Build project with Gradle"
+cmd = "gradle build"

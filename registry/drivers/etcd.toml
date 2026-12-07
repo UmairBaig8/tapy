@@ -1,0 +1,29 @@
+# tapy Community Driver: etcd (etcd://)
+# Category: data
+# Requires: etcdctl
+# Install:  tapy drivers install etcd
+
+name = "etcd"
+scheme = "etcd://"
+summary = "etcd distributed key-value store (etcdctl) driver"
+introspect = "etcdctl endpoint status --write-out=table"
+
+[actions.health]
+tier = "read"
+description = "Check etcd endpoint health"
+cmd = "etcdctl endpoint health"
+
+[actions.get]
+tier = "read"
+description = "Read etcd key in target"
+cmd = "etcdctl get \"$TAPY_TARGET\""
+
+[actions.put]
+tier = "mutate"
+description = "Write payload to etcd key in target"
+cmd = "etcdctl put \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.del]
+tier = "destructive"
+description = "Delete etcd key in target"
+cmd = "etcdctl del \"$TAPY_TARGET\""

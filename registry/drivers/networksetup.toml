@@ -1,0 +1,24 @@
+# tapy Community Driver: networksetup (wifi://)
+# Category: desktop
+# Requires: networksetup
+# Install:  tapy drivers install networksetup
+
+name = "networksetup"
+scheme = "wifi://"
+summary = "macOS Wi-Fi & network hardware service inspector (networksetup)"
+introspect = "networksetup -listallhardwareports"
+
+[actions.ports]
+tier = "read"
+description = "List all macOS network hardware ports"
+cmd = "networksetup -listallhardwareports"
+
+[actions.dns]
+tier = "read"
+description = "Show configured DNS servers for service target (default Wi-Fi)"
+cmd = "networksetup -getdnsservers \"${TAPY_TARGET:-Wi-Fi}\""
+
+[actions.proxy]
+tier = "read"
+description = "Show web proxy settings for service target"
+cmd = "networksetup -getwebproxy \"${TAPY_TARGET:-Wi-Fi}\""

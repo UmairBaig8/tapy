@@ -1,0 +1,29 @@
+# tapy Community Driver: fastly (fastly://)
+# Category: cloud
+# Requires: fastly
+# Install:  tapy drivers install fastly
+
+name = "fastly"
+scheme = "fastly://"
+summary = "Fastly CLI driver for CDN services, Compute@Edge & cache purges"
+introspect = "fastly whoami && fastly service list"
+
+[actions.services]
+tier = "read"
+description = "List Fastly CDN/Compute services"
+cmd = "fastly service list"
+
+[actions.stats]
+tier = "read"
+description = "Show realtime stats for service ID in target"
+cmd = "fastly stats realtime --service-id \"$TAPY_TARGET\""
+
+[actions.purge]
+tier = "mutate"
+description = "Purge URL in payload for service ID in target"
+cmd = "fastly purge --service-id \"$TAPY_TARGET\" --url \"$TAPY_PAYLOAD\""
+
+[actions.purge_all]
+tier = "destructive"
+description = "Purge entire CDN cache for service ID in target"
+cmd = "fastly purge --service-id \"$TAPY_TARGET\" --all"

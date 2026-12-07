@@ -1,0 +1,19 @@
+# tapy Community Driver: fastlane (fastlane://)
+# Category: mobile
+# Requires: fastlane
+# Install:  tapy drivers install fastlane
+
+name = "fastlane"
+scheme = "fastlane://"
+summary = "Fastlane iOS & Android release automation CLI driver"
+introspect = "fastlane --version | head -n 4"
+
+[actions.lanes]
+tier = "read"
+description = "List available Fastlane lanes"
+cmd = "fastlane lanes"
+
+[actions.run]
+tier = "mutate"
+description = "Run Fastlane lane named in target"
+cmd = "fastlane \"$TAPY_TARGET\""

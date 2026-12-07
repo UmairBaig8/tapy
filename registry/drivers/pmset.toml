@@ -1,0 +1,24 @@
+# tapy Community Driver: pmset (power://)
+# Category: desktop
+# Requires: pmset
+# Install:  tapy drivers install pmset
+
+name = "pmset"
+scheme = "power://"
+summary = "macOS battery, thermal & power assertions driver (pmset)"
+introspect = "pmset -g batt && pmset -g therm"
+
+[actions.battery]
+tier = "read"
+description = "Show macOS battery charge & time remaining"
+cmd = "pmset -g batt"
+
+[actions.assertions]
+tier = "read"
+description = "Show apps preventing macOS sleep"
+cmd = "pmset -g assertions"
+
+[actions.sleepnow]
+tier = "mutate"
+description = "Put Mac to sleep immediately"
+cmd = "pmset sleepnow"

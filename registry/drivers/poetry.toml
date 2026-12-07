@@ -1,0 +1,24 @@
+# tapy Community Driver: poetry (poetry://)
+# Category: code
+# Requires: poetry
+# Install:  tapy drivers install poetry
+
+name = "poetry"
+scheme = "poetry://"
+summary = "Python Poetry dependency & environment CLI driver"
+introspect = "poetry --version"
+
+[actions.show]
+tier = "read"
+description = "Show installed Poetry packages"
+cmd = "poetry show --top-level"
+
+[actions.check]
+tier = "read"
+description = "Validate pyproject.toml"
+cmd = "poetry check"
+
+[actions.install]
+tier = "mutate"
+description = "Install Poetry dependencies"
+cmd = "poetry install"

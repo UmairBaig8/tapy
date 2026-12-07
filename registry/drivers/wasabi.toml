@@ -1,0 +1,14 @@
+# tapy Community Driver: wasabi (wasabi://)
+# Category: storage
+# Requires: aws
+# Install:  tapy drivers install wasabi
+
+name = "wasabi"
+scheme = "wasabi://"
+summary = "Wasabi S3-compatible hot cloud storage driver (aws s3)"
+introspect = "aws s3 ls --endpoint-url https://s3.wasabisys.com"
+
+[actions.ls]
+tier = "read"
+description = "List Wasabi buckets or objects in target"
+cmd = "aws s3 ls \"s3://$TAPY_TARGET\" --endpoint-url https://s3.wasabisys.com"

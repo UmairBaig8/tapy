@@ -1,0 +1,29 @@
+# tapy Community Driver: restic (restic://)
+# Category: storage
+# Requires: restic
+# Install:  tapy drivers install restic
+
+name = "restic"
+scheme = "restic://"
+summary = "Restic encrypted deduplicated backup CLI driver"
+introspect = "restic version && restic snapshots --latest 10"
+
+[actions.snapshots]
+tier = "read"
+description = "List recent Restic backup snapshots"
+cmd = "restic snapshots --latest 15"
+
+[actions.check]
+tier = "read"
+description = "Verify Restic repository integrity"
+cmd = "restic check"
+
+[actions.backup]
+tier = "mutate"
+description = "Back up directory in target"
+cmd = "restic backup \"$TAPY_TARGET\""
+
+[actions.forget]
+tier = "destructive"
+description = "Forget & prune snapshot ID in target"
+cmd = "restic forget \"$TAPY_TARGET\" --prune"

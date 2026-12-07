@@ -1,0 +1,29 @@
+# tapy Community Driver: minio (minio://)
+# Category: storage
+# Requires: mc
+# Install:  tapy drivers install minio
+
+name = "minio"
+scheme = "minio://"
+summary = "MinIO / S3-compatible CLI (mc) driver for buckets & objects"
+introspect = "mc alias list"
+
+[actions.ls]
+tier = "read"
+description = "List buckets or objects at alias/path in target"
+cmd = "mc ls \"$TAPY_TARGET\""
+
+[actions.du]
+tier = "read"
+description = "Show storage usage for alias/path in target"
+cmd = "mc du \"$TAPY_TARGET\""
+
+[actions.cp]
+tier = "mutate"
+description = "Copy object target to payload destination"
+cmd = "mc cp \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.rm]
+tier = "destructive"
+description = "Delete object at alias/path in target"
+cmd = "mc rm \"$TAPY_TARGET\""

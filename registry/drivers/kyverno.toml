@@ -1,0 +1,14 @@
+# tapy Community Driver: kyverno (kyverno://)
+# Category: security
+# Requires: kyverno
+# Install:  tapy drivers install kyverno
+
+name = "kyverno"
+scheme = "kyverno://"
+summary = "Kyverno Kubernetes policy engine CLI driver"
+introspect = "kyverno version"
+
+[actions.apply]
+tier = "read"
+description = "Dry-run Kyverno policies in payload against resource target"
+cmd = "kyverno apply \"$TAPY_PAYLOAD\" --resource \"$TAPY_TARGET\""

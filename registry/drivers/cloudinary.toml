@@ -1,0 +1,14 @@
+# tapy Community Driver: cloudinary (cloudinary://)
+# Category: media
+# Requires: curl, $CLOUDINARY_URL
+# Install:  tapy drivers install cloudinary
+
+name = "cloudinary"
+scheme = "cloudinary://"
+summary = "Cloudinary Media REST API driver for usage & asset search"
+introspect = "test -n \"$CLOUDINARY_URL\" && echo \"Cloudinary configured\" || echo \"Set CLOUDINARY_URL (cloudinary://key:secret@cloud)\""
+
+[actions.usage]
+tier = "read"
+description = "Check Cloudinary bandwidth & storage usage"
+cmd = "curl -fsSL \"https://${CLOUDINARY_URL#cloudinary://}/usage\""

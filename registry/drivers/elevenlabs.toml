@@ -1,0 +1,19 @@
+# tapy Community Driver: elevenlabs (elevenlabs://)
+# Category: ai
+# Requires: curl, $ELEVENLABS_API_KEY
+# Install:  tapy drivers install elevenlabs
+
+name = "elevenlabs"
+scheme = "elevenlabs://"
+summary = "ElevenLabs Voice AI REST API driver for quota & voices"
+introspect = "test -n \"$ELEVENLABS_API_KEY\" && curl -fsSL -H \"xi-api-key: $ELEVENLABS_API_KEY\" \"https://api.elevenlabs.io/v1/user/subscription\" || echo \"Set ELEVENLABS_API_KEY\""
+
+[actions.voices]
+tier = "read"
+description = "List available ElevenLabs voices"
+cmd = "curl -fsSL -H \"xi-api-key: $ELEVENLABS_API_KEY\" \"https://api.elevenlabs.io/v1/voices\" | python3 -c \"import sys,json; print(\"\\n\".join(v[\"name\"]+\" (\"+v[\"voice_id\"]+\")\" for v in json.load(sys.stdin)[\"voices\"][:25]))\""
+
+[actions.quota]
+tier = "read"
+description = "Show character quota and billing tier"
+cmd = "curl -fsSL -H \"xi-api-key: $ELEVENLABS_API_KEY\" \"https://api.elevenlabs.io/v1/user/subscription\""

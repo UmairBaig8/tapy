@@ -1,0 +1,19 @@
+# tapy Community Driver: anki (anki://)
+# Category: knowledge
+# Requires: curl
+# Install:  tapy drivers install anki
+
+name = "anki"
+scheme = "anki://"
+summary = "AnkiConnect local spaced-repetition flashcards API driver"
+introspect = "curl -fsSL -X POST http://127.0.0.1:8765 -d \"{\\\"action\\\":\\\"version\\\",\\\"version\\\":6}\""
+
+[actions.decks]
+tier = "read"
+description = "List Anki decks via local AnkiConnect"
+cmd = "curl -fsSL -X POST http://127.0.0.1:8765 -d \"{\\\"action\\\":\\\"deckNames\\\",\\\"version\\\":6}\""
+
+[actions.due]
+tier = "read"
+description = "Count cards due today in deck target"
+cmd = "curl -fsSL -X POST http://127.0.0.1:8765 -d \"{\\\"action\\\":\\\"findCards\\\",\\\"version\\\":6,\\\"params\\\":{\\\"query\\\":\\\"deck:$TAPY_TARGET is:due\\\"}}\""

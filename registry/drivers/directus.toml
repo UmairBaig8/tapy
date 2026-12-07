@@ -1,0 +1,19 @@
+# tapy Community Driver: directus (directus://)
+# Category: cms
+# Requires: curl, $DIRECTUS_URL, $DIRECTUS_TOKEN
+# Install:  tapy drivers install directus
+
+name = "directus"
+scheme = "directus://"
+summary = "Directus headless data platform REST API driver"
+introspect = "test -n \"$DIRECTUS_URL\" && curl -fsSL \"$DIRECTUS_URL/server/ping\" || echo \"Set DIRECTUS_URL and DIRECTUS_TOKEN\""
+
+[actions.collections]
+tier = "read"
+description = "List Directus collections"
+cmd = "curl -fsSL -H \"Authorization: Bearer $DIRECTUS_TOKEN\" \"$DIRECTUS_URL/collections\" | head -c 1500"
+
+[actions.items]
+tier = "read"
+description = "List items in collection target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $DIRECTUS_TOKEN\" \"$DIRECTUS_URL/items/$TAPY_TARGET?limit=15\""

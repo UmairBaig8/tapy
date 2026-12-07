@@ -1,0 +1,24 @@
+# tapy Community Driver: rpi-gpio (gpio://)
+# Category: iot
+# Requires: gpiodetect
+# Install:  tapy drivers install rpi-gpio
+
+name = "rpi-gpio"
+scheme = "gpio://"
+summary = "Raspberry Pi libgpiod (gpiodetect/gpioget/gpioset) hardware pin driver"
+introspect = "gpiodetect"
+
+[actions.chips]
+tier = "read"
+description = "List GPIO chips"
+cmd = "gpiodetect"
+
+[actions.info]
+tier = "read"
+description = "Show pin names & usage for chip in target"
+cmd = "gpioinfo \"${TAPY_TARGET:-gpiochip0}\""
+
+[actions.get]
+tier = "read"
+description = "Read GPIO line in payload on chip target"
+cmd = "gpioget \"${TAPY_TARGET:-gpiochip0}\" \"$TAPY_PAYLOAD\""

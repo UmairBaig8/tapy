@@ -1,0 +1,19 @@
+# tapy Community Driver: clickup (clickup://)
+# Category: issues
+# Requires: curl, $CLICKUP_TOKEN
+# Install:  tapy drivers install clickup
+
+name = "clickup"
+scheme = "clickup://"
+summary = "ClickUp REST API driver for workspaces, lists & tasks"
+introspect = "test -n \"$CLICKUP_TOKEN\" && curl -fsSL -H \"Authorization: $CLICKUP_TOKEN\" \"https://api.clickup.com/api/v2/team\" | head -c 500 || echo \"Set CLICKUP_TOKEN\""
+
+[actions.teams]
+tier = "read"
+description = "List ClickUp workspaces"
+cmd = "curl -fsSL -H \"Authorization: $CLICKUP_TOKEN\" \"https://api.clickup.com/api/v2/team\""
+
+[actions.tasks]
+tier = "read"
+description = "List tasks in ClickUp list ID target"
+cmd = "curl -fsSL -H \"Authorization: $CLICKUP_TOKEN\" \"https://api.clickup.com/api/v2/list/$TAPY_TARGET/task\""

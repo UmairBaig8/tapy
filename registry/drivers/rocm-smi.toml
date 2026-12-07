@@ -1,0 +1,14 @@
+# tapy Community Driver: rocm-smi (rocm://)
+# Category: ai
+# Requires: rocm-smi
+# Install:  tapy drivers install rocm-smi
+
+name = "rocm-smi"
+scheme = "rocm://"
+summary = "AMD ROCm GPU telemetry, VRAM & power driver"
+introspect = "rocm-smi --showuse --showmemuse --showtemp"
+
+[actions.status]
+tier = "read"
+description = "Show AMD GPU utilization, VRAM & temperature"
+cmd = "rocm-smi"

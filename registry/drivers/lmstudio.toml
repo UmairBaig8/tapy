@@ -1,0 +1,29 @@
+# tapy Community Driver: lmstudio (lmstudio://)
+# Category: ai
+# Requires: lms
+# Install:  tapy drivers install lmstudio
+
+name = "lmstudio"
+scheme = "lmstudio://"
+summary = "LM Studio CLI (lms) local model server & VRAM driver"
+introspect = "lms status && lms ps"
+
+[actions.ps]
+tier = "read"
+description = "List models loaded in LM Studio"
+cmd = "lms ps"
+
+[actions.ls]
+tier = "read"
+description = "List downloaded LM Studio models"
+cmd = "lms ls"
+
+[actions.load]
+tier = "mutate"
+description = "Load model identifier in target"
+cmd = "lms load \"$TAPY_TARGET\""
+
+[actions.unload]
+tier = "mutate"
+description = "Unload model identifier in target"
+cmd = "lms unload \"$TAPY_TARGET\""

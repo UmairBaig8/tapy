@@ -1,0 +1,24 @@
+# tapy Community Driver: salesforce (sf://)
+# Category: comms
+# Requires: sf
+# Install:  tapy drivers install salesforce
+
+name = "salesforce"
+scheme = "sf://"
+summary = "Salesforce CLI (sf) driver for orgs, SOQL queries & deploys"
+introspect = "sf org list"
+
+[actions.orgs]
+tier = "read"
+description = "List authenticated Salesforce orgs"
+cmd = "sf org list"
+
+[actions.query]
+tier = "read"
+description = "Run SOQL query in payload"
+cmd = "sf data query --query \"$TAPY_PAYLOAD\""
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy metadata to target org"
+cmd = "sf project deploy start --target-org \"$TAPY_TARGET\""

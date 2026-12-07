@@ -169,9 +169,42 @@ def sha256_file(rel_path: str) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def scan_toml_drivers():
+    """Auto-discover all registry/drivers/*.toml files and compute exact SHA-256 digests."""
+    drivers = []
+    for path in sorted((ROOT / "drivers").glob("*.toml")):
+        text = path.read_text(encoding="utf-8")
+        did = path.stem
+        scheme = f"{did}://"
+        category = "tools"
+        summary = ""
+        requires = []
+        for line in text.splitlines():
+            s = line.strip()
+            if s.startswith("# Category:"):
+                category = s.split(":", 1)[1].strip()
+            elif s.startswith("# Requires:"):
+                raw_req = s.split(":", 1)[1].strip()
+                requires = [r.strip() for r in raw_req.split(",") if r.strip()]
+            elif s.startswith("scheme ="):
+                scheme = s.split("=", 1)[1].strip().strip('"').strip("'")
+            elif s.startswith("summary ="):
+                summary = s.split("=", 1)[1].strip().strip('"').strip("'")
+        drivers.append({
+            "id": did,
+            "scheme": scheme,
+            "category": category,
+            "summary": summary,
+            "path": f"drivers/{path.name}",
+            "requires": requires,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        })
+    return drivers
+
+
 def main():
     demos_out = [{**d, "sha256": sha256_file(d["path"])} for d in DEMOS]
-    drivers_out = [{**d, "sha256": sha256_file(d["path"])} for d in DRIVERS]
+    drivers_out = scan_toml_drivers()
     manifest = {"version": "1", "demos": demos_out, "drivers": drivers_out, "hubs": HUBS}
     out_path = ROOT / "manifest.json"
     out_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

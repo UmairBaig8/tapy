@@ -1,0 +1,19 @@
+# tapy Community Driver: postmark (postmark://)
+# Category: comms
+# Requires: curl, $POSTMARK_SERVER_TOKEN
+# Install:  tapy drivers install postmark
+
+name = "postmark"
+scheme = "postmark://"
+summary = "Postmark transactional email REST API driver"
+introspect = "test -n \"$POSTMARK_SERVER_TOKEN\" && curl -fsSL -H \"X-Postmark-Server-Token: $POSTMARK_SERVER_TOKEN\" \"https://api.postmarkapp.com/server\" || echo \"Set POSTMARK_SERVER_TOKEN\""
+
+[actions.stats]
+tier = "read"
+description = "Read Postmark outbound delivery stats"
+cmd = "curl -fsSL -H \"X-Postmark-Server-Token: $POSTMARK_SERVER_TOKEN\" \"https://api.postmarkapp.com/stats/outbound\""
+
+[actions.bounces]
+tier = "read"
+description = "List recent email bounces"
+cmd = "curl -fsSL -H \"X-Postmark-Server-Token: $POSTMARK_SERVER_TOKEN\" \"https://api.postmarkapp.com/bounces?count=10&offset=0\""

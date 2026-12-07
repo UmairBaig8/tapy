@@ -1,0 +1,24 @@
+# tapy Community Driver: gcp-pubsub (pubsub://)
+# Category: streaming
+# Requires: gcloud
+# Install:  tapy drivers install gcp-pubsub
+
+name = "gcp-pubsub"
+scheme = "pubsub://"
+summary = "Google Cloud Pub/Sub topics & subscriptions CLI driver"
+introspect = "gcloud pubsub topics list"
+
+[actions.topics]
+tier = "read"
+description = "List Pub/Sub topics"
+cmd = "gcloud pubsub topics list"
+
+[actions.subscriptions]
+tier = "read"
+description = "List Pub/Sub subscriptions"
+cmd = "gcloud pubsub subscriptions list"
+
+[actions.publish]
+tier = "mutate"
+description = "Publish payload message to topic in target"
+cmd = "gcloud pubsub topics publish \"$TAPY_TARGET\" --message \"$TAPY_PAYLOAD\""

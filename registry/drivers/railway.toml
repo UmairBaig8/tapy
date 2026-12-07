@@ -1,0 +1,34 @@
+# tapy Community Driver: railway (railway://)
+# Category: cloud
+# Requires: railway
+# Install:  tapy drivers install railway
+
+name = "railway"
+scheme = "railway://"
+summary = "Railway CLI driver for projects, status, logs & deploys"
+introspect = "railway whoami && railway status"
+
+[actions.status]
+tier = "read"
+description = "Show linked Railway project status"
+cmd = "railway status"
+
+[actions.logs]
+tier = "read"
+description = "Fetch recent Railway deployment logs"
+cmd = "railway logs --lines 60"
+
+[actions.variables]
+tier = "read"
+description = "List variable keys for current service"
+cmd = "railway variables --kv | cut -d= -f1"
+
+[actions.up]
+tier = "mutate"
+description = "Deploy current directory to Railway"
+cmd = "railway up --detach"
+
+[actions.down]
+tier = "destructive"
+description = "Remove most recent Railway deployment"
+cmd = "railway down -y"

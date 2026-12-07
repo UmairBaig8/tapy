@@ -1,0 +1,14 @@
+# tapy Community Driver: trigger-dev (triggerdev://)
+# Category: streaming
+# Requires: npx
+# Install:  tapy drivers install trigger-dev
+
+name = "trigger-dev"
+scheme = "triggerdev://"
+summary = "Trigger.dev TypeScript background jobs CLI driver"
+introspect = "npx trigger.dev@latest --version"
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy Trigger.dev tasks"
+cmd = "npx trigger.dev@latest deploy"

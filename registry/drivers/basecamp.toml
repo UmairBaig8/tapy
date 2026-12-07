@@ -1,0 +1,14 @@
+# tapy Community Driver: basecamp (basecamp://)
+# Category: issues
+# Requires: curl, $BASECAMP_TOKEN, $BASECAMP_ACCOUNT
+# Install:  tapy drivers install basecamp
+
+name = "basecamp"
+scheme = "basecamp://"
+summary = "Basecamp 4 REST API driver for projects & to-dos"
+introspect = "test -n \"$BASECAMP_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $BASECAMP_TOKEN\" \"https://3.basecampapi.com/$BASECAMP_ACCOUNT/projects.json\" | head -c 500 || echo \"Set BASECAMP_TOKEN and BASECAMP_ACCOUNT\""
+
+[actions.projects]
+tier = "read"
+description = "List active Basecamp projects"
+cmd = "curl -fsSL -H \"Authorization: Bearer $BASECAMP_TOKEN\" \"https://3.basecampapi.com/$BASECAMP_ACCOUNT/projects.json\""

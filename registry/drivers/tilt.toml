@@ -1,0 +1,19 @@
+# tapy Community Driver: tilt (tilt://)
+# Category: infra
+# Requires: tilt
+# Install:  tapy drivers install tilt
+
+name = "tilt"
+scheme = "tilt://"
+summary = "Tilt local Kubernetes microservice dashboard CLI driver"
+introspect = "tilt version"
+
+[actions.get]
+tier = "read"
+description = "List Tilt UI resources & status"
+cmd = "tilt get uiresources"
+
+[actions.trigger]
+tier = "mutate"
+description = "Trigger update for Tilt resource in target"
+cmd = "tilt trigger \"$TAPY_TARGET\""

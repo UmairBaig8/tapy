@@ -1,23 +1,24 @@
-# tapy Community Driver: Jira REST API (`jira://`)
-# Install: tapy drivers install jira
-# Requires: curl + JIRA_BASE_URL (e.g. https://acme.atlassian.net) + JIRA_AUTH (email:api_token)
+# tapy Community Driver: jira (jira://)
+# Category: issues
+# Requires: curl, $JIRA_BASE_URL, $JIRA_AUTH
+# Install:  tapy drivers install jira
 
 name = "jira"
 scheme = "jira://"
-summary = "Jira REST API driver for searching, reading & commenting on issues"
-introspect = 'test -n "$JIRA_BASE_URL" && curl -fsSL -u "$JIRA_AUTH" "$JIRA_BASE_URL/rest/api/3/myself" | head -c 400 || echo "Set JIRA_BASE_URL and JIRA_AUTH (email:token)"'
+summary = "Jira REST API driver for reading, JQL search & comments"
+introspect = "test -n \"$JIRA_BASE_URL\" && curl -fsSL -u \"$JIRA_AUTH\" \"$JIRA_BASE_URL/rest/api/3/myself\" | head -c 400 || echo \"Set JIRA_BASE_URL and JIRA_AUTH\""
 
 [actions.get]
 tier = "read"
-description = "Fetch Jira issue details by key in target (e.g. jira://ENG-123)"
-cmd = 'curl -fsSL -u "$JIRA_AUTH" "$JIRA_BASE_URL/rest/api/3/issue/$TAPY_TARGET?fields=summary,status,assignee,priority"'
+description = "Fetch Jira issue details by key in target"
+cmd = "curl -fsSL -u \"$JIRA_AUTH\" \"$JIRA_BASE_URL/rest/api/3/issue/$TAPY_TARGET?fields=summary,status,assignee,priority\""
 
 [actions.search]
 tier = "read"
-description = "Run a JQL search (payload: JQL query, default updated >= -7d)"
-cmd = 'curl -fsSL -G -u "$JIRA_AUTH" "$JIRA_BASE_URL/rest/api/3/search/jql" --data-urlencode "jql=${TAPY_PAYLOAD:-updated >= -7d ORDER BY updated DESC}" --data-urlencode "maxResults=10"'
+description = "Run JQL search in payload"
+cmd = "curl -fsSL -G -u \"$JIRA_AUTH\" \"$JIRA_BASE_URL/rest/api/3/search/jql\" --data-urlencode \"jql=${TAPY_PAYLOAD:-updated >= -7d ORDER BY updated DESC}\" --data-urlencode \"maxResults=10\""
 
 [actions.comment]
 tier = "mutate"
-description = "Post a comment to issue key in target (payload: plain text message)"
-cmd = 'curl -fsSL -X POST -u "$JIRA_AUTH" -H "Content-Type: application/json" "$JIRA_BASE_URL/rest/api/3/issue/$TAPY_TARGET/comment" --data-binary "$(python3 -c "import json,os; print(json.dumps({\"body\":{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":os.environ[\"TAPY_PAYLOAD\"]}]}]}}))")"'
+description = "Post comment in payload to issue key in target"
+cmd = "curl -fsSL -X POST -u \"$JIRA_AUTH\" -H \"Content-Type: application/json\" \"$JIRA_BASE_URL/rest/api/3/issue/$TAPY_TARGET/comment\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"body\\\":{\\\"type\\\":\\\"doc\\\",\\\"version\\\":1,\\\"content\\\":[{\\\"type\\\":\\\"paragraph\\\",\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":os.environ[\\\"TAPY_PAYLOAD\\\"]}]}]}}))\" )\""

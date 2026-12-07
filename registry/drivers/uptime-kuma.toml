@@ -1,0 +1,14 @@
+# tapy Community Driver: uptime-kuma (kuma://)
+# Category: observability
+# Requires: curl
+# Install:  tapy drivers install uptime-kuma
+
+name = "uptime-kuma"
+scheme = "kuma://"
+summary = "Uptime Kuma status page API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:3001}/api/status-page/heartbeat/default\" | head -c 500"
+
+[actions.heartbeat]
+tier = "read"
+description = "Read monitor heartbeats for status slug in payload"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:3001}/api/status-page/heartbeat/${TAPY_PAYLOAD:-default}\""

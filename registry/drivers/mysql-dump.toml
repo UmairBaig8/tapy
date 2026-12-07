@@ -1,0 +1,14 @@
+# tapy Community Driver: mysql-dump (mysqldump://)
+# Category: data
+# Requires: mysqldump
+# Install:  tapy drivers install mysql-dump
+
+name = "mysql-dump"
+scheme = "mysqldump://"
+summary = "MySQL mysqldump schema inspection driver"
+introspect = "mysqldump --version"
+
+[actions.schema]
+tier = "read"
+description = "Dump schema-only SQL for DB named in target"
+cmd = "mysqldump --no-data \"$TAPY_TARGET\" | head -n 120"

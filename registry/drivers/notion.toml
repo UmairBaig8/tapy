@@ -1,0 +1,24 @@
+# tapy Community Driver: notion (notion://)
+# Category: issues
+# Requires: curl, $NOTION_TOKEN
+# Install:  tapy drivers install notion
+
+name = "notion"
+scheme = "notion://"
+summary = "Notion REST API driver for searching & reading pages and databases"
+introspect = "test -n \"$NOTION_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $NOTION_TOKEN\" -H \"Notion-Version: 2022-06-28\" \"https://api.notion.com/v1/users/me\" || echo \"Set NOTION_TOKEN\""
+
+[actions.search]
+tier = "read"
+description = "Search Notion pages & databases by payload"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $NOTION_TOKEN\" -H \"Notion-Version: 2022-06-28\" -H \"Content-Type: application/json\" -d \"{\\\"query\\\":\\\"$TAPY_PAYLOAD\\\",\\\"page_size\\\":10}\" \"https://api.notion.com/v1/search\""
+
+[actions.page]
+tier = "read"
+description = "Read Notion page metadata for ID in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $NOTION_TOKEN\" -H \"Notion-Version: 2022-06-28\" \"https://api.notion.com/v1/pages/$TAPY_TARGET\""
+
+[actions.blocks]
+tier = "read"
+description = "Read child blocks of page ID in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $NOTION_TOKEN\" -H \"Notion-Version: 2022-06-28\" \"https://api.notion.com/v1/blocks/$TAPY_TARGET/children?page_size=25\""

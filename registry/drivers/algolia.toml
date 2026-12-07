@@ -1,0 +1,24 @@
+# tapy Community Driver: algolia (algolia://)
+# Category: data
+# Requires: algolia
+# Install:  tapy drivers install algolia
+
+name = "algolia"
+scheme = "algolia://"
+summary = "Algolia Search CLI driver for indices & queries"
+introspect = "algolia profile list"
+
+[actions.indices]
+tier = "read"
+description = "List Algolia search indices"
+cmd = "algolia indices list"
+
+[actions.search]
+tier = "read"
+description = "Search index target for payload query"
+cmd = "algolia objects browse \"$TAPY_TARGET\" | head -n 30"
+
+[actions.clear]
+tier = "destructive"
+description = "Clear all records in Algolia index target"
+cmd = "algolia indices clear \"$TAPY_TARGET\" -y"

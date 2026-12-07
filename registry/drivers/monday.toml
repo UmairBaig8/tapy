@@ -1,0 +1,14 @@
+# tapy Community Driver: monday (monday://)
+# Category: issues
+# Requires: curl, $MONDAY_TOKEN
+# Install:  tapy drivers install monday
+
+name = "monday"
+scheme = "monday://"
+summary = "Monday.com GraphQL API driver for boards & items"
+introspect = "test -n \"$MONDAY_TOKEN\" && curl -fsSL -X POST -H \"Authorization: $MONDAY_TOKEN\" -H \"Content-Type: application/json\" -d \"{\\\"query\\\":\\\"{ me { name email } }\\\"}\" \"https://api.monday.com/v2\" || echo \"Set MONDAY_TOKEN\""
+
+[actions.boards]
+tier = "read"
+description = "List Monday.com boards"
+cmd = "curl -fsSL -X POST -H \"Authorization: $MONDAY_TOKEN\" -H \"Content-Type: application/json\" -d \"{\\\"query\\\":\\\"{ boards(limit:15) { id name } }\\\"}\" \"https://api.monday.com/v2\""

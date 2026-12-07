@@ -1,0 +1,19 @@
+# tapy Community Driver: contentful (contentful://)
+# Category: cms
+# Requires: contentful
+# Install:  tapy drivers install contentful
+
+name = "contentful"
+scheme = "contentful://"
+summary = "Contentful headless CMS CLI driver for spaces & environments"
+introspect = "contentful space list"
+
+[actions.spaces]
+tier = "read"
+description = "List Contentful spaces"
+cmd = "contentful space list"
+
+[actions.envs]
+tier = "read"
+description = "List environments for space ID target"
+cmd = "contentful space environment list --space-id \"$TAPY_TARGET\""

@@ -1,0 +1,14 @@
+# tapy Community Driver: brave-search (bravesearch://)
+# Category: research
+# Requires: curl, $BRAVE_API_KEY
+# Install:  tapy drivers install brave-search
+
+name = "brave-search"
+scheme = "bravesearch://"
+summary = "Brave Web Search REST API driver"
+introspect = "test -n \"$BRAVE_API_KEY\" && echo \"Brave Search API configured\" || echo \"Set BRAVE_API_KEY\""
+
+[actions.search]
+tier = "read"
+description = "Search the web via Brave API for payload query"
+cmd = "curl -fsSL -G -H \"X-Subscription-Token: $BRAVE_API_KEY\" \"https://api.search.brave.com/res/v1/web/search\" --data-urlencode \"q=$TAPY_PAYLOAD\" --data-urlencode \"count=8\""

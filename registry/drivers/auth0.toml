@@ -1,0 +1,24 @@
+# tapy Community Driver: auth0 (auth0://)
+# Category: security
+# Requires: auth0
+# Install:  tapy drivers install auth0
+
+name = "auth0"
+scheme = "auth0://"
+summary = "Auth0 CLI driver for tenants, apps, APIs & live auth logs"
+introspect = "auth0 tenants list"
+
+[actions.apps]
+tier = "read"
+description = "List Auth0 applications"
+cmd = "auth0 apps list"
+
+[actions.apis]
+tier = "read"
+description = "List Auth0 APIs"
+cmd = "auth0 apis list"
+
+[actions.logs]
+tier = "read"
+description = "Show recent Auth0 tenant logs"
+cmd = "auth0 logs list --number 20"

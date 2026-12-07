@@ -1,0 +1,34 @@
+# tapy Community Driver: adb (adb://)
+# Category: mobile
+# Requires: adb
+# Install:  tapy drivers install adb
+
+name = "adb"
+scheme = "adb://"
+summary = "Android Debug Bridge (adb) driver for devices, logcat & screenshots"
+introspect = "adb devices -l"
+
+[actions.devices]
+tier = "read"
+description = "List connected Android devices & emulators"
+cmd = "adb devices -l"
+
+[actions.logcat]
+tier = "read"
+description = "Dump last 80 lines of Android logcat"
+cmd = "adb logcat -d -t 80"
+
+[actions.packages]
+tier = "read"
+description = "List installed third-party Android packages"
+cmd = "adb shell pm list packages -3"
+
+[actions.install]
+tier = "mutate"
+description = "Install APK file in target"
+cmd = "adb install -r \"$TAPY_TARGET\""
+
+[actions.uninstall]
+tier = "destructive"
+description = "Uninstall package ID in target"
+cmd = "adb uninstall \"$TAPY_TARGET\""

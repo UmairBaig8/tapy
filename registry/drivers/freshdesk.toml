@@ -1,0 +1,14 @@
+# tapy Community Driver: freshdesk (freshdesk://)
+# Category: comms
+# Requires: curl, $FRESHDESK_URL, $FRESHDESK_API_KEY
+# Install:  tapy drivers install freshdesk
+
+name = "freshdesk"
+scheme = "freshdesk://"
+summary = "Freshdesk Support REST API driver for tickets & updates"
+introspect = "test -n \"$FRESHDESK_URL\" && curl -fsSL -u \"$FRESHDESK_API_KEY:X\" \"$FRESHDESK_URL/api/v2/agents/me\" | head -c 400 || echo \"Set FRESHDESK_URL and FRESHDESK_API_KEY\""
+
+[actions.tickets]
+tier = "read"
+description = "List recent Freshdesk tickets"
+cmd = "curl -fsSL -u \"$FRESHDESK_API_KEY:X\" \"$FRESHDESK_URL/api/v2/tickets?per_page=15\""

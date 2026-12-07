@@ -1,0 +1,19 @@
+# tapy Community Driver: jq (jq://)
+# Category: data
+# Requires: jq
+# Install:  tapy drivers install jq
+
+name = "jq"
+scheme = "jq://"
+summary = "jq JSON query & transformation driver for local files"
+introspect = "jq --version"
+
+[actions.query]
+tier = "read"
+description = "Run jq filter in payload on JSON file target"
+cmd = "jq \"${TAPY_PAYLOAD:-.}\" \"$TAPY_TARGET\""
+
+[actions.keys]
+tier = "read"
+description = "List top-level keys of JSON file target"
+cmd = "jq \"keys\" \"$TAPY_TARGET\""

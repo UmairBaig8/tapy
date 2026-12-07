@@ -1,0 +1,24 @@
+# tapy Community Driver: ffmpeg (ffmpeg://)
+# Category: media
+# Requires: ffmpeg
+# Install:  tapy drivers install ffmpeg
+
+name = "ffmpeg"
+scheme = "ffmpeg://"
+summary = "FFmpeg media probe, transcode & thumbnail extraction driver"
+introspect = "ffmpeg -version | head -n 2"
+
+[actions.probe]
+tier = "read"
+description = "Inspect video/audio streams & duration of file in target"
+cmd = "ffprobe -v error -show_format -show_streams -of default=noprint_wrappers=1 \"$TAPY_TARGET\""
+
+[actions.thumbnail]
+tier = "mutate"
+description = "Extract PNG frame at 1s from target to payload path"
+cmd = "ffmpeg -y -ss 1 -i \"$TAPY_TARGET\" -vframes 1 \"${TAPY_PAYLOAD:-/tmp/thumb.png}\""
+
+[actions.to_mp4]
+tier = "mutate"
+description = "Convert target video to web-safe H.264 MP4 at payload path"
+cmd = "ffmpeg -y -i \"$TAPY_TARGET\" -c:v libx264 -pix_fmt yuv420p -movflags +faststart \"${TAPY_PAYLOAD:-out.mp4}\""

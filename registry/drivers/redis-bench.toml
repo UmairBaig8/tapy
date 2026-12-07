@@ -1,0 +1,14 @@
+# tapy Community Driver: redis-bench (redisbench://)
+# Category: data
+# Requires: redis-benchmark
+# Install:  tapy drivers install redis-bench
+
+name = "redis-bench"
+scheme = "redisbench://"
+summary = "Redis benchmark latency & throughput testing CLI driver"
+introspect = "redis-benchmark --version"
+
+[actions.quick]
+tier = "read"
+description = "Run quick GET/SET benchmark against Redis host target"
+cmd = "redis-benchmark -h \"${TAPY_TARGET:-127.0.0.1}\" -t get,ping -n 10000 -q"

@@ -1,0 +1,19 @@
+# tapy Community Driver: gumroad (gumroad://)
+# Category: payments
+# Requires: curl, $GUMROAD_ACCESS_TOKEN
+# Install:  tapy drivers install gumroad
+
+name = "gumroad"
+scheme = "gumroad://"
+summary = "Gumroad REST API driver for products & sales"
+introspect = "test -n \"$GUMROAD_ACCESS_TOKEN\" && curl -fsSL \"https://api.gumroad.com/v2/user?access_token=$GUMROAD_ACCESS_TOKEN\" | head -c 400 || echo \"Set GUMROAD_ACCESS_TOKEN\""
+
+[actions.products]
+tier = "read"
+description = "List Gumroad products"
+cmd = "curl -fsSL \"https://api.gumroad.com/v2/products?access_token=$GUMROAD_ACCESS_TOKEN\""
+
+[actions.sales]
+tier = "read"
+description = "List recent Gumroad sales"
+cmd = "curl -fsSL \"https://api.gumroad.com/v2/sales?access_token=$GUMROAD_ACCESS_TOKEN\""

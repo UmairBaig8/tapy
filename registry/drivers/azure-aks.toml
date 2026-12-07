@@ -1,0 +1,19 @@
+# tapy Community Driver: azure-aks (aks://)
+# Category: infra
+# Requires: az
+# Install:  tapy drivers install azure-aks
+
+name = "azure-aks"
+scheme = "aks://"
+summary = "Azure Kubernetes Service (AKS) cluster inspection driver"
+introspect = "az aks list -o table"
+
+[actions.clusters]
+tier = "read"
+description = "List AKS clusters"
+cmd = "az aks list -o table"
+
+[actions.nodepools]
+tier = "read"
+description = "List nodepools (target: rg/cluster)"
+cmd = "az aks nodepool list --resource-group \"${TAPY_TARGET%%/*}\" --cluster-name \"${TAPY_TARGET#*/}\" -o table"

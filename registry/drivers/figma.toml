@@ -1,0 +1,19 @@
+# tapy Community Driver: figma (figma://)
+# Category: design
+# Requires: curl, $FIGMA_TOKEN
+# Install:  tapy drivers install figma
+
+name = "figma"
+scheme = "figma://"
+summary = "Figma REST API driver for files, components & comments"
+introspect = "test -n \"$FIGMA_TOKEN\" && curl -fsSL -H \"X-Figma-Token: $FIGMA_TOKEN\" \"https://api.figma.com/v1/me\" || echo \"Set FIGMA_TOKEN\""
+
+[actions.file]
+tier = "read"
+description = "Read metadata & pages of Figma file key in target"
+cmd = "curl -fsSL -H \"X-Figma-Token: $FIGMA_TOKEN\" \"https://api.figma.com/v1/files/$TAPY_TARGET?depth=2\" | head -c 1500"
+
+[actions.comments]
+tier = "read"
+description = "List comments on Figma file key in target"
+cmd = "curl -fsSL -H \"X-Figma-Token: $FIGMA_TOKEN\" \"https://api.figma.com/v1/files/$TAPY_TARGET/comments\""

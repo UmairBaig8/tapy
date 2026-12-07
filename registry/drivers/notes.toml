@@ -1,0 +1,19 @@
+# tapy Community Driver: notes (notes://)
+# Category: knowledge
+# Requires: rg
+# Install:  tapy drivers install notes
+
+name = "notes"
+scheme = "notes://"
+summary = "Local Markdown knowledge-base grep & tag index driver"
+introspect = "test -d \"${TAPY_TARGET:-.}\" && find \"${TAPY_TARGET:-.}\" -maxdepth 2 -name \"*.md\" | head -n 20"
+
+[actions.search]
+tier = "read"
+description = "Full-text search Markdown notes in target for payload"
+cmd = "rg -n -i --glob \"*.md\" \"$TAPY_PAYLOAD\" \"${TAPY_TARGET:-.}\" | head -n 40"
+
+[actions.tags]
+tier = "read"
+description = "List #tags used across Markdown notes in target"
+cmd = "rg -o --no-filename --glob \"*.md\" \"#[a-zA-Z][a-zA-Z0-9_-]+\" \"${TAPY_TARGET:-.}\" | sort | uniq -c | sort -nr | head -n 25"

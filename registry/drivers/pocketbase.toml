@@ -1,0 +1,19 @@
+# tapy Community Driver: pocketbase (pocketbase://)
+# Category: data
+# Requires: curl
+# Install:  tapy drivers install pocketbase
+
+name = "pocketbase"
+scheme = "pocketbase://"
+summary = "PocketBase single-binary Go BaaS REST API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8090}/api/health\""
+
+[actions.health]
+tier = "read"
+description = "Check PocketBase health"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8090}/api/health\""
+
+[actions.records]
+tier = "read"
+description = "List records for collection named in payload"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8090}/api/collections/$TAPY_PAYLOAD/records?perPage=15\""

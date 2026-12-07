@@ -1,0 +1,29 @@
+# tapy Community Driver: github-actions (gha://)
+# Category: code
+# Requires: gh
+# Install:  tapy drivers install github-actions
+
+name = "github-actions"
+scheme = "gha://"
+summary = "GitHub Actions workflow runs, logs & dispatch driver (gh)"
+introspect = "gh run list --limit 10"
+
+[actions.runs]
+tier = "read"
+description = "List recent GitHub Actions workflow runs"
+cmd = "gh run list --limit 15"
+
+[actions.failed]
+tier = "read"
+description = "Show failed step logs for run ID in target"
+cmd = "gh run view \"$TAPY_TARGET\" --log-failed | tail -n 80"
+
+[actions.rerun]
+tier = "mutate"
+description = "Re-run failed jobs for run ID in target"
+cmd = "gh run rerun \"$TAPY_TARGET\" --failed"
+
+[actions.cancel]
+tier = "destructive"
+description = "Cancel active workflow run ID in target"
+cmd = "gh run cancel \"$TAPY_TARGET\""

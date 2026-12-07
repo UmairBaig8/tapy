@@ -1,0 +1,14 @@
+# tapy Community Driver: plaid (plaid://)
+# Category: payments
+# Requires: curl, $PLAID_CLIENT_ID, $PLAID_SECRET
+# Install:  tapy drivers install plaid
+
+name = "plaid"
+scheme = "plaid://"
+summary = "Plaid Sandbox/API diagnostics driver for item & institution lookup"
+introspect = "test -n \"$PLAID_CLIENT_ID\" && echo \"Plaid client configured\" || echo \"Set PLAID_CLIENT_ID and PLAID_SECRET\""
+
+[actions.institutions]
+tier = "read"
+description = "Search Plaid institutions by payload"
+cmd = "curl -fsSL -X POST -H \"Content-Type: application/json\" -d \"{\\\"client_id\\\":\\\"$PLAID_CLIENT_ID\\\",\\\"secret\\\":\\\"$PLAID_SECRET\\\",\\\"query\\\":\\\"${TAPY_PAYLOAD:-Chase}\\\",\\\"products\\\":[\\\"transactions\\\"],\\\"country_codes\\\":[\\\"US\\\"]}\" \"https://sandbox.plaid.com/institutions/search\""

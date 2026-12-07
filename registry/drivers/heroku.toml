@@ -1,0 +1,39 @@
+# tapy Community Driver: heroku (heroku://)
+# Category: cloud
+# Requires: heroku
+# Install:  tapy drivers install heroku
+
+name = "heroku"
+scheme = "heroku://"
+summary = "Heroku CLI driver for apps, dynos, releases & live logs"
+introspect = "heroku auth:whoami && heroku apps"
+
+[actions.apps]
+tier = "read"
+description = "List Heroku apps"
+cmd = "heroku apps"
+
+[actions.ps]
+tier = "read"
+description = "Show running dynos for app in target"
+cmd = "heroku ps -a \"$TAPY_TARGET\""
+
+[actions.logs]
+tier = "read"
+description = "Tail recent logs for app in target"
+cmd = "heroku logs -n \"${TAPY_PAYLOAD:-80}\" -a \"$TAPY_TARGET\""
+
+[actions.restart]
+tier = "mutate"
+description = "Restart dynos for app in target"
+cmd = "heroku ps:restart -a \"$TAPY_TARGET\""
+
+[actions.rollback]
+tier = "mutate"
+description = "Roll back app in target to previous release"
+cmd = "heroku rollback -a \"$TAPY_TARGET\""
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy Heroku app in target"
+cmd = "heroku apps:destroy -a \"$TAPY_TARGET\" --confirm \"$TAPY_TARGET\""

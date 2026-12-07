@@ -1,0 +1,19 @@
+# tapy Community Driver: wise (wise://)
+# Category: payments
+# Requires: curl, $WISE_API_TOKEN
+# Install:  tapy drivers install wise
+
+name = "wise"
+scheme = "wise://"
+summary = "Wise Business REST API driver for profiles & balances"
+introspect = "test -n \"$WISE_API_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $WISE_API_TOKEN\" \"https://api.transferwise.com/v2/profiles\" | head -c 500 || echo \"Set WISE_API_TOKEN\""
+
+[actions.profiles]
+tier = "read"
+description = "List Wise profiles"
+cmd = "curl -fsSL -H \"Authorization: Bearer $WISE_API_TOKEN\" \"https://api.transferwise.com/v2/profiles\""
+
+[actions.balances]
+tier = "read"
+description = "List currency balances for profile ID target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $WISE_API_TOKEN\" \"https://api.transferwise.com/v4/profiles/$TAPY_TARGET/balances?types=STANDARD\""

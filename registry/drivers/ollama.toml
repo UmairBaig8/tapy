@@ -1,0 +1,29 @@
+# tapy Community Driver: ollama (ollama://)
+# Category: ai
+# Requires: ollama
+# Install:  tapy drivers install ollama
+
+name = "ollama"
+scheme = "ollama://"
+summary = "Ollama local LLM manager driver for models, ps & pulls"
+introspect = "ollama list && ollama ps"
+
+[actions.list]
+tier = "read"
+description = "List downloaded local Ollama models"
+cmd = "ollama list"
+
+[actions.ps]
+tier = "read"
+description = "List currently loaded models in VRAM/RAM"
+cmd = "ollama ps"
+
+[actions.pull]
+tier = "mutate"
+description = "Download model tag in target"
+cmd = "ollama pull \"$TAPY_TARGET\""
+
+[actions.rm]
+tier = "destructive"
+description = "Remove local Ollama model in target"
+cmd = "ollama rm \"$TAPY_TARGET\""

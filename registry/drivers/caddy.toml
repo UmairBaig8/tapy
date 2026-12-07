@@ -1,0 +1,24 @@
+# tapy Community Driver: caddy (caddy://)
+# Category: network
+# Requires: caddy
+# Install:  tapy drivers install caddy
+
+name = "caddy"
+scheme = "caddy://"
+summary = "Caddy reverse proxy admin API & config validation driver"
+introspect = "caddy version"
+
+[actions.config]
+tier = "read"
+description = "Read live Caddy JSON config via admin API"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:2019}/config/\" | head -c 1500"
+
+[actions.validate]
+tier = "read"
+description = "Validate Caddyfile in target"
+cmd = "caddy validate --config \"${TAPY_TARGET:-Caddyfile}\""
+
+[actions.reload]
+tier = "mutate"
+description = "Zero-downtime reload Caddyfile in target"
+cmd = "caddy reload --config \"${TAPY_TARGET:-Caddyfile}\""

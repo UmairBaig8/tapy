@@ -1,0 +1,19 @@
+# tapy Community Driver: openssl (tls://)
+# Category: security
+# Requires: openssl
+# Install:  tapy drivers install openssl
+
+name = "openssl"
+scheme = "tls://"
+summary = "OpenSSL TLS certificate inspection & chain verification driver"
+introspect = "openssl version"
+
+[actions.cert]
+tier = "read"
+description = "Inspect remote TLS certificate subject & expiry for host:port target"
+cmd = "echo | openssl s_client -servername \"${TAPY_TARGET%%:*}\" -connect \"${TAPY_TARGET}\" 2>/dev/null | openssl x509 -noout -subject -issuer -dates"
+
+[actions.hash]
+tier = "read"
+description = "Compute SHA-256 digest of file in target"
+cmd = "openssl dgst -sha256 \"$TAPY_TARGET\""

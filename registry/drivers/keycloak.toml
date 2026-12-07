@@ -1,0 +1,14 @@
+# tapy Community Driver: keycloak (keycloak://)
+# Category: security
+# Requires: curl
+# Install:  tapy drivers install keycloak
+
+name = "keycloak"
+scheme = "keycloak://"
+summary = "Keycloak IAM server health & OpenID config inspection driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/realms/master/.well-known/openid-configuration\" | head -c 500"
+
+[actions.oidc]
+tier = "read"
+description = "Inspect OpenID Connect discovery doc for realm in payload"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/realms/${TAPY_PAYLOAD:-master}/.well-known/openid-configuration\""

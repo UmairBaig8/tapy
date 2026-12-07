@@ -1,0 +1,19 @@
+# tapy Community Driver: ruff (ruff://)
+# Category: build
+# Requires: ruff
+# Install:  tapy drivers install ruff
+
+name = "ruff"
+scheme = "ruff://"
+summary = "Ruff ultra-fast Python linter & formatter driver"
+introspect = "ruff --version"
+
+[actions.check]
+tier = "read"
+description = "Lint Python files in target"
+cmd = "ruff check \"${TAPY_TARGET:-.}\""
+
+[actions.fix]
+tier = "mutate"
+description = "Auto-fix lint & format Python files in target"
+cmd = "ruff check --fix \"${TAPY_TARGET:-.}\" && ruff format \"${TAPY_TARGET:-.}\""

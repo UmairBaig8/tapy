@@ -1,0 +1,14 @@
+# tapy Community Driver: firecrawl (firecrawl://)
+# Category: research
+# Requires: curl, $FIRECRAWL_API_KEY
+# Install:  tapy drivers install firecrawl
+
+name = "firecrawl"
+scheme = "firecrawl://"
+summary = "Firecrawl web-to-Markdown scraping REST API driver"
+introspect = "test -n \"$FIRECRAWL_API_KEY\" && echo \"Firecrawl API configured\" || echo \"Set FIRECRAWL_API_KEY\""
+
+[actions.scrape]
+tier = "read"
+description = "Scrape URL in target to clean Markdown"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $FIRECRAWL_API_KEY\" -H \"Content-Type: application/json\" \"https://api.firecrawl.dev/v1/scrape\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"url\\\":os.environ[\\\"TAPY_TARGET\\\"],\\\"formats\\\":[\\\"markdown\\\"]}))\")\" | head -c 2500"

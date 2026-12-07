@@ -1,0 +1,14 @@
+# tapy Community Driver: youtrack (youtrack://)
+# Category: issues
+# Requires: curl, $YOUTRACK_URL, $YOUTRACK_TOKEN
+# Install:  tapy drivers install youtrack
+
+name = "youtrack"
+scheme = "youtrack://"
+summary = "JetBrains YouTrack REST API driver for issues & search"
+introspect = "test -n \"$YOUTRACK_URL\" && curl -fsSL -H \"Authorization: Bearer $YOUTRACK_TOKEN\" \"$YOUTRACK_URL/api/users/me?fields=login,name\" || echo \"Set YOUTRACK_URL and YOUTRACK_TOKEN\""
+
+[actions.issues]
+tier = "read"
+description = "Search YouTrack issues by query in payload"
+cmd = "curl -fsSL -G -H \"Authorization: Bearer $YOUTRACK_TOKEN\" \"$YOUTRACK_URL/api/issues\" --data-urlencode \"fields=idReadable,summary\" --data-urlencode \"query=${TAPY_PAYLOAD:-#Unresolved}\" --data-urlencode \"$top=15\""

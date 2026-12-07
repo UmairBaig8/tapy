@@ -1,0 +1,14 @@
+# tapy Community Driver: gh-dependabot (dependabot://)
+# Category: security
+# Requires: gh
+# Install:  tapy drivers install gh-dependabot
+
+name = "gh-dependabot"
+scheme = "dependabot://"
+summary = "GitHub Dependabot security alerts driver (gh api)"
+introspect = "gh api \"repos/${TAPY_TARGET}/dependabot/alerts?state=open&per_page=10\" --jq \".[] | [.number, .security_advisory.severity, .dependency.package.name] | @tsv\""
+
+[actions.alerts]
+tier = "read"
+description = "List open Dependabot alerts for owner/repo target"
+cmd = "gh api \"repos/$TAPY_TARGET/dependabot/alerts?state=open&per_page=20\" --jq \".[] | [.number, .security_advisory.severity, .dependency.package.name, .security_advisory.summary] | @tsv\""

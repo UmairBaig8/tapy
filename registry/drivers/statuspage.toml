@@ -1,0 +1,19 @@
+# tapy Community Driver: statuspage (statuspage://)
+# Category: observability
+# Requires: curl, $STATUSPAGE_API_KEY
+# Install:  tapy drivers install statuspage
+
+name = "statuspage"
+scheme = "statuspage://"
+summary = "Atlassian Statuspage REST API driver for components & incidents"
+introspect = "test -n \"$STATUSPAGE_API_KEY\" && curl -fsSL -H \"Authorization: OAuth $STATUSPAGE_API_KEY\" \"https://api.statuspage.io/v1/pages\" | head -c 500 || echo \"Set STATUSPAGE_API_KEY\""
+
+[actions.components]
+tier = "read"
+description = "List components for page ID target"
+cmd = "curl -fsSL -H \"Authorization: OAuth $STATUSPAGE_API_KEY\" \"https://api.statuspage.io/v1/pages/$TAPY_TARGET/components\""
+
+[actions.incidents]
+tier = "read"
+description = "List unresolved incidents for page ID target"
+cmd = "curl -fsSL -H \"Authorization: OAuth $STATUSPAGE_API_KEY\" \"https://api.statuspage.io/v1/pages/$TAPY_TARGET/incidents/unresolved\""

@@ -1,0 +1,14 @@
+# tapy Community Driver: gemini (gemini://)
+# Category: ai
+# Requires: curl, $GEMINI_API_KEY
+# Install:  tapy drivers install gemini
+
+name = "gemini"
+scheme = "gemini://"
+summary = "Google Gemini API driver for models & tuned models"
+introspect = "test -n \"$GEMINI_API_KEY\" && curl -fsSL \"https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_API_KEY\" | head -c 500 || echo \"Set GEMINI_API_KEY\""
+
+[actions.models]
+tier = "read"
+description = "List available Gemini models"
+cmd = "curl -fsSL \"https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_API_KEY\" | python3 -c \"import sys,json; print(\"\\n\".join(m[\"name\"] for m in json.load(sys.stdin).get(\"models\",[])[:30]))\""

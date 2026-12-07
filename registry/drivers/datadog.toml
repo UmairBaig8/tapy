@@ -1,0 +1,19 @@
+# tapy Community Driver: datadog (datadog://)
+# Category: observability
+# Requires: curl, $DD_API_KEY, $DD_APP_KEY
+# Install:  tapy drivers install datadog
+
+name = "datadog"
+scheme = "datadog://"
+summary = "Datadog REST API driver for monitors, alerts & incidents"
+introspect = "test -n \"$DD_API_KEY\" && curl -fsSL -H \"DD-API-KEY: $DD_API_KEY\" \"https://api.datadoghq.com/api/v1/validate\" || echo \"Set DD_API_KEY and DD_APP_KEY\""
+
+[actions.monitors]
+tier = "read"
+description = "List triggered/all Datadog monitors"
+cmd = "curl -fsSL -H \"DD-API-KEY: $DD_API_KEY\" -H \"DD-APPLICATION-KEY: $DD_APP_KEY\" \"https://api.datadoghq.com/api/v1/monitor?page_size=20\""
+
+[actions.mute_monitor]
+tier = "mutate"
+description = "Mute monitor ID in target"
+cmd = "curl -fsSL -X POST -H \"DD-API-KEY: $DD_API_KEY\" -H \"DD-APPLICATION-KEY: $DD_APP_KEY\" \"https://api.datadoghq.com/api/v1/monitor/$TAPY_TARGET/mute\""

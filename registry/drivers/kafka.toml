@@ -1,0 +1,24 @@
+# tapy Community Driver: kafka (kafka://)
+# Category: streaming
+# Requires: kcat
+# Install:  tapy drivers install kafka
+
+name = "kafka"
+scheme = "kafka://"
+summary = "Apache Kafka (kcat) broker metadata, topic tail & produce driver"
+introspect = "kcat -b \"${TAPY_TARGET:-localhost:9092}\" -L | head -n 30"
+
+[actions.metadata]
+tier = "read"
+description = "List Kafka brokers & topics"
+cmd = "kcat -b \"${TAPY_TARGET:-localhost:9092}\" -L"
+
+[actions.consume]
+tier = "read"
+description = "Read last 10 messages from topic in payload"
+cmd = "kcat -b \"${TAPY_TARGET:-localhost:9092}\" -C -t \"$TAPY_PAYLOAD\" -o -10 -e"
+
+[actions.produce]
+tier = "mutate"
+description = "Produce message (format: topic:msg) in payload"
+cmd = "printf \"%s\\n\" \"${TAPY_PAYLOAD#*:}\" | kcat -b \"${TAPY_TARGET:-localhost:9092}\" -P -t \"${TAPY_PAYLOAD%%:*}\""

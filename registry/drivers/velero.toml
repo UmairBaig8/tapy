@@ -1,0 +1,29 @@
+# tapy Community Driver: velero (velero://)
+# Category: infra
+# Requires: velero
+# Install:  tapy drivers install velero
+
+name = "velero"
+scheme = "velero://"
+summary = "Velero Kubernetes cluster backup & restore CLI driver"
+introspect = "velero version --client-only && velero backup get"
+
+[actions.backups]
+tier = "read"
+description = "List Velero cluster backups"
+cmd = "velero backup get"
+
+[actions.schedules]
+tier = "read"
+description = "List Velero backup schedules"
+cmd = "velero schedule get"
+
+[actions.create]
+tier = "mutate"
+description = "Create Velero backup named in target"
+cmd = "velero backup create \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Velero backup named in target"
+cmd = "velero backup delete \"$TAPY_TARGET\" --confirm"

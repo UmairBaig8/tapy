@@ -1,0 +1,19 @@
+# tapy Community Driver: mux (mux://)
+# Category: media
+# Requires: curl, $MUX_AUTH
+# Install:  tapy drivers install mux
+
+name = "mux"
+scheme = "mux://"
+summary = "Mux Video streaming REST API driver for assets & live streams"
+introspect = "test -n \"$MUX_AUTH\" && curl -fsSL -u \"$MUX_AUTH\" \"https://api.mux.com/video/v1/assets?limit=5\" | head -c 500 || echo \"Set MUX_AUTH (token_id:token_secret)\""
+
+[actions.assets]
+tier = "read"
+description = "List Mux video assets"
+cmd = "curl -fsSL -u \"$MUX_AUTH\" \"https://api.mux.com/video/v1/assets?limit=10\""
+
+[actions.live_streams]
+tier = "read"
+description = "List Mux live streams"
+cmd = "curl -fsSL -u \"$MUX_AUTH\" \"https://api.mux.com/video/v1/live-streams?limit=10\""

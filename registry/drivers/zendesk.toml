@@ -1,0 +1,19 @@
+# tapy Community Driver: zendesk (zendesk://)
+# Category: comms
+# Requires: curl, $ZENDESK_URL, $ZENDESK_AUTH
+# Install:  tapy drivers install zendesk
+
+name = "zendesk"
+scheme = "zendesk://"
+summary = "Zendesk Support REST API driver for tickets & replies"
+introspect = "test -n \"$ZENDESK_URL\" && curl -fsSL -u \"$ZENDESK_AUTH\" \"$ZENDESK_URL/api/v2/users/me.json\" | head -c 400 || echo \"Set ZENDESK_URL and ZENDESK_AUTH\""
+
+[actions.tickets]
+tier = "read"
+description = "List recent Zendesk tickets"
+cmd = "curl -fsSL -u \"$ZENDESK_AUTH\" \"$ZENDESK_URL/api/v2/tickets.json?per_page=15\""
+
+[actions.get]
+tier = "read"
+description = "Inspect ticket ID in target"
+cmd = "curl -fsSL -u \"$ZENDESK_AUTH\" \"$ZENDESK_URL/api/v2/tickets/$TAPY_TARGET.json\""

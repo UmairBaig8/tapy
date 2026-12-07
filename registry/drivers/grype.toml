@@ -1,0 +1,14 @@
+# tapy Community Driver: grype (grype://)
+# Category: security
+# Requires: grype
+# Install:  tapy drivers install grype
+
+name = "grype"
+scheme = "grype://"
+summary = "Anchore Grype container & directory CVE scanner driver"
+introspect = "grype version"
+
+[actions.scan]
+tier = "read"
+description = "Scan image or dir in target for vulnerabilities"
+cmd = "grype \"${TAPY_TARGET:-dir:.}\""

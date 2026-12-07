@@ -1,0 +1,29 @@
+# tapy Community Driver: snowflake (snowflake://)
+# Category: data
+# Requires: snow
+# Install:  tapy drivers install snowflake
+
+name = "snowflake"
+scheme = "snowflake://"
+summary = "Snowflake CLI (snow) driver for warehouses, databases & SQL"
+introspect = "snow --version && snow connection list"
+
+[actions.warehouses]
+tier = "read"
+description = "Show Snowflake warehouses"
+cmd = "snow sql -q \"SHOW WAREHOUSES;\""
+
+[actions.databases]
+tier = "read"
+description = "Show Snowflake databases"
+cmd = "snow sql -q \"SHOW DATABASES;\""
+
+[actions.query]
+tier = "read"
+description = "Run SQL query in payload"
+cmd = "snow sql -q \"$TAPY_PAYLOAD\""
+
+[actions.exec]
+tier = "mutate"
+description = "Run mutating SQL statement in payload"
+cmd = "snow sql -q \"$TAPY_PAYLOAD\""

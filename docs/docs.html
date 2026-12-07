@@ -701,13 +701,14 @@ tapy undo                                    # Roll back the last file edit or R
 
     <!-- ── 11. CUSTOM DRIVERS & REGISTRY ───────────────────── -->
     <section class="doc-section" id="custom-drivers">
-      <div class="kicker">Extensibility &amp; Live Demos (Zero Binary Bloat)</div>
-      <h2>Git-Verified TOML Drivers &amp; Live Demos (<code>~/.tapy/</code>)</h2>
-      <p>Keep the core <code>tapy</code> binary at ~1.6 MB forever while adding unlimited SaaS, cloud &amp; internal drivers from Git (all SHA-256 verified and TOML-validated before install) — or run any of the 10 live demos &amp; recipes right on your machine.</p>
+      <div class="kicker">Extensibility, Hubs &amp; Live Demos (Zero Binary Bloat)</div>
+      <h2>Git Registry: 417 TOML Drivers, 28 Skill Hubs &amp; 10 Live Demos</h2>
+      <p>Keep the core <code>tapy</code> binary at ~1.6 MB forever while installing <strong>417 SHA-256 verified community TOML drivers</strong> (across Cloud, Data, Infra, Code, AI/ML, Security, Observability, Comms, Payments, Issues, Networking, Storage, Media &amp; Desktop), <strong>28 curated GitHub skill/agent hubs</strong>, and <strong>10 runnable live demos</strong> on demand.</p>
 
       <div class="code-wrap">
-        <div class="code-head"><span>bash — community TOML driver registry</span><button class="copy-mini">Copy</button></div>
-        <pre><code>tapy drivers search                                                   # Browse 10+ verified community TOML drivers
+        <div class="code-head"><span>bash — 417 community TOML drivers (SHA-256 + TOML verified)</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy drivers search                                                   # Browse all 417 verified community TOML drivers
+tapy drivers search security                                          # Filter by category or keyword (cloud, data, ai, security…)
 tapy drivers install stripe linear cloudflare supabase terraform      # SHA-256 verified install into ~/.tapy/drivers/
 tapy drivers update                                                   # Refresh installed registry drivers
 tapy drivers remove stripe                                            # Remove a custom driver
@@ -716,7 +717,17 @@ tapy drivers --init mytool                                            # Scaffold
       </div>
 
       <div class="code-wrap">
-        <div class="code-head"><span>bash — live runnable demos &amp; recipes</span><button class="copy-mini">Copy</button></div>
+        <div class="code-head"><span>bash — 28 curated GitHub agent &amp; skill hubs</span><button class="copy-mini">Copy</button></div>
+        <pre><code>tapy hub search                               # Browse 28 verified hubs (humanizer, superpowers, anthropic-skills, trailofbits-skills…)
+tapy hub search design                        # Filter hubs by category (writing, engineering, design, security, cloud, research)
+tapy hub add humanizer superpowers            # Install by short ID (or any GitHub owner/repo)
+tapy hub list                                 # List discovered agents, skills &amp; commands
+tapy hub match                                # Auto-match installed skills to your current project stack
+tapy --skill humanizer "rewrite this draft"   # Run any skill at runtime</code></pre>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash — 10 live runnable demos &amp; recipes</span><button class="copy-mini">Copy</button></div>
         <pre><code>tapy demo list                    # List all 10 SHA-256 verified demos (5 engineering + 5 cdp:// browser)
 tapy demo inspect minesweeper     # Read full script source &amp; real-world pattern before running
 tapy demo firewall                # Run live Prompt-Injection Firewall demo in a safe /tmp sandbox

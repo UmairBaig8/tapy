@@ -1,0 +1,24 @@
+# tapy Community Driver: surge (surge://)
+# Category: cloud
+# Requires: surge
+# Install:  tapy drivers install surge
+
+name = "surge"
+scheme = "surge://"
+summary = "Surge.sh static site publishing CLI driver"
+introspect = "surge whoami && surge list"
+
+[actions.list]
+tier = "read"
+description = "List published Surge projects"
+cmd = "surge list"
+
+[actions.deploy]
+tier = "mutate"
+description = "Publish directory in payload to domain in target"
+cmd = "surge \"${TAPY_PAYLOAD:-.}\" \"$TAPY_TARGET\""
+
+[actions.teardown]
+tier = "destructive"
+description = "Tear down published domain in target"
+cmd = "surge teardown \"$TAPY_TARGET\""

@@ -1,0 +1,24 @@
+# tapy Community Driver: yabai (yabai://)
+# Category: desktop
+# Requires: yabai
+# Install:  tapy drivers install yabai
+
+name = "yabai"
+scheme = "yabai://"
+summary = "yabai macOS tiling window manager query & space control driver"
+introspect = "yabai -m query --spaces"
+
+[actions.spaces]
+tier = "read"
+description = "Query macOS desktop spaces JSON"
+cmd = "yabai -m query --spaces"
+
+[actions.windows]
+tier = "read"
+description = "Query all managed macOS windows"
+cmd = "yabai -m query --windows"
+
+[actions.balance]
+tier = "mutate"
+description = "Rebalance current yabai space windows"
+cmd = "yabai -m space --balance"

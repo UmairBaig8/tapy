@@ -1,0 +1,24 @@
+# tapy Community Driver: nginx (nginx://)
+# Category: network
+# Requires: nginx
+# Install:  tapy drivers install nginx
+
+name = "nginx"
+scheme = "nginx://"
+summary = "NGINX config testing & zero-downtime reload driver"
+introspect = "nginx -v 2>&1"
+
+[actions.test]
+tier = "read"
+description = "Test NGINX configuration syntax"
+cmd = "nginx -t 2>&1"
+
+[actions.reload]
+tier = "mutate"
+description = "Gracefully reload NGINX workers"
+cmd = "nginx -s reload"
+
+[actions.stop]
+tier = "destructive"
+description = "Stop NGINX master process"
+cmd = "nginx -s quit"

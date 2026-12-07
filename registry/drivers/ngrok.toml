@@ -1,0 +1,19 @@
+# tapy Community Driver: ngrok (ngrok://)
+# Category: network
+# Requires: curl
+# Install:  tapy drivers install ngrok
+
+name = "ngrok"
+scheme = "ngrok://"
+summary = "ngrok local tunnel inspector API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:4040}/api/tunnels\""
+
+[actions.tunnels]
+tier = "read"
+description = "List active ngrok public tunnel URLs"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:4040}/api/tunnels\""
+
+[actions.requests]
+tier = "read"
+description = "List recent captured HTTP requests"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:4040}/api/requests/http?limit=15\""

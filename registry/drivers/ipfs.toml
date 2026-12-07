@@ -1,0 +1,29 @@
+# tapy Community Driver: ipfs (ipfs://)
+# Category: storage
+# Requires: ipfs
+# Install:  tapy drivers install ipfs
+
+name = "ipfs"
+scheme = "ipfs://"
+summary = "IPFS Kubo CLI driver for pinning, DAG inspection & peers"
+introspect = "ipfs id | head -n 10"
+
+[actions.peers]
+tier = "read"
+description = "Count connected IPFS swarm peers"
+cmd = "ipfs swarm peers | wc -l"
+
+[actions.cat]
+tier = "read"
+description = "Read IPFS CID in target"
+cmd = "ipfs cat \"$TAPY_TARGET\" | head -c 2000"
+
+[actions.pin]
+tier = "mutate"
+description = "Pin IPFS CID in target"
+cmd = "ipfs pin add \"$TAPY_TARGET\""
+
+[actions.unpin]
+tier = "destructive"
+description = "Unpin IPFS CID in target"
+cmd = "ipfs pin rm \"$TAPY_TARGET\""

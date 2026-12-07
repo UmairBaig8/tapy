@@ -1,0 +1,34 @@
+# tapy Community Driver: colima (colima://)
+# Category: infra
+# Requires: colima
+# Install:  tapy drivers install colima
+
+name = "colima"
+scheme = "colima://"
+summary = "Colima macOS/Linux container runtime VM driver"
+introspect = "colima list"
+
+[actions.status]
+tier = "read"
+description = "Show Colima VM status"
+cmd = "colima status"
+
+[actions.list]
+tier = "read"
+description = "List all Colima profiles"
+cmd = "colima list"
+
+[actions.start]
+tier = "mutate"
+description = "Start Colima VM"
+cmd = "colima start"
+
+[actions.stop]
+tier = "mutate"
+description = "Stop Colima VM"
+cmd = "colima stop"
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Colima VM & disk"
+cmd = "colima delete --force"

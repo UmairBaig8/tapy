@@ -1,0 +1,19 @@
+# tapy Community Driver: pg-dump (pgdump://)
+# Category: data
+# Requires: pg_dump
+# Install:  tapy drivers install pg-dump
+
+name = "pg-dump"
+scheme = "pgdump://"
+summary = "PostgreSQL pg_dump schema & backup CLI driver"
+introspect = "pg_dump --version"
+
+[actions.schema]
+tier = "read"
+description = "Dump schema-only SQL for Postgres URI in target"
+cmd = "pg_dump --schema-only \"$TAPY_TARGET\" | head -n 120"
+
+[actions.backup]
+tier = "mutate"
+description = "Dump compressed backup of target URI to payload path"
+cmd = "pg_dump -Fc \"$TAPY_TARGET\" -f \"${TAPY_PAYLOAD:-backup.dump}\""

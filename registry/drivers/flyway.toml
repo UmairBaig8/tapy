@@ -1,0 +1,29 @@
+# tapy Community Driver: flyway (flyway://)
+# Category: data
+# Requires: flyway
+# Install:  tapy drivers install flyway
+
+name = "flyway"
+scheme = "flyway://"
+summary = "Flyway SQL database migration status & migrate driver"
+introspect = "flyway -v"
+
+[actions.info]
+tier = "read"
+description = "Show pending & applied Flyway migrations"
+cmd = "flyway info"
+
+[actions.validate]
+tier = "read"
+description = "Validate applied Flyway migration checksums"
+cmd = "flyway validate"
+
+[actions.migrate]
+tier = "mutate"
+description = "Apply pending Flyway migrations"
+cmd = "flyway migrate"
+
+[actions.clean]
+tier = "destructive"
+description = "Drop all objects in configured Flyway schemas"
+cmd = "flyway clean"

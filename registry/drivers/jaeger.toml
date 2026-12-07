@@ -1,0 +1,19 @@
+# tapy Community Driver: jaeger (jaeger://)
+# Category: observability
+# Requires: curl
+# Install:  tapy drivers install jaeger
+
+name = "jaeger"
+scheme = "jaeger://"
+summary = "Jaeger distributed tracing HTTP API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:16686}/api/services\""
+
+[actions.services]
+tier = "read"
+description = "List traced services in Jaeger"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:16686}/api/services\""
+
+[actions.traces]
+tier = "read"
+description = "Fetch recent traces for service name in payload"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:16686}/api/traces?service=$TAPY_PAYLOAD&limit=10\""

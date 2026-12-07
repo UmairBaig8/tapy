@@ -1,0 +1,29 @@
+# tapy Community Driver: oracle-cloud (oci://)
+# Category: cloud
+# Requires: oci
+# Install:  tapy drivers install oracle-cloud
+
+name = "oracle-cloud"
+scheme = "oci://"
+summary = "Oracle Cloud Infrastructure (oci) CLI driver for compute & buckets"
+introspect = "oci --version && oci iam region-subscription list --output table"
+
+[actions.instances]
+tier = "read"
+description = "List compute instances in compartment target"
+cmd = "oci compute instance list --compartment-id \"$TAPY_TARGET\" --output table"
+
+[actions.buckets]
+tier = "read"
+description = "List Object Storage buckets in compartment target"
+cmd = "oci os bucket list --compartment-id \"$TAPY_TARGET\" --output table"
+
+[actions.stop_instance]
+tier = "mutate"
+description = "Soft-stop compute instance OCID in target"
+cmd = "oci compute instance action --instance-id \"$TAPY_TARGET\" --action SOFTSTOP"
+
+[actions.terminate]
+tier = "destructive"
+description = "Terminate compute instance OCID in target"
+cmd = "oci compute instance terminate --instance-id \"$TAPY_TARGET\" --force"

@@ -1,0 +1,14 @@
+# tapy Community Driver: godot (godot://)
+# Category: build
+# Requires: godot
+# Install:  tapy drivers install godot
+
+name = "godot"
+scheme = "godot://"
+summary = "Godot Engine headless check & export CLI driver"
+introspect = "godot --version"
+
+[actions.check]
+tier = "read"
+description = "Validate Godot GDScript project in target"
+cmd = "godot --headless --path \"${TAPY_TARGET:-.}\" --check-only --quit"

@@ -1,0 +1,34 @@
+# tapy Community Driver: hetzner (hcloud://)
+# Category: cloud
+# Requires: hcloud
+# Install:  tapy drivers install hetzner
+
+name = "hetzner"
+scheme = "hcloud://"
+summary = "Hetzner Cloud (hcloud) driver for servers, networks & volumes"
+introspect = "hcloud context active && hcloud server list"
+
+[actions.servers]
+tier = "read"
+description = "List Hetzner Cloud servers"
+cmd = "hcloud server list"
+
+[actions.volumes]
+tier = "read"
+description = "List attached storage volumes"
+cmd = "hcloud volume list"
+
+[actions.firewalls]
+tier = "read"
+description = "List Hetzner firewalls"
+cmd = "hcloud firewall list"
+
+[actions.reboot]
+tier = "mutate"
+description = "Reboot server in target"
+cmd = "hcloud server reboot \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete server in target"
+cmd = "hcloud server delete \"$TAPY_TARGET\""

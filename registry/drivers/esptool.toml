@@ -1,0 +1,19 @@
+# tapy Community Driver: esptool (esp://)
+# Category: iot
+# Requires: esptool.py
+# Install:  tapy drivers install esptool
+
+name = "esptool"
+scheme = "esp://"
+summary = "Espressif ESP32/ESP8266 (esptool.py) chip info & flash driver"
+introspect = "esptool.py version"
+
+[actions.chip_id]
+tier = "read"
+description = "Read chip ID & MAC from serial port in target"
+cmd = "esptool.py --port \"$TAPY_TARGET\" chip_id"
+
+[actions.erase_flash]
+tier = "destructive"
+description = "Erase entire flash on ESP chip at port target"
+cmd = "esptool.py --port \"$TAPY_TARGET\" erase_flash"

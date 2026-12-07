@@ -1,0 +1,19 @@
+# tapy Community Driver: infisical (infisical://)
+# Category: security
+# Requires: infisical
+# Install:  tapy drivers install infisical
+
+name = "infisical"
+scheme = "infisical://"
+summary = "Infisical open-source secrets manager CLI driver"
+introspect = "infisical --version"
+
+[actions.keys]
+tier = "read"
+description = "List secret names (no values) for env in target"
+cmd = "infisical secrets --env=\"${TAPY_TARGET:-dev}\" --plain | cut -d= -f1"
+
+[actions.scan]
+tier = "read"
+description = "Scan git repo for leaked secrets"
+cmd = "infisical scan"

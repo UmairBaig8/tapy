@@ -1,0 +1,24 @@
+# tapy Community Driver: diskutil (apfs://)
+# Category: desktop
+# Requires: diskutil
+# Install:  tapy drivers install diskutil
+
+name = "diskutil"
+scheme = "apfs://"
+summary = "macOS diskutil & APFS container/snapshot inspector driver"
+introspect = "diskutil apfs list | head -n 40"
+
+[actions.list]
+tier = "read"
+description = "List all macOS disks & partitions"
+cmd = "diskutil list"
+
+[actions.apfs]
+tier = "read"
+description = "List APFS containers & volumes"
+cmd = "diskutil apfs list"
+
+[actions.snapshots]
+tier = "read"
+description = "List local APFS Time Machine snapshots on volume target"
+cmd = "tmutil listlocalsnapshots \"${TAPY_TARGET:-/}\""

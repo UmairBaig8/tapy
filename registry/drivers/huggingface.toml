@@ -1,0 +1,19 @@
+# tapy Community Driver: huggingface (hf://)
+# Category: ai
+# Requires: huggingface-cli
+# Install:  tapy drivers install huggingface
+
+name = "huggingface"
+scheme = "hf://"
+summary = "Hugging Face CLI (huggingface-cli) driver for repos, cache & downloads"
+introspect = "huggingface-cli whoami 2>/dev/null || huggingface-cli env"
+
+[actions.cache]
+tier = "read"
+description = "Scan local Hugging Face model cache size"
+cmd = "huggingface-cli scan-cache"
+
+[actions.download]
+tier = "mutate"
+description = "Download HF repo ID in target"
+cmd = "huggingface-cli download \"$TAPY_TARGET\""

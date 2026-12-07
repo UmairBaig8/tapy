@@ -1,0 +1,19 @@
+# tapy Community Driver: k6 (k6://)
+# Category: build
+# Requires: k6
+# Install:  tapy drivers install k6
+
+name = "k6"
+scheme = "k6://"
+summary = "Grafana k6 load testing CLI driver"
+introspect = "k6 version"
+
+[actions.smoke]
+tier = "read"
+description = "Run 1-VU 10s smoke test on script in target"
+cmd = "k6 run --vus 1 --duration 10s \"$TAPY_TARGET\""
+
+[actions.run]
+tier = "mutate"
+description = "Run full k6 load test script in target"
+cmd = "k6 run \"$TAPY_TARGET\""

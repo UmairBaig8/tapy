@@ -1,0 +1,19 @@
+# tapy Community Driver: okta (okta://)
+# Category: security
+# Requires: curl, $OKTA_DOMAIN, $OKTA_API_TOKEN
+# Install:  tapy drivers install okta
+
+name = "okta"
+scheme = "okta://"
+summary = "Okta IAM REST API driver for users, apps & system logs"
+introspect = "test -n \"$OKTA_DOMAIN\" && curl -fsSL -H \"Authorization: SSWS $OKTA_API_TOKEN\" \"https://$OKTA_DOMAIN/api/v1/users/me\" | head -c 400 || echo \"Set OKTA_DOMAIN and OKTA_API_TOKEN\""
+
+[actions.apps]
+tier = "read"
+description = "List Okta applications"
+cmd = "curl -fsSL -H \"Authorization: SSWS $OKTA_API_TOKEN\" \"https://$OKTA_DOMAIN/api/v1/apps?limit=15\""
+
+[actions.logs]
+tier = "read"
+description = "List recent Okta system security logs"
+cmd = "curl -fsSL -H \"Authorization: SSWS $OKTA_API_TOKEN\" \"https://$OKTA_DOMAIN/api/v1/logs?limit=15\""

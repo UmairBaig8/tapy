@@ -150,52 +150,735 @@
   ],
   "drivers": [
     {
-      "id": "stripe",
-      "scheme": "stripe://",
-      "category": "payments",
-      "summary": "Stripe CLI driver for customers, charges, webhooks & refunds",
-      "path": "drivers/stripe.toml",
+      "id": "1password",
+      "scheme": "op://",
+      "category": "security",
+      "summary": "1Password CLI (op) driver for vaults & item metadata (redacted)",
+      "path": "drivers/1password.toml",
       "requires": [
-        "stripe"
+        "op"
       ],
-      "sha256": "64953fbdda6cd34c36e7c665bcb55ffd38876e4a6bc29bd73e7dbac7deea1045"
+      "sha256": "2172ed4ed0a7998b492aa9cb8f0a7501271fbdadbd642409923cf9c451d945dc"
     },
     {
-      "id": "linear",
-      "scheme": "linear://",
+      "id": "act",
+      "scheme": "actci://",
+      "category": "code",
+      "summary": "nektos/act local GitHub Actions runner CLI driver",
+      "path": "drivers/act.toml",
+      "requires": [
+        "act"
+      ],
+      "sha256": "727d245844eaa28125e616f23bf4da2fbeeed64f4afe93776970f1b1094d9515"
+    },
+    {
+      "id": "adb",
+      "scheme": "adb://",
+      "category": "mobile",
+      "summary": "Android Debug Bridge (adb) driver for devices, logcat & screenshots",
+      "path": "drivers/adb.toml",
+      "requires": [
+        "adb"
+      ],
+      "sha256": "0723dd1b1a20d406a9f8b19360e38849f4f8b233c75d1e984aa5bdcde82b8216"
+    },
+    {
+      "id": "aerospace",
+      "scheme": "aerospace://",
+      "category": "desktop",
+      "summary": "AeroSpace i3-like macOS tiling window manager CLI driver",
+      "path": "drivers/aerospace.toml",
+      "requires": [
+        "aerospace"
+      ],
+      "sha256": "9218ab060061d24bd9520b64c097c1af33570d423d45379a0eb8c4e70c82ff5e"
+    },
+    {
+      "id": "age",
+      "scheme": "age://",
+      "category": "security",
+      "summary": "age modern file encryption CLI driver",
+      "path": "drivers/age.toml",
+      "requires": [
+        "age"
+      ],
+      "sha256": "50e57ecec84be954ae9598668f6095dab6d368cdb2e6e1d512dea376e0862796"
+    },
+    {
+      "id": "airflow",
+      "scheme": "airflow://",
+      "category": "streaming",
+      "summary": "Apache Airflow CLI driver for DAGs, runs & triggers",
+      "path": "drivers/airflow.toml",
+      "requires": [
+        "airflow"
+      ],
+      "sha256": "7eb75ef6403e41d566b1c0325a05b1ad85b906afb8216598904005c93f044fed"
+    },
+    {
+      "id": "airtable",
+      "scheme": "airtable://",
       "category": "issues",
-      "summary": "Linear GraphQL API driver for teams, issues & comments",
-      "path": "drivers/linear.toml",
+      "summary": "Airtable REST API driver for bases, schemas & table records",
+      "path": "drivers/airtable.toml",
       "requires": [
         "curl",
-        "$LINEAR_API_KEY"
+        "$AIRTABLE_TOKEN"
       ],
-      "sha256": "aebefac6f5ac926d8a4bd611819d8f2e4ab4611b9a203e1e84a37d55545bcddf"
+      "sha256": "ad0cd10041b8df1ce182ea8296eedcb9258acc64ce53e8954aca6627887fbb13"
     },
     {
-      "id": "jira",
-      "scheme": "jira://",
-      "category": "issues",
-      "summary": "Jira REST API driver for reading, JQL search & comments",
-      "path": "drivers/jira.toml",
+      "id": "algolia",
+      "scheme": "algolia://",
+      "category": "data",
+      "summary": "Algolia Search CLI driver for indices & queries",
+      "path": "drivers/algolia.toml",
+      "requires": [
+        "algolia"
+      ],
+      "sha256": "c54f9330279c5b0c2959d6951cdfd32eb076f166e0a1d205ce1dac1d3b851028"
+    },
+    {
+      "id": "amplitude",
+      "scheme": "amplitude://",
+      "category": "observability",
+      "summary": "Amplitude Dashboard REST API driver for active user metrics",
+      "path": "drivers/amplitude.toml",
       "requires": [
         "curl",
-        "$JIRA_BASE_URL",
-        "$JIRA_AUTH"
+        "$AMPLITUDE_AUTH"
       ],
-      "sha256": "18efb3343e42be44f71366b62cc4dce204c200cff3bbbf15e8255a33ce3a2b77"
+      "sha256": "6c56bbaa0f9d42c97d655ff9f2680bbcaaa8b91726e5914fbea6b3d0df534315"
     },
     {
-      "id": "slack",
-      "scheme": "slack://",
+      "id": "anki",
+      "scheme": "anki://",
+      "category": "knowledge",
+      "summary": "AnkiConnect local spaced-repetition flashcards API driver",
+      "path": "drivers/anki.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "97299ae3b97c6ab003c8774436239f275ca5755cdb47fe87f7da2561dfaee9e2"
+    },
+    {
+      "id": "ansible",
+      "scheme": "ansible://",
+      "category": "infra",
+      "summary": "Ansible driver for inventory inspection, ping & playbook runs",
+      "path": "drivers/ansible.toml",
+      "requires": [
+        "ansible"
+      ],
+      "sha256": "bc258bc9303a310059ba2ee60a146316aac18f52b4986c318468c7944e7cbf67"
+    },
+    {
+      "id": "anthropic",
+      "scheme": "anthropic://",
+      "category": "ai",
+      "summary": "Anthropic Messages & Models REST API driver",
+      "path": "drivers/anthropic.toml",
+      "requires": [
+        "curl",
+        "$ANTHROPIC_API_KEY"
+      ],
+      "sha256": "fefe4688e442af62399fcb8050a43f03d27f435b75280edb5eb9f1b7d9655bf1"
+    },
+    {
+      "id": "appwrite",
+      "scheme": "appwrite://",
+      "category": "cloud",
+      "summary": "Appwrite open-source BaaS CLI driver",
+      "path": "drivers/appwrite.toml",
+      "requires": [
+        "appwrite"
+      ],
+      "sha256": "1f261ff87f25f405c312d2a6529ca9672715068e4bdeb6e87709ee6b674564ae"
+    },
+    {
+      "id": "arduino-cli",
+      "scheme": "arduino://",
+      "category": "iot",
+      "summary": "Arduino CLI board discovery, core list & sketch compile driver",
+      "path": "drivers/arduino-cli.toml",
+      "requires": [
+        "arduino-cli"
+      ],
+      "sha256": "52eb73ab42144ee17b9798b90770bf110bb212b5d4a9de028cde693fe08d8276"
+    },
+    {
+      "id": "argocd",
+      "scheme": "argocd://",
+      "category": "infra",
+      "summary": "Argo CD GitOps driver for app sync status, diffs & rollbacks",
+      "path": "drivers/argocd.toml",
+      "requires": [
+        "argocd"
+      ],
+      "sha256": "7687e67dcb086f13865c06f841221bb344f2b7de3662e5ebdd71c5368c63a189"
+    },
+    {
+      "id": "arxiv",
+      "scheme": "arxiv://",
+      "category": "research",
+      "summary": "arXiv public Atom API driver for searching research papers (zero auth)",
+      "path": "drivers/arxiv.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "de84bfbeda36e611e466ab1b3a0b44ae66a73d54fa28d8aa4fff1f2beb5c6e92"
+    },
+    {
+      "id": "asana",
+      "scheme": "asana://",
+      "category": "issues",
+      "summary": "Asana REST API driver for projects, tasks & completions",
+      "path": "drivers/asana.toml",
+      "requires": [
+        "curl",
+        "$ASANA_TOKEN"
+      ],
+      "sha256": "7b9aa9637274eaff16b220b3c500e1ba235c580e7a4a38e22b4529172fb82a67"
+    },
+    {
+      "id": "asdf",
+      "scheme": "asdf://",
+      "category": "desktop",
+      "summary": "asdf runtime version manager CLI driver",
+      "path": "drivers/asdf.toml",
+      "requires": [
+        "asdf"
+      ],
+      "sha256": "1b56675e5a47e582322787c316ef4fae5644f0d4278d8f2f06be02401313c9c0"
+    },
+    {
+      "id": "auth0",
+      "scheme": "auth0://",
+      "category": "security",
+      "summary": "Auth0 CLI driver for tenants, apps, APIs & live auth logs",
+      "path": "drivers/auth0.toml",
+      "requires": [
+        "auth0"
+      ],
+      "sha256": "720396e4f7c2e90b08d045e4ae4c81908f45a4c93a2ef1ab5483397d8eb09355"
+    },
+    {
+      "id": "aws-cloudwatch",
+      "scheme": "cw://",
+      "category": "observability",
+      "summary": "AWS CloudWatch Alarms & Logs tailing CLI driver",
+      "path": "drivers/aws-cloudwatch.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "4a317f75dd97acbf1db5e42a1910ae45046174643f06c4a2710603e1cad7db90"
+    },
+    {
+      "id": "aws-ecr",
+      "scheme": "ecr://",
+      "category": "code",
+      "summary": "AWS ECR container registry repositories & image tags driver",
+      "path": "drivers/aws-ecr.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "7cdb1899a7d6bb082832284c8720c77a30607aa3345e1345e4ba5f0ab56f6e18"
+    },
+    {
+      "id": "aws-ecs",
+      "scheme": "ecs://",
+      "category": "cloud",
+      "summary": "AWS ECS cluster, service & task inspection driver",
+      "path": "drivers/aws-ecs.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "5905ed950cf327504f0dea32c5e4bce477bc304389612b8d9eaa5ec451e636f6"
+    },
+    {
+      "id": "aws-lambda",
+      "scheme": "lambda://",
+      "category": "cloud",
+      "summary": "AWS Lambda CLI driver for functions, logs & invocations",
+      "path": "drivers/aws-lambda.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "0b3ca88ecfe75638e28ea4fce135bcbd36d13fb720befa4a9a5940b25b1b3381"
+    },
+    {
+      "id": "aws-rds",
+      "scheme": "rds://",
+      "category": "data",
+      "summary": "AWS RDS database instance & snapshot CLI driver",
+      "path": "drivers/aws-rds.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "7ce1028b014db3433f65454d8a033c4013633325dc835283fb96241dc148c99d"
+    },
+    {
+      "id": "aws-route53",
+      "scheme": "route53://",
+      "category": "network",
+      "summary": "AWS Route 53 hosted zones & DNS records CLI driver",
+      "path": "drivers/aws-route53.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "28dda578452be997c511d2a35c3b9ff5449ca80747154443e3d09e38702bbe3c"
+    },
+    {
+      "id": "aws-s3",
+      "scheme": "s3://",
+      "category": "storage",
+      "summary": "AWS S3 CLI driver for buckets, listing & sync",
+      "path": "drivers/aws-s3.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "d67eeef1be1740381ca7063054451e5e3a6ef45cb98b634a9c68f591d4754a7f"
+    },
+    {
+      "id": "aws-secrets",
+      "scheme": "awssecrets://",
+      "category": "security",
+      "summary": "AWS Secrets Manager metadata & rotation driver (redacted)",
+      "path": "drivers/aws-secrets.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "5cc776d5bea3ea6a136a195b3ba8365798d2eeb01dc10b0aee599ffc78fdfd8e"
+    },
+    {
+      "id": "aws-sqs",
+      "scheme": "sqs://",
+      "category": "streaming",
+      "summary": "AWS SQS queue depth & purge CLI driver",
+      "path": "drivers/aws-sqs.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "4ba66c5f0f2582b4c81e2b186b5ca6d15d6e610712db2f036ab1fa1c163f3de2"
+    },
+    {
+      "id": "azure-aks",
+      "scheme": "aks://",
+      "category": "infra",
+      "summary": "Azure Kubernetes Service (AKS) cluster inspection driver",
+      "path": "drivers/azure-aks.toml",
+      "requires": [
+        "az"
+      ],
+      "sha256": "411281ed419ed66cef702130d067aa589a764c94fd84b9d07d1f306776f06bfa"
+    },
+    {
+      "id": "azure-keyvault",
+      "scheme": "azkv://",
+      "category": "security",
+      "summary": "Azure Key Vault secret names & certificate metadata driver",
+      "path": "drivers/azure-keyvault.toml",
+      "requires": [
+        "az"
+      ],
+      "sha256": "7a5f1571554a22dfc64cf4b5350edc66daf7a975aedd90c4d2ae21a617a7f16c"
+    },
+    {
+      "id": "azure",
+      "scheme": "az://",
+      "category": "cloud",
+      "summary": "Microsoft Azure CLI driver for subscriptions, resource groups & VMs",
+      "path": "drivers/azure.toml",
+      "requires": [
+        "az"
+      ],
+      "sha256": "7233c6ad74292d917f8f5cccf7edbb6a84be0497ba9192f886668058c404ad4d"
+    },
+    {
+      "id": "backblaze",
+      "scheme": "b2://",
+      "category": "storage",
+      "summary": "Backblaze B2 cloud object storage CLI driver",
+      "path": "drivers/backblaze.toml",
+      "requires": [
+        "b2"
+      ],
+      "sha256": "cdd54544e8e0c2e98f2df1d5efc50e6e653e1e2e676a1df22e4223ddfba7d1d0"
+    },
+    {
+      "id": "basecamp",
+      "scheme": "basecamp://",
+      "category": "issues",
+      "summary": "Basecamp 4 REST API driver for projects & to-dos",
+      "path": "drivers/basecamp.toml",
+      "requires": [
+        "curl",
+        "$BASECAMP_TOKEN",
+        "$BASECAMP_ACCOUNT"
+      ],
+      "sha256": "35615439a4132413da9a2a007e50928e77c49b2a25e983f1de65df3592b9db1e"
+    },
+    {
+      "id": "bazel",
+      "scheme": "bazel://",
+      "category": "build",
+      "summary": "Bazel monorepo build & query CLI driver",
+      "path": "drivers/bazel.toml",
+      "requires": [
+        "bazel"
+      ],
+      "sha256": "40547f93ac7d06c906e1ea013a3cdd6273541301383418ef973f0a08130ea4c8"
+    },
+    {
+      "id": "betterstack",
+      "scheme": "betterstack://",
+      "category": "observability",
+      "summary": "Better Stack Uptime REST API driver for monitors & incidents",
+      "path": "drivers/betterstack.toml",
+      "requires": [
+        "curl",
+        "$BETTERSTACK_TOKEN"
+      ],
+      "sha256": "7c8ca5b0a7344ec8f85464784f1d2c6349a1ee2aa7006876f8f2e2a83d194e75"
+    },
+    {
+      "id": "bigquery",
+      "scheme": "bq://",
+      "category": "data",
+      "summary": "Google BigQuery (bq) data warehouse CLI driver",
+      "path": "drivers/bigquery.toml",
+      "requires": [
+        "bq"
+      ],
+      "sha256": "6e28fab913c12f64e79f68ce6f4de4a644f67b601206c4287fa2a9a2fd04f37d"
+    },
+    {
+      "id": "biome",
+      "scheme": "biome://",
+      "category": "build",
+      "summary": "Biome ultra-fast JS/TS linter & formatter driver",
+      "path": "drivers/biome.toml",
+      "requires": [
+        "biome"
+      ],
+      "sha256": "ae1e9e14cdbe7deca612671c168711c237b10f1e7996b7a47daaa7a70566203d"
+    },
+    {
+      "id": "bitbucket",
+      "scheme": "bb://",
+      "category": "code",
+      "summary": "Bitbucket Cloud REST API driver for repos & pull requests",
+      "path": "drivers/bitbucket.toml",
+      "requires": [
+        "curl",
+        "$BITBUCKET_TOKEN"
+      ],
+      "sha256": "85d13a6f7c7b2bd22cd8acf5b1fe05104f7e3db7f7df51adc8d6d3ded053760c"
+    },
+    {
+      "id": "bitwarden",
+      "scheme": "bw://",
+      "category": "security",
+      "summary": "Bitwarden CLI (bw) driver for vault status & sync",
+      "path": "drivers/bitwarden.toml",
+      "requires": [
+        "bw"
+      ],
+      "sha256": "f45c8004210d3d173db66551fbc481b1fdb1481cd3993661c3a34fecfc884e3e"
+    },
+    {
+      "id": "blender",
+      "scheme": "blender://",
+      "category": "media",
+      "summary": "Blender headless 3D scene info & frame rendering CLI driver",
+      "path": "drivers/blender.toml",
+      "requires": [
+        "blender"
+      ],
+      "sha256": "0d8d464e7f904da5fb1df617f84433b84d6898b58728f7f00227c7130f8884cd"
+    },
+    {
+      "id": "blueutil",
+      "scheme": "bluetooth://",
+      "category": "desktop",
+      "summary": "macOS Bluetooth device power & paired devices CLI driver (blueutil)",
+      "path": "drivers/blueutil.toml",
+      "requires": [
+        "blueutil"
+      ],
+      "sha256": "5a8e37e511da46b07478f1f50de6845d789e8a2bd70bb295707a18d0e253aa49"
+    },
+    {
+      "id": "borg",
+      "scheme": "borg://",
+      "category": "storage",
+      "summary": "BorgBackup deduplicating encrypted archive CLI driver",
+      "path": "drivers/borg.toml",
+      "requires": [
+        "borg"
+      ],
+      "sha256": "db316b82dd4f1541d13b0aafffbf61868ea3ad66f63ef2a30c113d7aeb7df4ac"
+    },
+    {
+      "id": "box",
+      "scheme": "box://",
+      "category": "storage",
+      "summary": "Box Enterprise Storage REST API driver",
+      "path": "drivers/box.toml",
+      "requires": [
+        "curl",
+        "$BOX_ACCESS_TOKEN"
+      ],
+      "sha256": "0d4066baf594591d2b42a79012e40ffb74ef8ef685e67adf1a302c936d97ecdf"
+    },
+    {
+      "id": "brave-search",
+      "scheme": "bravesearch://",
+      "category": "research",
+      "summary": "Brave Web Search REST API driver",
+      "path": "drivers/brave-search.toml",
+      "requires": [
+        "curl",
+        "$BRAVE_API_KEY"
+      ],
+      "sha256": "f17464701c85c0d9aebbfa3f4423f80dc23776af872a10f5ddd3556d301b3908"
+    },
+    {
+      "id": "btrfs",
+      "scheme": "btrfs://",
+      "category": "storage",
+      "summary": "Linux Btrfs filesystem usage & subvolume snapshot driver",
+      "path": "drivers/btrfs.toml",
+      "requires": [
+        "btrfs"
+      ],
+      "sha256": "59626500bc35b9338c211e25077a6cf64aefa6dd56eaf7072febcd7a13e3cb23"
+    },
+    {
+      "id": "buildkite",
+      "scheme": "buildkite://",
+      "category": "code",
+      "summary": "Buildkite REST API driver for pipelines, builds & rebuilds",
+      "path": "drivers/buildkite.toml",
+      "requires": [
+        "curl",
+        "$BUILDKITE_TOKEN"
+      ],
+      "sha256": "c1ac364b6fe347053daf2c0855fa5bf1db94855b0ccd5c127b43f3b541eb1d45"
+    },
+    {
+      "id": "bun",
+      "scheme": "bun://",
+      "category": "code",
+      "summary": "Bun fast JavaScript runtime, test & bundler CLI driver",
+      "path": "drivers/bun.toml",
+      "requires": [
+        "bun"
+      ],
+      "sha256": "44c26adfb47ce00ef8f873a607fe6699beec25baeab6959ea57ae32be618978f"
+    },
+    {
+      "id": "bunny",
+      "scheme": "bunny://",
+      "category": "cloud",
+      "summary": "Bunny.net REST API driver for Pull Zones, Storage & cache purges",
+      "path": "drivers/bunny.toml",
+      "requires": [
+        "curl",
+        "$BUNNY_API_KEY"
+      ],
+      "sha256": "f6def7eea800731528680a7895f4556f42e39b64dcd17e4e313be222b990d60a"
+    },
+    {
+      "id": "caddy",
+      "scheme": "caddy://",
+      "category": "network",
+      "summary": "Caddy reverse proxy admin API & config validation driver",
+      "path": "drivers/caddy.toml",
+      "requires": [
+        "caddy"
+      ],
+      "sha256": "513c4b89f21eb699bcfe9fb964d877731f572a18c56a832d3f99035fd7a51b80"
+    },
+    {
+      "id": "calcom",
+      "scheme": "calcom://",
       "category": "comms",
-      "summary": "Slack Web API driver for channels, history & posting",
-      "path": "drivers/slack.toml",
+      "summary": "Cal.com scheduling REST API driver for bookings & event types",
+      "path": "drivers/calcom.toml",
       "requires": [
         "curl",
-        "$SLACK_BOT_TOKEN"
+        "$CALCOM_API_KEY"
       ],
-      "sha256": "32dba97809463e6e86984e57fed18511905cde95d5dcacaff2a864bff3aaf4f9"
+      "sha256": "c2d80056828db47580ec9e062d1b72d1559e5f887fa7150ebea5f96c9c6dce00"
+    },
+    {
+      "id": "caldav",
+      "scheme": "ical://",
+      "category": "desktop",
+      "summary": "macOS Calendar & Reminders quick list driver via icalBuddy",
+      "path": "drivers/caldav.toml",
+      "requires": [
+        "icalBuddy"
+      ],
+      "sha256": "5556c285eeeb03832dbb7255e87b89a0582274ee5f749e7a12086501a87cc20d"
+    },
+    {
+      "id": "calendly",
+      "scheme": "calendly://",
+      "category": "comms",
+      "summary": "Calendly REST API v2 driver for scheduled events",
+      "path": "drivers/calendly.toml",
+      "requires": [
+        "curl",
+        "$CALENDLY_TOKEN"
+      ],
+      "sha256": "e3fcf6105e66f2d8a8762a9577af7153a305932b1dd89cc1fe2f926e21be5df4"
+    },
+    {
+      "id": "cargo",
+      "scheme": "cargo://",
+      "category": "code",
+      "summary": "Rust Cargo package, test & clippy CLI driver",
+      "path": "drivers/cargo.toml",
+      "requires": [
+        "cargo"
+      ],
+      "sha256": "4a9ff5128582c7ad5d009f711a3d16ac39b60af7def6d235d24aba1b332172f7"
+    },
+    {
+      "id": "cassandra",
+      "scheme": "cassandra://",
+      "category": "data",
+      "summary": "Apache Cassandra (cqlsh) wide-column DB driver",
+      "path": "drivers/cassandra.toml",
+      "requires": [
+        "cqlsh"
+      ],
+      "sha256": "1c037694af15e05536fe3faf2d9aab180fef8e24d96e4f8e901261b2b04123bf"
+    },
+    {
+      "id": "celery",
+      "scheme": "celery://",
+      "category": "streaming",
+      "summary": "Celery distributed Python task queue inspection driver",
+      "path": "drivers/celery.toml",
+      "requires": [
+        "celery"
+      ],
+      "sha256": "b884de0056084293e7dddee5295cf8d74b803618cd40591838cb6aa4e2ddda9f"
+    },
+    {
+      "id": "certbot",
+      "scheme": "certbot://",
+      "category": "security",
+      "summary": "Let's Encrypt Certbot TLS certificate status & renewal driver",
+      "path": "drivers/certbot.toml",
+      "requires": [
+        "certbot"
+      ],
+      "sha256": "7fc55d13282a0682f9c77bfb62fc932b5aec004aa03dcb862a8f403bdccd1db3"
+    },
+    {
+      "id": "checkov",
+      "scheme": "checkov://",
+      "category": "security",
+      "summary": "Checkov IaC security scanner for Terraform, K8s & Dockerfiles",
+      "path": "drivers/checkov.toml",
+      "requires": [
+        "checkov"
+      ],
+      "sha256": "6864110dca6b741fbe4f6ac867b86ec05561f7c5416f6f8ae26886923703c315"
+    },
+    {
+      "id": "chroma",
+      "scheme": "chroma://",
+      "category": "data",
+      "summary": "ChromaDB vector database REST API driver",
+      "path": "drivers/chroma.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "3178ade1b0ca524f8d8b83e4579fa23a4508ba5a8e7bbbe83b0628522688776d"
+    },
+    {
+      "id": "circleci",
+      "scheme": "circleci://",
+      "category": "code",
+      "summary": "CircleCI CLI & API driver for config validation & pipelines",
+      "path": "drivers/circleci.toml",
+      "requires": [
+        "circleci"
+      ],
+      "sha256": "d49b2e72c7a0add4faef96ea3c922723b16e6da0f3224c156e98c2c8c73f3dc1"
+    },
+    {
+      "id": "civo",
+      "scheme": "civo://",
+      "category": "cloud",
+      "summary": "Civo CLI driver for fast K3s Kubernetes clusters & instances",
+      "path": "drivers/civo.toml",
+      "requires": [
+        "civo"
+      ],
+      "sha256": "bf8b18513e0c011a735c26a0f6327a03a097205b7816e44f8ce665257029bfd8"
+    },
+    {
+      "id": "clerk",
+      "scheme": "clerk://",
+      "category": "security",
+      "summary": "Clerk Auth REST API driver for users, orgs & sessions",
+      "path": "drivers/clerk.toml",
+      "requires": [
+        "curl",
+        "$CLERK_SECRET_KEY"
+      ],
+      "sha256": "15c89e2a8cd7fda5a045cfe9b8a3b6946af7dcac7f419f36b474483be7f6a94a"
+    },
+    {
+      "id": "clickhouse",
+      "scheme": "clickhouse://",
+      "category": "data",
+      "summary": "ClickHouse analytical database CLI driver",
+      "path": "drivers/clickhouse.toml",
+      "requires": [
+        "clickhouse-client"
+      ],
+      "sha256": "08a81ee7eb15215c2b834ff9dff86b82c628c45d70c2b9e0bacaf724a8058573"
+    },
+    {
+      "id": "clickup",
+      "scheme": "clickup://",
+      "category": "issues",
+      "summary": "ClickUp REST API driver for workspaces, lists & tasks",
+      "path": "drivers/clickup.toml",
+      "requires": [
+        "curl",
+        "$CLICKUP_TOKEN"
+      ],
+      "sha256": "3f5d6cb9b75e3635eaa063c7e5263be271a57d5beca0377d07ee74692f89ab4f"
+    },
+    {
+      "id": "cloudflare-pages",
+      "scheme": "cfpages://",
+      "category": "cloud",
+      "summary": "Cloudflare Pages projects & deployments CLI driver",
+      "path": "drivers/cloudflare-pages.toml",
+      "requires": [
+        "wrangler"
+      ],
+      "sha256": "ad4515abcd4b32ed38e52daa6e8bbdc08c3c22d170a1e9856f006ef8f62880a9"
+    },
+    {
+      "id": "cloudflare-r2",
+      "scheme": "r2://",
+      "category": "storage",
+      "summary": "Cloudflare R2 object storage (wrangler r2) driver",
+      "path": "drivers/cloudflare-r2.toml",
+      "requires": [
+        "wrangler"
+      ],
+      "sha256": "48a346284932ef6de691c07f534d3963cd78644c0a8444d0eb1c1857ddcedbee"
     },
     {
       "id": "cloudflare",
@@ -206,29 +889,818 @@
       "requires": [
         "wrangler"
       ],
-      "sha256": "95b1ba18dbcc6f9bdc9c47f54aa743410b3b1e9a047814c10bd61e10f929acaa"
+      "sha256": "9b2730adde8646b34ce9804788bf97bae0258fe35d744263e530ab7c6255c5ca"
     },
     {
-      "id": "supabase",
-      "scheme": "supabase://",
+      "id": "cloudflared",
+      "scheme": "cftunnel://",
+      "category": "network",
+      "summary": "Cloudflare Tunnel (cloudflared) CLI driver",
+      "path": "drivers/cloudflared.toml",
+      "requires": [
+        "cloudflared"
+      ],
+      "sha256": "734c041a0afc9092fa40891379385d482841634ca540288724d0c48ed19d3ab5"
+    },
+    {
+      "id": "cloudinary",
+      "scheme": "cloudinary://",
+      "category": "media",
+      "summary": "Cloudinary Media REST API driver for usage & asset search",
+      "path": "drivers/cloudinary.toml",
+      "requires": [
+        "curl",
+        "$CLOUDINARY_URL"
+      ],
+      "sha256": "c8f4b6a7a7bb74cbdbf265052f3ab2cacead7ac21492e8f932ce04b45959adc1"
+    },
+    {
+      "id": "cmake",
+      "scheme": "cmake://",
+      "category": "build",
+      "summary": "CMake C/C++ build system driver",
+      "path": "drivers/cmake.toml",
+      "requires": [
+        "cmake"
+      ],
+      "sha256": "6ea76a0f5e83e555099b3b48138289e6a4e56ccfabfe3fd42d51a6eee77029a6"
+    },
+    {
+      "id": "cockroach",
+      "scheme": "crdb://",
       "category": "data",
-      "summary": "Supabase CLI driver for status, DB diffs, migrations & functions",
-      "path": "drivers/supabase.toml",
+      "summary": "CockroachDB distributed SQL CLI driver",
+      "path": "drivers/cockroach.toml",
       "requires": [
-        "supabase"
+        "cockroach"
       ],
-      "sha256": "90b6ae68aeee6649b7ebfe32443bcf634f963aa090504f8fde827c89c006853b"
+      "sha256": "aa8868ba1011ef87871c6a05b27cf9c64368bf77460e47679664d8e3a07795ea"
     },
     {
-      "id": "terraform",
-      "scheme": "tf://",
-      "category": "infra",
-      "summary": "Terraform IaC driver with strict Read/Mutate/Destructive gates",
-      "path": "drivers/terraform.toml",
+      "id": "coda",
+      "scheme": "coda://",
+      "category": "issues",
+      "summary": "Coda REST API driver for docs, tables & rows",
+      "path": "drivers/coda.toml",
       "requires": [
-        "terraform"
+        "curl",
+        "$CODA_TOKEN"
       ],
-      "sha256": "bff46a717f042115c359b47c19ca2853b07193c79104d5c1564705b73c877d68"
+      "sha256": "8b63634bc4a4c1993c908d1e649bf456c23926c5cc2b3867242520a081341172"
+    },
+    {
+      "id": "codecov",
+      "scheme": "codecov://",
+      "category": "code",
+      "summary": "Codecov REST API driver for repo coverage reports",
+      "path": "drivers/codecov.toml",
+      "requires": [
+        "curl",
+        "$CODECOV_TOKEN"
+      ],
+      "sha256": "349bc7bb9c2e4609c85dc815c6621a89229f52fa9f73cc418b86aa88d6f149a4"
+    },
+    {
+      "id": "coder",
+      "scheme": "coder://",
+      "category": "cloud",
+      "summary": "Coder self-hosted cloud dev environments CLI driver",
+      "path": "drivers/coder.toml",
+      "requires": [
+        "coder"
+      ],
+      "sha256": "6aa45868edf3c92a3f60be8c9443f841f1275988214140e9d8c6ffd19cc7f664"
+    },
+    {
+      "id": "colima",
+      "scheme": "colima://",
+      "category": "infra",
+      "summary": "Colima macOS/Linux container runtime VM driver",
+      "path": "drivers/colima.toml",
+      "requires": [
+        "colima"
+      ],
+      "sha256": "c23623759a1811abf1a9ef79417cd43916e2e69e59c7faefe2d0f3cb7be13299"
+    },
+    {
+      "id": "comfyui",
+      "scheme": "comfyui://",
+      "category": "ai",
+      "summary": "ComfyUI local image/video generation queue API driver",
+      "path": "drivers/comfyui.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "d3bd6bdac96c91f795528089aaadf8f510f85380a17c8945310d34e545f42287"
+    },
+    {
+      "id": "composer",
+      "scheme": "composer://",
+      "category": "code",
+      "summary": "PHP Composer dependency, audit & validate CLI driver",
+      "path": "drivers/composer.toml",
+      "requires": [
+        "composer"
+      ],
+      "sha256": "818d0a47d762c587f831477266354e4d20a495dfecc0ac0368c9a43ae6707361"
+    },
+    {
+      "id": "conda",
+      "scheme": "conda://",
+      "category": "ai",
+      "summary": "Conda / Mamba Python data-science environment driver",
+      "path": "drivers/conda.toml",
+      "requires": [
+        "conda"
+      ],
+      "sha256": "3ed00be16761ed707227259964ed17e4c4b1bd94ed8c120998419c07d7b34384"
+    },
+    {
+      "id": "confluence",
+      "scheme": "confluence://",
+      "category": "issues",
+      "summary": "Atlassian Confluence REST API driver for spaces & wiki search",
+      "path": "drivers/confluence.toml",
+      "requires": [
+        "curl",
+        "$CONFLUENCE_URL",
+        "$CONFLUENCE_AUTH"
+      ],
+      "sha256": "622eaba3d2753ff820c08a29f8039d37793e35072d4ea2aa232f9514c7e2ce32"
+    },
+    {
+      "id": "consul",
+      "scheme": "consul://",
+      "category": "infra",
+      "summary": "HashiCorp Consul service mesh & KV driver",
+      "path": "drivers/consul.toml",
+      "requires": [
+        "consul"
+      ],
+      "sha256": "4e11ed07751e6a7eca118bfde0bac8824f3c93678381133aa3ee6676dc21d471"
+    },
+    {
+      "id": "contentful",
+      "scheme": "contentful://",
+      "category": "cms",
+      "summary": "Contentful headless CMS CLI driver for spaces & environments",
+      "path": "drivers/contentful.toml",
+      "requires": [
+        "contentful"
+      ],
+      "sha256": "a198814fd1d3b2b1efe43afe418dc244aff93c979d88bc85e26746898235f5d2"
+    },
+    {
+      "id": "convex",
+      "scheme": "convex://",
+      "category": "data",
+      "summary": "Convex reactive TypeScript backend CLI driver",
+      "path": "drivers/convex.toml",
+      "requires": [
+        "npx"
+      ],
+      "sha256": "9dca19aa50b1307604556a710e14a46d33c45c1555299a81a12af152372d6c81"
+    },
+    {
+      "id": "coolify",
+      "scheme": "coolify://",
+      "category": "cloud",
+      "summary": "Coolify REST API driver for self-hosted apps, servers & deploys",
+      "path": "drivers/coolify.toml",
+      "requires": [
+        "curl",
+        "$COOLIFY_URL",
+        "$COOLIFY_TOKEN"
+      ],
+      "sha256": "9ab3d19c9edb22a00fccd7bd86c59dd76cf5b2c4e01b20fdcc321f0966fdfa72"
+    },
+    {
+      "id": "cosign",
+      "scheme": "cosign://",
+      "category": "security",
+      "summary": "Sigstore Cosign container signature verification driver",
+      "path": "drivers/cosign.toml",
+      "requires": [
+        "cosign"
+      ],
+      "sha256": "a6a4b2b1452758743a75f24966df479c3587ffcd2eba3374f3c16f2a966e9f09"
+    },
+    {
+      "id": "crates",
+      "scheme": "crates://",
+      "category": "code",
+      "summary": "crates.io public JSON API driver for Rust crate versions & downloads",
+      "path": "drivers/crates.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "b6743a5a31be7ef24ebcec45b809e7ebc5f9e4b43302b901762ea89b85720195"
+    },
+    {
+      "id": "cron",
+      "scheme": "cron://",
+      "category": "desktop",
+      "summary": "User crontab schedule inspection driver",
+      "path": "drivers/cron.toml",
+      "requires": [
+        "crontab"
+      ],
+      "sha256": "392509c86f6b022c741b61cea087c939c3e6ce1ba9b2f61e502d2ad9bf6ee027"
+    },
+    {
+      "id": "crossplane",
+      "scheme": "crossplane://",
+      "category": "infra",
+      "summary": "Crossplane Kubernetes control-plane CLI driver",
+      "path": "drivers/crossplane.toml",
+      "requires": [
+        "crossplane"
+      ],
+      "sha256": "2aecf6cf6278efb12edd39215f7385928d596478b7a22de17808a0ce3f97a154"
+    },
+    {
+      "id": "crowdsec",
+      "scheme": "crowdsec://",
+      "category": "security",
+      "summary": "CrowdSec collaborative IPS decisions & alerts CLI driver",
+      "path": "drivers/crowdsec.toml",
+      "requires": [
+        "cscli"
+      ],
+      "sha256": "ff7e059e703b4a8deca9f59675a23fd201cdb15fb743717be05bfe16078d2586"
+    },
+    {
+      "id": "csvkit",
+      "scheme": "csvkit://",
+      "category": "data",
+      "summary": "csvkit CSV statistics, column names & SQL query driver",
+      "path": "drivers/csvkit.toml",
+      "requires": [
+        "csvstat"
+      ],
+      "sha256": "763f01d65d03da97cb9dcf04e5148c49dd74cc9fb71439613ac65cf5ef4446f8"
+    },
+    {
+      "id": "dagger",
+      "scheme": "dagger://",
+      "category": "code",
+      "summary": "Dagger programmable CI/CD engine CLI driver",
+      "path": "drivers/dagger.toml",
+      "requires": [
+        "dagger"
+      ],
+      "sha256": "31c579b41b5a7df6d37b30ba86db45e7ddbba763cb172d604b5af516ab247818"
+    },
+    {
+      "id": "dagster",
+      "scheme": "dagster://",
+      "category": "streaming",
+      "summary": "Dagster data orchestration CLI driver",
+      "path": "drivers/dagster.toml",
+      "requires": [
+        "dagster"
+      ],
+      "sha256": "0b2eabbb0424beb0b91964b0947c08a3ba7da7e1e65bb34aa90aa1d0148f9ce0"
+    },
+    {
+      "id": "datadog",
+      "scheme": "datadog://",
+      "category": "observability",
+      "summary": "Datadog REST API driver for monitors, alerts & incidents",
+      "path": "drivers/datadog.toml",
+      "requires": [
+        "curl",
+        "$DD_API_KEY",
+        "$DD_APP_KEY"
+      ],
+      "sha256": "abea709826093b370d39c0a87a51f69358c0faf5574bf8a6e32872922566fa71"
+    },
+    {
+      "id": "dbt",
+      "scheme": "dbt://",
+      "category": "data",
+      "summary": "dbt analytics engineering SQL model build & test driver",
+      "path": "drivers/dbt.toml",
+      "requires": [
+        "dbt"
+      ],
+      "sha256": "ddfbebbe9b49118ed6db39ef6a517bd3a55d8e50594791324f4dd75c68f03e46"
+    },
+    {
+      "id": "defaults",
+      "scheme": "defaults://",
+      "category": "desktop",
+      "summary": "macOS NSUserDefaults preference reader driver",
+      "path": "drivers/defaults.toml",
+      "requires": [
+        "defaults"
+      ],
+      "sha256": "9a4c4b3076ee191e59d2c10c2d3dc7918d3f07faead43b2b733f151f91669c2b"
+    },
+    {
+      "id": "deno-deploy",
+      "scheme": "denodeploy://",
+      "category": "cloud",
+      "summary": "Deno Deploy (deployctl) driver for edge projects & logs",
+      "path": "drivers/deno-deploy.toml",
+      "requires": [
+        "deployctl"
+      ],
+      "sha256": "c7f59392787340e6bb405486fa4d92cf5c261f2e3341f1813115b3ce05c1b34f"
+    },
+    {
+      "id": "deno",
+      "scheme": "deno://",
+      "category": "code",
+      "summary": "Deno TypeScript/JS runtime check, lint & test driver",
+      "path": "drivers/deno.toml",
+      "requires": [
+        "deno"
+      ],
+      "sha256": "06e9dd079a3199598fcdcba886185782585485ba3ac7bc5d2c2a170897fb8534"
+    },
+    {
+      "id": "devpod",
+      "scheme": "devpod://",
+      "category": "cloud",
+      "summary": "DevPod open-source devcontainer workspace CLI driver",
+      "path": "drivers/devpod.toml",
+      "requires": [
+        "devpod"
+      ],
+      "sha256": "b9e1e9c526602cc8e932e685b900168e0974d212175fdbfad482e4c43f37cfa4"
+    },
+    {
+      "id": "dig",
+      "scheme": "dns://",
+      "category": "network",
+      "summary": "DNS record & propagation lookup driver (dig)",
+      "path": "drivers/dig.toml",
+      "requires": [
+        "dig"
+      ],
+      "sha256": "12eb66aade3242ab80cb9cbe0506c2c754367d55c32f6c0757ba5a11db2bad63"
+    },
+    {
+      "id": "digitalocean",
+      "scheme": "do://",
+      "category": "cloud",
+      "summary": "DigitalOcean doctl driver for droplets, apps, Kubernetes & volumes",
+      "path": "drivers/digitalocean.toml",
+      "requires": [
+        "doctl"
+      ],
+      "sha256": "951df74802802d0a166075364b7766f63dc15cc927f5ef922920d8db4b497f19"
+    },
+    {
+      "id": "directus",
+      "scheme": "directus://",
+      "category": "cms",
+      "summary": "Directus headless data platform REST API driver",
+      "path": "drivers/directus.toml",
+      "requires": [
+        "curl",
+        "$DIRECTUS_URL",
+        "$DIRECTUS_TOKEN"
+      ],
+      "sha256": "05219a92db4ca5156df3609297195e09daf5c4ee44f5cc78dd10f97f99a03dd0"
+    },
+    {
+      "id": "direnv",
+      "scheme": "direnv://",
+      "category": "desktop",
+      "summary": "direnv per-directory environment status & allow driver",
+      "path": "drivers/direnv.toml",
+      "requires": [
+        "direnv"
+      ],
+      "sha256": "35a6b12710da88d5d8e5a38c614856aa5f4cfc3f3b98a69d6e1ad337dc6b79d0"
+    },
+    {
+      "id": "discord",
+      "scheme": "discord://",
+      "category": "comms",
+      "summary": "Discord REST/Webhook API driver for channel messages & posts",
+      "path": "drivers/discord.toml",
+      "requires": [
+        "curl",
+        "$DISCORD_BOT_TOKEN"
+      ],
+      "sha256": "1a2c6606e930214abcb5aad74fa918dfa7ec93f45d2f3d7f22f0407b0b4138b2"
+    },
+    {
+      "id": "diskutil",
+      "scheme": "apfs://",
+      "category": "desktop",
+      "summary": "macOS diskutil & APFS container/snapshot inspector driver",
+      "path": "drivers/diskutil.toml",
+      "requires": [
+        "diskutil"
+      ],
+      "sha256": "deb4c901820d87913e1ae3c1e0b32784019d5da548856993119dffa674a60da6"
+    },
+    {
+      "id": "dockerhub",
+      "scheme": "dockerhub://",
+      "category": "code",
+      "summary": "Docker Hub public REST API driver for image tags & pulls",
+      "path": "drivers/dockerhub.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "4a08eb192db3fdd78b4d93357af038c4971e0ac4e401b3a01b84ad6b84d719f1"
+    },
+    {
+      "id": "dokku",
+      "scheme": "dokku://",
+      "category": "cloud",
+      "summary": "Dokku CLI/SSH PaaS driver for self-hosted apps, logs & scaling",
+      "path": "drivers/dokku.toml",
+      "requires": [
+        "dokku"
+      ],
+      "sha256": "0c86e236c14df43910ea53697fc7a1ae0832f76769272373cdf1095904e40ab5"
+    },
+    {
+      "id": "doppler",
+      "scheme": "doppler://",
+      "category": "security",
+      "summary": "Doppler secrets manager CLI driver (key names & configs)",
+      "path": "drivers/doppler.toml",
+      "requires": [
+        "doppler"
+      ],
+      "sha256": "c1882053475958535d99d85d3cbc81a55a20b626afa3e41b330e16bd88ea78a6"
+    },
+    {
+      "id": "dotnet",
+      "scheme": "dotnet://",
+      "category": "code",
+      "summary": ".NET SDK solution build, test & package audit driver",
+      "path": "drivers/dotnet.toml",
+      "requires": [
+        "dotnet"
+      ],
+      "sha256": "f3de948952ba46ea7f7ee9e784c69f0877136b648fb0b94342b55aa6a709e505"
+    },
+    {
+      "id": "drizzle",
+      "scheme": "drizzle://",
+      "category": "data",
+      "summary": "Drizzle Kit TypeScript SQL migration CLI driver",
+      "path": "drivers/drizzle.toml",
+      "requires": [
+        "npx"
+      ],
+      "sha256": "cc981a2c29acc26086c38ec8c9655e1c1e9c4da538abc764baf6c6fa39962de0"
+    },
+    {
+      "id": "dropbox",
+      "scheme": "dropbox://",
+      "category": "storage",
+      "summary": "Dropbox REST API v2 driver for space usage & folder listings",
+      "path": "drivers/dropbox.toml",
+      "requires": [
+        "curl",
+        "$DROPBOX_TOKEN"
+      ],
+      "sha256": "12dc4ecc8cc2de3f857ad3b8af689dab6987fad6d8e0a1ec8135dff106ddcfb2"
+    },
+    {
+      "id": "du",
+      "scheme": "disk://",
+      "category": "desktop",
+      "summary": "Disk space & directory size inspector (df / du)",
+      "path": "drivers/du.toml",
+      "requires": [
+        "du"
+      ],
+      "sha256": "543eaf7b120be45f676c1d36314a4a3f04307c73c1eeca799c5fbd7095bb905e"
+    },
+    {
+      "id": "duckdb-cli",
+      "scheme": "parquet://",
+      "category": "data",
+      "summary": "DuckDB zero-copy Parquet/CSV/JSON SQL inspector driver",
+      "path": "drivers/duckdb-cli.toml",
+      "requires": [
+        "duckdb"
+      ],
+      "sha256": "20a1d094f6717110e556680123fd5687f0e885c32db88b79e024305eb94fb738"
+    },
+    {
+      "id": "dvc",
+      "scheme": "dvc://",
+      "category": "ai",
+      "summary": "DVC (Data Version Control) ML pipeline & dataset CLI driver",
+      "path": "drivers/dvc.toml",
+      "requires": [
+        "dvc"
+      ],
+      "sha256": "eed2d8a54cdb7eb658ea053f9d95d32564f9bca12da2a7c95f6ed8d2751633d2"
+    },
+    {
+      "id": "earthly",
+      "scheme": "earthly://",
+      "category": "code",
+      "summary": "Earthly containerized build pipeline CLI driver",
+      "path": "drivers/earthly.toml",
+      "requires": [
+        "earthly"
+      ],
+      "sha256": "718dd878b7233517ac3f91569a4e6b23626809728cf54f9db5613b5b2a563cb0"
+    },
+    {
+      "id": "elasticsearch",
+      "scheme": "es://",
+      "category": "data",
+      "summary": "Elasticsearch REST API driver for cluster health, indices & search",
+      "path": "drivers/elasticsearch.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "e908d51424c3924d8679085f86393b27173650065d550491e5b8959ace19b40d"
+    },
+    {
+      "id": "elevenlabs",
+      "scheme": "elevenlabs://",
+      "category": "ai",
+      "summary": "ElevenLabs Voice AI REST API driver for quota & voices",
+      "path": "drivers/elevenlabs.toml",
+      "requires": [
+        "curl",
+        "$ELEVENLABS_API_KEY"
+      ],
+      "sha256": "91a5f55f5fa4da8aa60795d2e4a025115ec602232bac22b412526c91836a2dde"
+    },
+    {
+      "id": "elixir",
+      "scheme": "mix://",
+      "category": "code",
+      "summary": "Elixir Mix project deps, test & compile driver",
+      "path": "drivers/elixir.toml",
+      "requires": [
+        "mix"
+      ],
+      "sha256": "05ccd656a708d6783b16a13e9b8c1c8b0eab8dcb9dfce586d7bb8b1c236499c6"
+    },
+    {
+      "id": "esptool",
+      "scheme": "esp://",
+      "category": "iot",
+      "summary": "Espressif ESP32/ESP8266 (esptool.py) chip info & flash driver",
+      "path": "drivers/esptool.toml",
+      "requires": [
+        "esptool.py"
+      ],
+      "sha256": "8951a83c78983dc11fa8c0ed881fe99149781b6ce697a6b4150f8d06fb6297ce"
+    },
+    {
+      "id": "etcd",
+      "scheme": "etcd://",
+      "category": "data",
+      "summary": "etcd distributed key-value store (etcdctl) driver",
+      "path": "drivers/etcd.toml",
+      "requires": [
+        "etcdctl"
+      ],
+      "sha256": "b8dac03b814e3247fea47aa6f03e7048785a72ef6db1fbbc5dd7a6edd6436946"
+    },
+    {
+      "id": "exa",
+      "scheme": "exa://",
+      "category": "research",
+      "summary": "Exa neural web search REST API driver",
+      "path": "drivers/exa.toml",
+      "requires": [
+        "curl",
+        "$EXA_API_KEY"
+      ],
+      "sha256": "086edcdf1fffc0a33672f266045e25007b056f65507c1f656a72dfe788eb17cf"
+    },
+    {
+      "id": "exiftool",
+      "scheme": "exif://",
+      "category": "media",
+      "summary": "ExifTool photo/video/PDF metadata reader & privacy scrubber",
+      "path": "drivers/exiftool.toml",
+      "requires": [
+        "exiftool"
+      ],
+      "sha256": "bc3769e162b2aaffed88ada2db12753f6cb4784c83c592cf09e6fb817237dc49"
+    },
+    {
+      "id": "expo",
+      "scheme": "expo://",
+      "category": "mobile",
+      "summary": "Expo & EAS CLI driver for builds, updates & project status",
+      "path": "drivers/expo.toml",
+      "requires": [
+        "eas"
+      ],
+      "sha256": "dcb4dd8d1b12de0765666dbc4a3fe7734121f1d22d12f1e13285b7982d6aff27"
+    },
+    {
+      "id": "fail2ban",
+      "scheme": "fail2ban://",
+      "category": "security",
+      "summary": "Fail2ban intrusion prevention jail status driver",
+      "path": "drivers/fail2ban.toml",
+      "requires": [
+        "fail2ban-client"
+      ],
+      "sha256": "118a94be89b304cc8b94f7cd4a79796d2cea363c26789bdd00c6538dc2153125"
+    },
+    {
+      "id": "falco",
+      "scheme": "falco://",
+      "category": "security",
+      "summary": "Falco runtime Kubernetes & Linux syscall security status driver",
+      "path": "drivers/falco.toml",
+      "requires": [
+        "falco"
+      ],
+      "sha256": "8b2a116edd3b428a83be0dc9975a979d399afb9aefa1ebb658d1b5e9d48ea47f"
+    },
+    {
+      "id": "fastlane",
+      "scheme": "fastlane://",
+      "category": "mobile",
+      "summary": "Fastlane iOS & Android release automation CLI driver",
+      "path": "drivers/fastlane.toml",
+      "requires": [
+        "fastlane"
+      ],
+      "sha256": "615801060612b25ef5e3080c9467161fb38ace1be4a172c4eb65fa28dd3b20a9"
+    },
+    {
+      "id": "fastly",
+      "scheme": "fastly://",
+      "category": "cloud",
+      "summary": "Fastly CLI driver for CDN services, Compute@Edge & cache purges",
+      "path": "drivers/fastly.toml",
+      "requires": [
+        "fastly"
+      ],
+      "sha256": "859612118322c45112fd1a2b2def31535fea129af1229cb10bd8f7c596732b5c"
+    },
+    {
+      "id": "ffmpeg",
+      "scheme": "ffmpeg://",
+      "category": "media",
+      "summary": "FFmpeg media probe, transcode & thumbnail extraction driver",
+      "path": "drivers/ffmpeg.toml",
+      "requires": [
+        "ffmpeg"
+      ],
+      "sha256": "a8413fa3c3037c70fe97d8b76b8ae3dc2661764811027ec4629d662fe405449f"
+    },
+    {
+      "id": "figma",
+      "scheme": "figma://",
+      "category": "design",
+      "summary": "Figma REST API driver for files, components & comments",
+      "path": "drivers/figma.toml",
+      "requires": [
+        "curl",
+        "$FIGMA_TOKEN"
+      ],
+      "sha256": "c8fe79785284546ed24e2d8bec3ac763cf261fa00e920afc36256e7fb0129f6e"
+    },
+    {
+      "id": "firebase",
+      "scheme": "firebase://",
+      "category": "cloud",
+      "summary": "Firebase CLI driver for projects, Hosting, Firestore & Functions",
+      "path": "drivers/firebase.toml",
+      "requires": [
+        "firebase"
+      ],
+      "sha256": "386a14ab523e9b616ea62f797f8403b2d9a5dc0334b26aa7c3fba851543796cb"
+    },
+    {
+      "id": "firecrawl",
+      "scheme": "firecrawl://",
+      "category": "research",
+      "summary": "Firecrawl web-to-Markdown scraping REST API driver",
+      "path": "drivers/firecrawl.toml",
+      "requires": [
+        "curl",
+        "$FIRECRAWL_API_KEY"
+      ],
+      "sha256": "1aea7a1f67b9b5b6d4064bf319418dfa4cc1a80f41f566e9572bd10d9d527b35"
+    },
+    {
+      "id": "flutter",
+      "scheme": "flutter://",
+      "category": "mobile",
+      "summary": "Flutter cross-platform SDK diagnostics, devices & test driver",
+      "path": "drivers/flutter.toml",
+      "requires": [
+        "flutter"
+      ],
+      "sha256": "68f0912a6d51daeecf27ab2b06edc92faa9cb6c04d84f6124f67ce20801fcdec"
+    },
+    {
+      "id": "flux",
+      "scheme": "flux://",
+      "category": "infra",
+      "summary": "Flux CD GitOps driver for Kustomizations, HelmReleases & reconcile",
+      "path": "drivers/flux.toml",
+      "requires": [
+        "flux"
+      ],
+      "sha256": "401ce84264c7d11ecb384eb789d8aadae3c12037a3669fff23123e7abd2a393b"
+    },
+    {
+      "id": "fly-machines",
+      "scheme": "flym://",
+      "category": "cloud",
+      "summary": "Fly.io Machines fine-grained VM status, start, stop & destroy driver",
+      "path": "drivers/fly-machines.toml",
+      "requires": [
+        "flyctl"
+      ],
+      "sha256": "5f064e2ad9be4cf9db7c49369cb59f733108e173715cd2bd4a0e4a0e092371a4"
+    },
+    {
+      "id": "flyway",
+      "scheme": "flyway://",
+      "category": "data",
+      "summary": "Flyway SQL database migration status & migrate driver",
+      "path": "drivers/flyway.toml",
+      "requires": [
+        "flyway"
+      ],
+      "sha256": "e0bac41d89520a26611c987d3eb2de2df434dd02f52f197ac670f945a479e7a1"
+    },
+    {
+      "id": "fnm",
+      "scheme": "fnm://",
+      "category": "desktop",
+      "summary": "fnm fast Rust Node.js version manager driver",
+      "path": "drivers/fnm.toml",
+      "requires": [
+        "fnm"
+      ],
+      "sha256": "550e3a5dcdf54198138c07540d5396297b96850811573e15294c670f312691f1"
+    },
+    {
+      "id": "freshdesk",
+      "scheme": "freshdesk://",
+      "category": "comms",
+      "summary": "Freshdesk Support REST API driver for tickets & updates",
+      "path": "drivers/freshdesk.toml",
+      "requires": [
+        "curl",
+        "$FRESHDESK_URL",
+        "$FRESHDESK_API_KEY"
+      ],
+      "sha256": "8dfac62013a5238b24d772ecce647fa9574420c76f90a5ace1973bfbe0da6ef1"
+    },
+    {
+      "id": "fx",
+      "scheme": "fx://",
+      "category": "payments",
+      "summary": "Frankfurter ECB public exchange-rate API driver (zero auth)",
+      "path": "drivers/fx.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "d96bc7051e44d986e3faf30e758aafe0179c0d921416eace9a3ade2954e44f6f"
+    },
+    {
+      "id": "gcp-gcs",
+      "scheme": "gcs://",
+      "category": "storage",
+      "summary": "Google Cloud Storage (gcloud storage) bucket & object driver",
+      "path": "drivers/gcp-gcs.toml",
+      "requires": [
+        "gcloud"
+      ],
+      "sha256": "7bff3fab814d9b2c85e84b95da0625b22779692e44d4bb91ca73094cdc07b3db"
+    },
+    {
+      "id": "gcp-gke",
+      "scheme": "gke://",
+      "category": "infra",
+      "summary": "Google Kubernetes Engine (GKE) cluster & credentials driver",
+      "path": "drivers/gcp-gke.toml",
+      "requires": [
+        "gcloud"
+      ],
+      "sha256": "453cc3876742d7c5b940700f5a0f9465d207da5674be95973a97097802140c6f"
+    },
+    {
+      "id": "gcp-pubsub",
+      "scheme": "pubsub://",
+      "category": "streaming",
+      "summary": "Google Cloud Pub/Sub topics & subscriptions CLI driver",
+      "path": "drivers/gcp-pubsub.toml",
+      "requires": [
+        "gcloud"
+      ],
+      "sha256": "a6094a9d869dd8ee6bd8f3f27d76402006481ba15afd9fd89f5b73ff1efd1c30"
     },
     {
       "id": "gcp",
@@ -239,19 +1711,366 @@
       "requires": [
         "gcloud"
       ],
-      "sha256": "0f509f9922d1d812b8d8bfbdf0c245d503ef21fdc53fff2f87f2af38de0cb6e9"
+      "sha256": "a6312d77ed8f672fb9fab30896453c94c6d2dce34c890fce99a89ff12852d8b2"
     },
     {
-      "id": "sentry",
-      "scheme": "sentry://",
-      "category": "observability",
-      "summary": "Sentry REST API driver for inspecting & resolving errors",
-      "path": "drivers/sentry.toml",
+      "id": "gdrive",
+      "scheme": "gdrive://",
+      "category": "storage",
+      "summary": "Google Drive rclone/API quick folder listing driver",
+      "path": "drivers/gdrive.toml",
+      "requires": [
+        "rclone"
+      ],
+      "sha256": "b95736d57a55ce5071d4ef81b6cb189e10dde6a043c28f2ab642de7467646fc1"
+    },
+    {
+      "id": "gemini",
+      "scheme": "gemini://",
+      "category": "ai",
+      "summary": "Google Gemini API driver for models & tuned models",
+      "path": "drivers/gemini.toml",
       "requires": [
         "curl",
-        "$SENTRY_AUTH_TOKEN"
+        "$GEMINI_API_KEY"
       ],
-      "sha256": "585763c4fdfb8468fb9a5a3c9c0e27d17af396c1e5287a3d3055e744b912c646"
+      "sha256": "ddc9f811640f2d1bdb19e46794a6ae41f03f87370c5d48e8bd8ecb60b2374e81"
+    },
+    {
+      "id": "gh-codespaces",
+      "scheme": "codespace://",
+      "category": "cloud",
+      "summary": "GitHub Codespaces list, status, stop & delete driver (gh)",
+      "path": "drivers/gh-codespaces.toml",
+      "requires": [
+        "gh"
+      ],
+      "sha256": "3ec0661c76576affbf78d7985b68fc79429c0d3356da0987ec0256adce48eab5"
+    },
+    {
+      "id": "gh-dependabot",
+      "scheme": "dependabot://",
+      "category": "security",
+      "summary": "GitHub Dependabot security alerts driver (gh api)",
+      "path": "drivers/gh-dependabot.toml",
+      "requires": [
+        "gh"
+      ],
+      "sha256": "523124a593e91c8a723e32a4ffd257c93174943d9194b376d3459a53a59f4741"
+    },
+    {
+      "id": "gh-extra",
+      "scheme": "ghcli://",
+      "category": "code",
+      "summary": "GitHub CLI (gh) orgs, gists, releases & notifications driver",
+      "path": "drivers/gh-extra.toml",
+      "requires": [
+        "gh"
+      ],
+      "sha256": "8e1c7c3a63df9eef7c624aa9c71ea4c3e3fd823d683ffc9746eca260b185c19b"
+    },
+    {
+      "id": "gh-pages",
+      "scheme": "ghpages://",
+      "category": "cloud",
+      "summary": "GitHub Pages deployment status & build info driver (gh api)",
+      "path": "drivers/gh-pages.toml",
+      "requires": [
+        "gh"
+      ],
+      "sha256": "7304aa4c75ab00744611017936194eb6650c3e9c47e5b55b7b51f3b009b2beb3"
+    },
+    {
+      "id": "ghost",
+      "scheme": "ghost://",
+      "category": "cms",
+      "summary": "Ghost CMS Content API driver for posts, tags & authors",
+      "path": "drivers/ghost.toml",
+      "requires": [
+        "curl",
+        "$GHOST_URL",
+        "$GHOST_CONTENT_KEY"
+      ],
+      "sha256": "00a60d52e15ade9dc6782799be736cb3b382f3f08c2c07d951679bb3d78f23fc"
+    },
+    {
+      "id": "git-cliff",
+      "scheme": "cliff://",
+      "category": "code",
+      "summary": "git-cliff conventional changelog generator CLI driver",
+      "path": "drivers/git-cliff.toml",
+      "requires": [
+        "git-cliff"
+      ],
+      "sha256": "4cdba8656d7fb403ed78be3557017530bad2d270def972f561d5f591d8dc03fc"
+    },
+    {
+      "id": "git-lfs",
+      "scheme": "gitlfs://",
+      "category": "code",
+      "summary": "Git LFS large binary asset status & lock driver",
+      "path": "drivers/git-lfs.toml",
+      "requires": [
+        "git-lfs"
+      ],
+      "sha256": "741f4bc8802ff8c0a2ff2a801bdc87a03ffbe90e66db1c349538079f5a1aa645"
+    },
+    {
+      "id": "git-worktree",
+      "scheme": "worktree://",
+      "category": "code",
+      "summary": "Git worktree multi-branch checkout manager driver",
+      "path": "drivers/git-worktree.toml",
+      "requires": [
+        "git"
+      ],
+      "sha256": "91653c448e66eb65b963b4467d773c633e7c7c2eed3325d004c6443a380e8521"
+    },
+    {
+      "id": "gitea",
+      "scheme": "tea://",
+      "category": "code",
+      "summary": "Gitea/Forgejo CLI (tea) driver for PRs, issues & releases",
+      "path": "drivers/gitea.toml",
+      "requires": [
+        "tea"
+      ],
+      "sha256": "d0fc0f31c0980ed77f5b3cd7bce3c81098d90efe79826491951e646742b75e10"
+    },
+    {
+      "id": "github-actions",
+      "scheme": "gha://",
+      "category": "code",
+      "summary": "GitHub Actions workflow runs, logs & dispatch driver (gh)",
+      "path": "drivers/github-actions.toml",
+      "requires": [
+        "gh"
+      ],
+      "sha256": "fa9595b09e2fda5a251b54171c12e3a5afd1dc3a1a77fc8caa1f989125935aa9"
+    },
+    {
+      "id": "gitlab",
+      "scheme": "glab://",
+      "category": "code",
+      "summary": "GitLab CLI (glab) driver for MRs, CI pipelines & issues",
+      "path": "drivers/gitlab.toml",
+      "requires": [
+        "glab"
+      ],
+      "sha256": "ef1808bbe797fa1ac7537e5b4643a33360b9812680cefbff2ff34430e4135841"
+    },
+    {
+      "id": "gitleaks",
+      "scheme": "gitleaks://",
+      "category": "security",
+      "summary": "Gitleaks secret & credential leak scanner for Git repos",
+      "path": "drivers/gitleaks.toml",
+      "requires": [
+        "gitleaks"
+      ],
+      "sha256": "67ec42af70ba2bd143e932988106bb9c966833a4186e1a3d2e20f48b55476830"
+    },
+    {
+      "id": "gitpod",
+      "scheme": "gitpod://",
+      "category": "cloud",
+      "summary": "Gitpod cloud workspace CLI driver",
+      "path": "drivers/gitpod.toml",
+      "requires": [
+        "gp"
+      ],
+      "sha256": "bfff217fb5fc6e0aa47654bb781c8d9f2f8cbe37955a4a884a2e468030d87291"
+    },
+    {
+      "id": "go-mod",
+      "scheme": "gomod://",
+      "category": "code",
+      "summary": "Go module graph, test & vet CLI driver",
+      "path": "drivers/go-mod.toml",
+      "requires": [
+        "go"
+      ],
+      "sha256": "3dd30860f23f86b1846cacd6d1219d43bc16a3597e6f346d0ffbe26278369051"
+    },
+    {
+      "id": "godot",
+      "scheme": "godot://",
+      "category": "build",
+      "summary": "Godot Engine headless check & export CLI driver",
+      "path": "drivers/godot.toml",
+      "requires": [
+        "godot"
+      ],
+      "sha256": "ff1addf2cf16a56c5f743060822d9a969c45ad3d40f473d6c550b30e765ed4a1"
+    },
+    {
+      "id": "goreleaser",
+      "scheme": "goreleaser://",
+      "category": "code",
+      "summary": "GoReleaser multi-platform release builder driver",
+      "path": "drivers/goreleaser.toml",
+      "requires": [
+        "goreleaser"
+      ],
+      "sha256": "c6dffb9823246de6c12b96c8cf32fa7599b5bfa853f47e0e5f20629f693f5c68"
+    },
+    {
+      "id": "gpg",
+      "scheme": "gpg://",
+      "category": "security",
+      "summary": "GnuPG key inspection & signature verification CLI driver",
+      "path": "drivers/gpg.toml",
+      "requires": [
+        "gpg"
+      ],
+      "sha256": "6564dc48103f8ab10c177abd0276fe5882717aa0ec34ef5769f661e26a87276d"
+    },
+    {
+      "id": "gradle",
+      "scheme": "gradle://",
+      "category": "build",
+      "summary": "Gradle JVM/Android build & task runner driver",
+      "path": "drivers/gradle.toml",
+      "requires": [
+        "gradle"
+      ],
+      "sha256": "4092ec691cb87a7647ca677fd50a841058f0af5c436658c3cffb18dd70d07eae"
+    },
+    {
+      "id": "grafana",
+      "scheme": "grafana://",
+      "category": "observability",
+      "summary": "Grafana REST API driver for dashboards, datasources & alerts",
+      "path": "drivers/grafana.toml",
+      "requires": [
+        "curl",
+        "$GRAFANA_URL",
+        "$GRAFANA_TOKEN"
+      ],
+      "sha256": "844b1d9d4f7c9336b0bca56e24d07994d97bf0c62aa38808e7f825b25310a0b4"
+    },
+    {
+      "id": "graphviz",
+      "scheme": "dot://",
+      "category": "media",
+      "summary": "Graphviz DOT diagram rendering CLI driver",
+      "path": "drivers/graphviz.toml",
+      "requires": [
+        "dot"
+      ],
+      "sha256": "04096ec7a48dc76739677fea67488438861fbe0f3422fce49c2539a24b57feca"
+    },
+    {
+      "id": "groq",
+      "scheme": "groq://",
+      "category": "ai",
+      "summary": "Groq Cloud REST API driver for ultra-fast LPU models",
+      "path": "drivers/groq.toml",
+      "requires": [
+        "curl",
+        "$GROQ_API_KEY"
+      ],
+      "sha256": "598334cd6d6a5b131938c583c54c5a6d00ee38284e470ecd571ec908ade2dead"
+    },
+    {
+      "id": "grpcurl",
+      "scheme": "grpc://",
+      "category": "network",
+      "summary": "gRPC reflection & RPC inspection CLI driver (grpcurl)",
+      "path": "drivers/grpcurl.toml",
+      "requires": [
+        "grpcurl"
+      ],
+      "sha256": "929ce85420d003778b827cec8b9cf321c83505bfc2c73da67a74c529fdae7575"
+    },
+    {
+      "id": "grype",
+      "scheme": "grype://",
+      "category": "security",
+      "summary": "Anchore Grype container & directory CVE scanner driver",
+      "path": "drivers/grype.toml",
+      "requires": [
+        "grype"
+      ],
+      "sha256": "3823b12c18ac4d8712c01f3174df08b14b7e4f6ef3a57bd918b4e5740dbc021b"
+    },
+    {
+      "id": "gumroad",
+      "scheme": "gumroad://",
+      "category": "payments",
+      "summary": "Gumroad REST API driver for products & sales",
+      "path": "drivers/gumroad.toml",
+      "requires": [
+        "curl",
+        "$GUMROAD_ACCESS_TOKEN"
+      ],
+      "sha256": "fe19890afc41ca9275322774e19c4e534c9e0f38e62246b8297ebd26d6a23925"
+    },
+    {
+      "id": "haproxy",
+      "scheme": "haproxy://",
+      "category": "network",
+      "summary": "HAProxy config validation & version CLI driver",
+      "path": "drivers/haproxy.toml",
+      "requires": [
+        "haproxy"
+      ],
+      "sha256": "3417b4e27b848e1c40119253622beaab31701b42bd9ddd41515a226b751ab3da"
+    },
+    {
+      "id": "hasura",
+      "scheme": "hasura://",
+      "category": "data",
+      "summary": "Hasura GraphQL Engine CLI driver for metadata & migrations",
+      "path": "drivers/hasura.toml",
+      "requires": [
+        "hasura"
+      ],
+      "sha256": "1304b0e40c7339b39b2c987e76559086e7234f9b38f1a823a9f82587416e9993"
+    },
+    {
+      "id": "helm",
+      "scheme": "helm://",
+      "category": "infra",
+      "summary": "Helm Kubernetes package manager driver for releases, history & rollbacks",
+      "path": "drivers/helm.toml",
+      "requires": [
+        "helm"
+      ],
+      "sha256": "c2b9fd779b1006a6f772184865b10f2aeca2f6c89366f28146eee6da175b1ebe"
+    },
+    {
+      "id": "heroku",
+      "scheme": "heroku://",
+      "category": "cloud",
+      "summary": "Heroku CLI driver for apps, dynos, releases & live logs",
+      "path": "drivers/heroku.toml",
+      "requires": [
+        "heroku"
+      ],
+      "sha256": "139c6cc538ae92f951315b03d3e354ee5e621e559a1044bf93c89481f179ec24"
+    },
+    {
+      "id": "hetzner",
+      "scheme": "hcloud://",
+      "category": "cloud",
+      "summary": "Hetzner Cloud (hcloud) driver for servers, networks & volumes",
+      "path": "drivers/hetzner.toml",
+      "requires": [
+        "hcloud"
+      ],
+      "sha256": "dc4eb643879c0f8ea70144b0fcf84221e1a2c9d517b466cf9837d0fcd7a89eb7"
+    },
+    {
+      "id": "hn",
+      "scheme": "hn://",
+      "category": "research",
+      "summary": "Hacker News Firebase public API driver (top/new/item \u2014 zero auth)",
+      "path": "drivers/hn.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "8c63c758650c056a67a517c6e8cdb3d2bb259cec66a0dd48a7ba4f9f2b1b3322"
     },
     {
       "id": "homeassistant",
@@ -264,7 +2083,2782 @@
         "$HA_URL",
         "$HA_TOKEN"
       ],
-      "sha256": "f226a5e11676b3510283aaeda73a5a420995656b228eb74ae07bb84b101c3a38"
+      "sha256": "52f56fa1a37ea4fb5d081106e94f2a4021e5f8dbf97f1b2dcf54bb4a2ae4f3e6"
+    },
+    {
+      "id": "homebrew",
+      "scheme": "brew://",
+      "category": "code",
+      "summary": "Homebrew package & service manager CLI driver",
+      "path": "drivers/homebrew.toml",
+      "requires": [
+        "brew"
+      ],
+      "sha256": "beff4c7ed13fa27542135a0313bd8e70d58780a24e074a35ea815ebab771c5e1"
+    },
+    {
+      "id": "honeycomb",
+      "scheme": "honeycomb://",
+      "category": "observability",
+      "summary": "Honeycomb REST API driver for datasets, boards & SLOs",
+      "path": "drivers/honeycomb.toml",
+      "requires": [
+        "curl",
+        "$HONEYCOMB_API_KEY"
+      ],
+      "sha256": "12e2be092a6925007df5811a2684e650e1512e70dd0c828cefc05f55bee10ab0"
+    },
+    {
+      "id": "httpie",
+      "scheme": "httpie://",
+      "category": "network",
+      "summary": "HTTPie human-friendly HTTP client CLI driver",
+      "path": "drivers/httpie.toml",
+      "requires": [
+        "http"
+      ],
+      "sha256": "9e48db8afcdcc0b34979b0f69b1aef412c6ea3367bd0858164337826ee4656d2"
+    },
+    {
+      "id": "hubspot",
+      "scheme": "hubspot://",
+      "category": "comms",
+      "summary": "HubSpot CRM REST API driver for contacts, companies & deals",
+      "path": "drivers/hubspot.toml",
+      "requires": [
+        "curl",
+        "$HUBSPOT_TOKEN"
+      ],
+      "sha256": "a28d636e1873453ec1c8ac9445deff86d78431ef58771903b7a403eb1e355302"
+    },
+    {
+      "id": "hue",
+      "scheme": "hue://",
+      "category": "iot",
+      "summary": "Philips Hue local Bridge REST API driver for lights & scenes",
+      "path": "drivers/hue.toml",
+      "requires": [
+        "curl",
+        "$HUE_BRIDGE_IP",
+        "$HUE_USERNAME"
+      ],
+      "sha256": "c2be8407d39a443572814c0b88bdf1e5df68869f3f043c7e52849cd85497d236"
+    },
+    {
+      "id": "huggingface",
+      "scheme": "hf://",
+      "category": "ai",
+      "summary": "Hugging Face CLI (huggingface-cli) driver for repos, cache & downloads",
+      "path": "drivers/huggingface.toml",
+      "requires": [
+        "huggingface-cli"
+      ],
+      "sha256": "cbdec19e0211bdc820f9d0b44acc6551d46705b41071b8483a5e8bb87c1ce94f"
+    },
+    {
+      "id": "imagemagick",
+      "scheme": "magick://",
+      "category": "media",
+      "summary": "ImageMagick image inspection, resize & format conversion driver",
+      "path": "drivers/imagemagick.toml",
+      "requires": [
+        "magick"
+      ],
+      "sha256": "8efddbf7b1573ab693cadf107ed318ccc6e7a0fc2d0d3ace19bc349565406459"
+    },
+    {
+      "id": "imap-check",
+      "scheme": "imap://",
+      "category": "network",
+      "summary": "IMAPS server TLS certificate & capability probe driver",
+      "path": "drivers/imap-check.toml",
+      "requires": [
+        "openssl"
+      ],
+      "sha256": "2fd136ec896d597ef569ec028a7db933e1cab17adaa6ba778a425b0de07f56ec"
+    },
+    {
+      "id": "infisical",
+      "scheme": "infisical://",
+      "category": "security",
+      "summary": "Infisical open-source secrets manager CLI driver",
+      "path": "drivers/infisical.toml",
+      "requires": [
+        "infisical"
+      ],
+      "sha256": "f1befb9ecc25cfd43c3cd5225f211928f05e1c13f8bd923358aaadecb367fef8"
+    },
+    {
+      "id": "influxdb",
+      "scheme": "influx://",
+      "category": "data",
+      "summary": "InfluxDB time-series CLI driver for buckets, orgs & Flux queries",
+      "path": "drivers/influxdb.toml",
+      "requires": [
+        "influx"
+      ],
+      "sha256": "9e7b4704e89d1491085785a1e85a1029231d949f7001b255e7e7dc9f458e962b"
+    },
+    {
+      "id": "inngest",
+      "scheme": "inngest://",
+      "category": "streaming",
+      "summary": "Inngest event-driven background jobs CLI driver",
+      "path": "drivers/inngest.toml",
+      "requires": [
+        "inngest-cli"
+      ],
+      "sha256": "073979a107887985b041d87d421f6596b38e749070854dfc3eb40df0f8e397ce"
+    },
+    {
+      "id": "intercom",
+      "scheme": "intercom://",
+      "category": "comms",
+      "summary": "Intercom REST API driver for contacts & open conversations",
+      "path": "drivers/intercom.toml",
+      "requires": [
+        "curl",
+        "$INTERCOM_TOKEN"
+      ],
+      "sha256": "f45e2ec2f85ebde03bce03217898ccf3fc0c9d89afec95a4265d4c568811da52"
+    },
+    {
+      "id": "ios-sim",
+      "scheme": "simctl://",
+      "category": "mobile",
+      "summary": "Apple Xcode iOS Simulator (xcrun simctl) driver",
+      "path": "drivers/ios-sim.toml",
+      "requires": [
+        "xcrun"
+      ],
+      "sha256": "c368d652880bf900c598b4c12221973ec9a8d12e4e114a4cd3970daaef6b745a"
+    },
+    {
+      "id": "iperf",
+      "scheme": "iperf://",
+      "category": "network",
+      "summary": "iperf3 network bandwidth benchmark driver",
+      "path": "drivers/iperf.toml",
+      "requires": [
+        "iperf3"
+      ],
+      "sha256": "960b0e0387648ad06cab8db446e5cfc44ab3405a112bb4fc2d164af7852b7041"
+    },
+    {
+      "id": "ipfs",
+      "scheme": "ipfs://",
+      "category": "storage",
+      "summary": "IPFS Kubo CLI driver for pinning, DAG inspection & peers",
+      "path": "drivers/ipfs.toml",
+      "requires": [
+        "ipfs"
+      ],
+      "sha256": "27f75955a0f5bb7ac91d535d8b5ef7a3bbc19b92092316d5cf2bb67db7cd90f1"
+    },
+    {
+      "id": "ipinfo",
+      "scheme": "ipinfo://",
+      "category": "network",
+      "summary": "IPinfo geolocation & ASN lookup driver",
+      "path": "drivers/ipinfo.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "e9c99704094c1151861b90cdc81b1469d857589b191065b3a83b556db1cb9e06"
+    },
+    {
+      "id": "iptables",
+      "scheme": "iptables://",
+      "category": "security",
+      "summary": "Linux iptables firewall rule listing driver (read-only)",
+      "path": "drivers/iptables.toml",
+      "requires": [
+        "iptables"
+      ],
+      "sha256": "f4c78027252c7e98e0d2ff4c2949b47527ae66f4c96848c96fd549ecaf944606"
+    },
+    {
+      "id": "istioctl",
+      "scheme": "istio://",
+      "category": "infra",
+      "summary": "Istio service mesh CLI driver for proxy status & config analysis",
+      "path": "drivers/istioctl.toml",
+      "requires": [
+        "istioctl"
+      ],
+      "sha256": "09db7c5bb9b58d58c04b42b947cc27840a1a617823e26e2190daccfd0a03f3d4"
+    },
+    {
+      "id": "jaeger",
+      "scheme": "jaeger://",
+      "category": "observability",
+      "summary": "Jaeger distributed tracing HTTP API driver",
+      "path": "drivers/jaeger.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "79dbefd39cb65f7daa0d8e036f0babf135886530152bfad5b8b161c493f2a80e"
+    },
+    {
+      "id": "jenkins",
+      "scheme": "jenkins://",
+      "category": "code",
+      "summary": "Jenkins REST API driver for job status & triggering builds",
+      "path": "drivers/jenkins.toml",
+      "requires": [
+        "curl",
+        "$JENKINS_URL",
+        "$JENKINS_AUTH"
+      ],
+      "sha256": "1c4f646d4dc3d194d36c30e19ac6d2c8afdcb6b839600208d3eb5e950c54591f"
+    },
+    {
+      "id": "jira",
+      "scheme": "jira://",
+      "category": "issues",
+      "summary": "Jira REST API driver for reading, JQL search & comments",
+      "path": "drivers/jira.toml",
+      "requires": [
+        "curl",
+        "$JIRA_BASE_URL",
+        "$JIRA_AUTH"
+      ],
+      "sha256": "0d1c6d0d551d4b3a11682def804735d6175c14e120fec4dfe2624c85832aed28"
+    },
+    {
+      "id": "jj",
+      "scheme": "jj://",
+      "category": "code",
+      "summary": "Jujutsu (jj) next-gen VCS driver for status, log & undo",
+      "path": "drivers/jj.toml",
+      "requires": [
+        "jj"
+      ],
+      "sha256": "43aff41c2a4a8f1fc9a9c549553f3038381dd022fd2c55759b03ec455cba68ee"
+    },
+    {
+      "id": "jq",
+      "scheme": "jq://",
+      "category": "data",
+      "summary": "jq JSON query & transformation driver for local files",
+      "path": "drivers/jq.toml",
+      "requires": [
+        "jq"
+      ],
+      "sha256": "07d9f5bdce421299d2d5b446839ad9ee05dba5bed15e4d7ae0cc79259452c0b8"
+    },
+    {
+      "id": "jupyter",
+      "scheme": "jupyter://",
+      "category": "ai",
+      "summary": "Jupyter Lab/Notebook running servers & kernelspec driver",
+      "path": "drivers/jupyter.toml",
+      "requires": [
+        "jupyter"
+      ],
+      "sha256": "0bf0ea956dd1233f8d84770d1ce78781c9be9aceac22796c4973f35323f61974"
+    },
+    {
+      "id": "just",
+      "scheme": "just://",
+      "category": "build",
+      "summary": "just command runner driver for listing & running recipes",
+      "path": "drivers/just.toml",
+      "requires": [
+        "just"
+      ],
+      "sha256": "f9559f6fb8925048bb6f6cd20c0d558414551cd96674c73307102ae1425b78dc"
+    },
+    {
+      "id": "k3d",
+      "scheme": "k3d://",
+      "category": "infra",
+      "summary": "k3d lightweight Rancher K3s-in-Docker cluster driver",
+      "path": "drivers/k3d.toml",
+      "requires": [
+        "k3d"
+      ],
+      "sha256": "b086aca90b869350ea4a2310c92ae2910ee83deb0a3088da5082734e7150fde6"
+    },
+    {
+      "id": "k6",
+      "scheme": "k6://",
+      "category": "build",
+      "summary": "Grafana k6 load testing CLI driver",
+      "path": "drivers/k6.toml",
+      "requires": [
+        "k6"
+      ],
+      "sha256": "d6efe173d101cb32bc3adfa56286bc58312117c1d63a8a20efa735b0821a2426"
+    },
+    {
+      "id": "kafka",
+      "scheme": "kafka://",
+      "category": "streaming",
+      "summary": "Apache Kafka (kcat) broker metadata, topic tail & produce driver",
+      "path": "drivers/kafka.toml",
+      "requires": [
+        "kcat"
+      ],
+      "sha256": "d1def1e3ad8d852f69887924aacc90ba186be6739c4e29e93feea9dafee5bebd"
+    },
+    {
+      "id": "kamal",
+      "scheme": "kamal://",
+      "category": "cloud",
+      "summary": "Kamal CLI driver for zero-downtime Docker app deployments",
+      "path": "drivers/kamal.toml",
+      "requires": [
+        "kamal"
+      ],
+      "sha256": "58aa607dec6ac3cfe8b1370fd8547876db8693c76aa541898cd59ba2f189437d"
+    },
+    {
+      "id": "keycloak",
+      "scheme": "keycloak://",
+      "category": "security",
+      "summary": "Keycloak IAM server health & OpenID config inspection driver",
+      "path": "drivers/keycloak.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "f9f344d4971bf72c6243075667db416e44990efd2d20ffaa43f3892e7d1b9f95"
+    },
+    {
+      "id": "kibana",
+      "scheme": "kibana://",
+      "category": "observability",
+      "summary": "Kibana REST API driver for status, saved objects & data views",
+      "path": "drivers/kibana.toml",
+      "requires": [
+        "curl",
+        "$KIBANA_URL"
+      ],
+      "sha256": "6fa40549acabf1550b9dd6c3ede3b0e2dd1d190201c0fd81cdec2f61d59cb2ff"
+    },
+    {
+      "id": "kind",
+      "scheme": "kind://",
+      "category": "infra",
+      "summary": "Kubernetes IN Docker (kind) local cluster driver",
+      "path": "drivers/kind.toml",
+      "requires": [
+        "kind"
+      ],
+      "sha256": "a312864fd59296741a2eb1b4f810b2d89a0ad1febb2d431190e7ebf194a3d98e"
+    },
+    {
+      "id": "klipper",
+      "scheme": "klipper://",
+      "category": "iot",
+      "summary": "Klipper Moonraker 3D printer REST API driver",
+      "path": "drivers/klipper.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "8af7fd0be5e75dbf1441f6a1182f08a16373f2ff50cdd4e818bc906ebaf4092b"
+    },
+    {
+      "id": "kubescape",
+      "scheme": "kubescape://",
+      "category": "security",
+      "summary": "Kubescape Kubernetes security posture & NSA/MITRE scanner",
+      "path": "drivers/kubescape.toml",
+      "requires": [
+        "kubescape"
+      ],
+      "sha256": "01206661c6a30387593ae50e64b0fe0ebf40077d120ddfca27df41a1af0cc50c"
+    },
+    {
+      "id": "kustomize",
+      "scheme": "kustomize://",
+      "category": "infra",
+      "summary": "Kustomize Kubernetes manifest overlay renderer driver",
+      "path": "drivers/kustomize.toml",
+      "requires": [
+        "kustomize"
+      ],
+      "sha256": "cc979414384b1f46bedc7421e8eaf01be960a1536d6f902e80b4f0ce7d43d34d"
+    },
+    {
+      "id": "kyverno",
+      "scheme": "kyverno://",
+      "category": "security",
+      "summary": "Kyverno Kubernetes policy engine CLI driver",
+      "path": "drivers/kyverno.toml",
+      "requires": [
+        "kyverno"
+      ],
+      "sha256": "afd96cc329becfcfbe26002d7914d254368b20e7f7a6c570af87ac05a368bb4d"
+    },
+    {
+      "id": "lambda-labs",
+      "scheme": "lambdagpu://",
+      "category": "ai",
+      "summary": "Lambda Cloud GPU instances REST API driver",
+      "path": "drivers/lambda-labs.toml",
+      "requires": [
+        "curl",
+        "$LAMBDA_CLOUD_API_KEY"
+      ],
+      "sha256": "a3330c3a61d63652b4f48fff8a868fcb944cf0932ff9ae22e2f2ba5b5e8ea3f7"
+    },
+    {
+      "id": "launchd",
+      "scheme": "launchd://",
+      "category": "desktop",
+      "summary": "macOS launchd (launchctl) LaunchAgent inspection driver",
+      "path": "drivers/launchd.toml",
+      "requires": [
+        "launchctl"
+      ],
+      "sha256": "254eaa405bdba70f0e01a10ca297952a2aa78e7aeaaf27c1d71fdf79985e9e02"
+    },
+    {
+      "id": "launchdarkly",
+      "scheme": "ld://",
+      "category": "cloud",
+      "summary": "LaunchDarkly REST API driver for feature flags & environments",
+      "path": "drivers/launchdarkly.toml",
+      "requires": [
+        "curl",
+        "$LAUNCHDARKLY_TOKEN"
+      ],
+      "sha256": "b769157f88b0e8a2d34fa4323fe61c9e5a772d275eb455e3b3c9573ddd888c91"
+    },
+    {
+      "id": "lemonsqueezy",
+      "scheme": "lemon://",
+      "category": "payments",
+      "summary": "Lemon Squeezy REST API driver for stores, orders & licenses",
+      "path": "drivers/lemonsqueezy.toml",
+      "requires": [
+        "curl",
+        "$LEMONSQUEEZY_API_KEY"
+      ],
+      "sha256": "344a0e4fa2777db58c2c304728500706af49d26d124e9cb75112125b02f3f1c7"
+    },
+    {
+      "id": "lighthouse",
+      "scheme": "lighthouse://",
+      "category": "observability",
+      "summary": "Google Lighthouse web performance, SEO & a11y audit driver",
+      "path": "drivers/lighthouse.toml",
+      "requires": [
+        "npx"
+      ],
+      "sha256": "b02a01cf4b0b827011b722b92514b9d7a7a5070afd99c433bb8803ca641e0610"
+    },
+    {
+      "id": "lima",
+      "scheme": "lima://",
+      "category": "infra",
+      "summary": "Lima Linux virtual machines on macOS driver (limactl)",
+      "path": "drivers/lima.toml",
+      "requires": [
+        "limactl"
+      ],
+      "sha256": "ed2b8f99496a7615103f89f88910a4dd66387e2950f47e11f5b1ded44585da76"
+    },
+    {
+      "id": "linear",
+      "scheme": "linear://",
+      "category": "issues",
+      "summary": "Linear GraphQL API driver for teams, issues & comments",
+      "path": "drivers/linear.toml",
+      "requires": [
+        "curl",
+        "$LINEAR_API_KEY"
+      ],
+      "sha256": "b6abb36c834cf5e313743c4e9c7a0fa89615e116decbe852f71a8a5462a1f237"
+    },
+    {
+      "id": "linode",
+      "scheme": "linode://",
+      "category": "cloud",
+      "summary": "Akamai Linode CLI driver for instances, domains & nodebalancers",
+      "path": "drivers/linode.toml",
+      "requires": [
+        "linode-cli"
+      ],
+      "sha256": "a36c1d5bf9bff02a5d898091eb4e255d550e3de7e52beb08d02b6ded77b000d9"
+    },
+    {
+      "id": "liquibase",
+      "scheme": "liquibase://",
+      "category": "data",
+      "summary": "Liquibase database schema changelog status & update driver",
+      "path": "drivers/liquibase.toml",
+      "requires": [
+        "liquibase"
+      ],
+      "sha256": "6c018c9a45ad747292b79125984e490844b1a95517853b864b755851dff4a9f6"
+    },
+    {
+      "id": "llama-cpp",
+      "scheme": "llamacpp://",
+      "category": "ai",
+      "summary": "llama.cpp llama-server health, slots & metrics REST driver",
+      "path": "drivers/llama-cpp.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "be69948ee832605c1828dd5d129468540386d85d6759940d92baba82bb24cb2b"
+    },
+    {
+      "id": "lmstudio",
+      "scheme": "lmstudio://",
+      "category": "ai",
+      "summary": "LM Studio CLI (lms) local model server & VRAM driver",
+      "path": "drivers/lmstudio.toml",
+      "requires": [
+        "lms"
+      ],
+      "sha256": "f34ab5141ffeef2c042e9506ad276a9d37ed14491bc41e31f425121122ebd98d"
+    },
+    {
+      "id": "loki",
+      "scheme": "loki://",
+      "category": "observability",
+      "summary": "Grafana Loki (logcli) LogQL querying driver",
+      "path": "drivers/loki.toml",
+      "requires": [
+        "logcli"
+      ],
+      "sha256": "fbbe34ab4970492305236e450447343b2977c296b4e54f7ff682f718d4b240b1"
+    },
+    {
+      "id": "lsof",
+      "scheme": "ports://",
+      "category": "desktop",
+      "summary": "Listening TCP/UDP ports & open-file inspector (lsof)",
+      "path": "drivers/lsof.toml",
+      "requires": [
+        "lsof"
+      ],
+      "sha256": "2dfc77498ab8a6fe9f5541eb2047484ac57b63e69408ed4384e35a94d80e322e"
+    },
+    {
+      "id": "macos-brew-cask",
+      "scheme": "cask://",
+      "category": "desktop",
+      "summary": "Homebrew Cask macOS GUI app update & audit driver",
+      "path": "drivers/macos-brew-cask.toml",
+      "requires": [
+        "brew"
+      ],
+      "sha256": "508f0bf18b013cf6085efd5864e78eb02dc4477be7867aafeb29e2f1ab8b642c"
+    },
+    {
+      "id": "mailgun",
+      "scheme": "mailgun://",
+      "category": "comms",
+      "summary": "Mailgun REST API driver for domains, events & email logs",
+      "path": "drivers/mailgun.toml",
+      "requires": [
+        "curl",
+        "$MAILGUN_API_KEY"
+      ],
+      "sha256": "df143794b8315f133df8a5c46db0ebb95c74fe57e62fbadd338f7f4b3d3a1e14"
+    },
+    {
+      "id": "make",
+      "scheme": "make://",
+      "category": "build",
+      "summary": "GNU Make dry-run & target execution driver",
+      "path": "drivers/make.toml",
+      "requires": [
+        "make"
+      ],
+      "sha256": "0ff61c2c586d4df16772fd88785cf8885faeb5452ac05b205c9c834fcb6882f6"
+    },
+    {
+      "id": "mas",
+      "scheme": "mas://",
+      "category": "desktop",
+      "summary": "Mac App Store CLI (mas) installed apps & updates driver",
+      "path": "drivers/mas.toml",
+      "requires": [
+        "mas"
+      ],
+      "sha256": "646a43b2c7af1267b1d97a09280c731b97503a79f0744aeaf1f31421005a7897"
+    },
+    {
+      "id": "maven",
+      "scheme": "mvn://",
+      "category": "build",
+      "summary": "Apache Maven JVM build & dependency tree driver",
+      "path": "drivers/maven.toml",
+      "requires": [
+        "mvn"
+      ],
+      "sha256": "228cc383b2e6811f6621ee860b170a1901adb266c2c1ec5f3dcd19ee3ad8516e"
+    },
+    {
+      "id": "meilisearch",
+      "scheme": "meili://",
+      "category": "data",
+      "summary": "Meilisearch REST API driver for indexes, stats & instant search",
+      "path": "drivers/meilisearch.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "c074210b15b664bdd53410cd403a4a8bba83c6f88b1d87b471c287af016bfc43"
+    },
+    {
+      "id": "memcached",
+      "scheme": "memcached://",
+      "category": "data",
+      "summary": "Memcached TCP stats & flush driver",
+      "path": "drivers/memcached.toml",
+      "requires": [
+        "nc"
+      ],
+      "sha256": "e068aeb234f4151b1493e71fa44134fc2c5f70b7bbef5cb6b9d01f1b71e2ce74"
+    },
+    {
+      "id": "mercury",
+      "scheme": "mercury://",
+      "category": "payments",
+      "summary": "Mercury Banking REST API driver for account balances & transactions",
+      "path": "drivers/mercury.toml",
+      "requires": [
+        "curl",
+        "$MERCURY_API_TOKEN"
+      ],
+      "sha256": "580ad41ccd88d66c6fdb42e1ba78d853bf0e07919d318965979a6680d783b085"
+    },
+    {
+      "id": "mermaid",
+      "scheme": "mermaid://",
+      "category": "media",
+      "summary": "Mermaid CLI (mmdc) diagram rendering driver",
+      "path": "drivers/mermaid.toml",
+      "requires": [
+        "mmdc"
+      ],
+      "sha256": "bf0272a770c8ccd76754c62bcc156dc91f231537338f4565c7a0f798c5c44ddc"
+    },
+    {
+      "id": "milvus",
+      "scheme": "milvus://",
+      "category": "data",
+      "summary": "Milvus vector database REST v2 health & collection driver",
+      "path": "drivers/milvus.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "4fbbd242fb799db5a3c7e89d7956719a3f59ff67f994ae5cf87ad9940ec62fcb"
+    },
+    {
+      "id": "minikube",
+      "scheme": "minikube://",
+      "category": "infra",
+      "summary": "Minikube local Kubernetes cluster driver",
+      "path": "drivers/minikube.toml",
+      "requires": [
+        "minikube"
+      ],
+      "sha256": "ffd29e184c6b7e2c5358ae873f737dc6046173f4915a3735c66005a235df45ef"
+    },
+    {
+      "id": "minio",
+      "scheme": "minio://",
+      "category": "storage",
+      "summary": "MinIO / S3-compatible CLI (mc) driver for buckets & objects",
+      "path": "drivers/minio.toml",
+      "requires": [
+        "mc"
+      ],
+      "sha256": "c1096573a0842b39b8f7566ea505471d4b2deef66d90a5e0eb1394168d436954"
+    },
+    {
+      "id": "mise",
+      "scheme": "mise://",
+      "category": "desktop",
+      "summary": "mise polyglot tool version manager CLI driver",
+      "path": "drivers/mise.toml",
+      "requires": [
+        "mise"
+      ],
+      "sha256": "6cde8ee25325d6266e9181648a3e1c6c9723a70ad13aaffbb25ba94561eabca7"
+    },
+    {
+      "id": "mitmproxy",
+      "scheme": "mitm://",
+      "category": "network",
+      "summary": "mitmproxy CLI traffic capture status driver",
+      "path": "drivers/mitmproxy.toml",
+      "requires": [
+        "mitmdump"
+      ],
+      "sha256": "ebd958d13555ee1ffd69c3ea9450525395b225c6c45f79c12b4507a317eca8f4"
+    },
+    {
+      "id": "mixpanel",
+      "scheme": "mixpanel://",
+      "category": "observability",
+      "summary": "Mixpanel Query API driver for top events & segmentation",
+      "path": "drivers/mixpanel.toml",
+      "requires": [
+        "curl",
+        "$MIXPANEL_AUTH"
+      ],
+      "sha256": "6fa0cb519ed491c9e6b399f846994b239bbaf542db18dc3fffd82db7f60b98c3"
+    },
+    {
+      "id": "mlflow",
+      "scheme": "mlflow://",
+      "category": "ai",
+      "summary": "MLflow experiment & model registry CLI driver",
+      "path": "drivers/mlflow.toml",
+      "requires": [
+        "mlflow"
+      ],
+      "sha256": "94de043f608fcee4a30aeef99fb359af26b2abe8f9b9c502afb1b0c3b9c22d1a"
+    },
+    {
+      "id": "mlx",
+      "scheme": "mlx://",
+      "category": "ai",
+      "summary": "Apple Silicon MLX local model & memory check driver",
+      "path": "drivers/mlx.toml",
+      "requires": [
+        "python3"
+      ],
+      "sha256": "fcbc93a6f1bcf27f4ba02387fd2f161d953c42c215a924efa5d9f16522aacdeb"
+    },
+    {
+      "id": "modal",
+      "scheme": "modal://",
+      "category": "ai",
+      "summary": "Modal serverless GPU cloud CLI driver for apps, volumes & deploys",
+      "path": "drivers/modal.toml",
+      "requires": [
+        "modal"
+      ],
+      "sha256": "ad18759510e1fb138ec06a0080a9afad4e913850fb18c567c2eff9e8803deb85"
+    },
+    {
+      "id": "monday",
+      "scheme": "monday://",
+      "category": "issues",
+      "summary": "Monday.com GraphQL API driver for boards & items",
+      "path": "drivers/monday.toml",
+      "requires": [
+        "curl",
+        "$MONDAY_TOKEN"
+      ],
+      "sha256": "0d3436ae4572eac87bcde2ddb229efbf2c3deebc127e8dacfbf7a40651abb065"
+    },
+    {
+      "id": "mongodb",
+      "scheme": "mongo://",
+      "category": "data",
+      "summary": "MongoDB Shell (mongosh) driver for collections, stats & queries",
+      "path": "drivers/mongodb.toml",
+      "requires": [
+        "mongosh"
+      ],
+      "sha256": "74536b5e6b5da7b149afc5c581c4466fb84e6625aa2ece59585096ddc02a27a5"
+    },
+    {
+      "id": "mux",
+      "scheme": "mux://",
+      "category": "media",
+      "summary": "Mux Video streaming REST API driver for assets & live streams",
+      "path": "drivers/mux.toml",
+      "requires": [
+        "curl",
+        "$MUX_AUTH"
+      ],
+      "sha256": "b147b9f6aa081f746e3b243ae8841c7cd6ab4b33d49babc15be7ac1d61038a78"
+    },
+    {
+      "id": "mysql-dump",
+      "scheme": "mysqldump://",
+      "category": "data",
+      "summary": "MySQL mysqldump schema inspection driver",
+      "path": "drivers/mysql-dump.toml",
+      "requires": [
+        "mysqldump"
+      ],
+      "sha256": "1627e15ce3918524f2c5bbb7eb7b1f2d3789b5e1c6bf76bd4650a1c351b64d03"
+    },
+    {
+      "id": "n8n",
+      "scheme": "n8n://",
+      "category": "streaming",
+      "summary": "n8n workflow automation REST API driver for workflows & executions",
+      "path": "drivers/n8n.toml",
+      "requires": [
+        "curl",
+        "$N8N_URL",
+        "$N8N_API_KEY"
+      ],
+      "sha256": "c22549d3fba30720928a4fd49acac2449547e019a55e9277200b3877b4687661"
+    },
+    {
+      "id": "nats",
+      "scheme": "nats://",
+      "category": "streaming",
+      "summary": "NATS messaging & JetStream CLI driver",
+      "path": "drivers/nats.toml",
+      "requires": [
+        "nats"
+      ],
+      "sha256": "3980a2b2e1f4d1e90cd3149bc0812c75e9c189fa3d7be737eaa3b66eff71a063"
+    },
+    {
+      "id": "neo4j",
+      "scheme": "neo4j://",
+      "category": "data",
+      "summary": "Neo4j graph database (cypher-shell) driver",
+      "path": "drivers/neo4j.toml",
+      "requires": [
+        "cypher-shell"
+      ],
+      "sha256": "e7d4bce50d98f1896890ce7d60089b0064ea3e3fea4757ab1c7da95094db6fe8"
+    },
+    {
+      "id": "neon",
+      "scheme": "neon://",
+      "category": "data",
+      "summary": "Neon Serverless Postgres (neonctl) driver for branches & endpoints",
+      "path": "drivers/neon.toml",
+      "requires": [
+        "neonctl"
+      ],
+      "sha256": "bff1df9df64991bcc3b5d35c7842629e68afd511a55e3f990d6dae7412a99f67"
+    },
+    {
+      "id": "netlify",
+      "scheme": "netlify://",
+      "category": "cloud",
+      "summary": "Netlify CLI driver for sites, status, env keys & deploys",
+      "path": "drivers/netlify.toml",
+      "requires": [
+        "netlify"
+      ],
+      "sha256": "6f9bee8edab53c69de46cb52b68374c0b47d724fe2439218d4dff724f39ee89e"
+    },
+    {
+      "id": "networksetup",
+      "scheme": "wifi://",
+      "category": "desktop",
+      "summary": "macOS Wi-Fi & network hardware service inspector (networksetup)",
+      "path": "drivers/networksetup.toml",
+      "requires": [
+        "networksetup"
+      ],
+      "sha256": "cab2d038fcac744d802dc7aefd551539fb8d22e03010a38e3e5ead7b961e8ec0"
+    },
+    {
+      "id": "newrelic",
+      "scheme": "newrelic://",
+      "category": "observability",
+      "summary": "New Relic NerdGraph GraphQL API driver for NRQL queries",
+      "path": "drivers/newrelic.toml",
+      "requires": [
+        "curl",
+        "$NEW_RELIC_API_KEY"
+      ],
+      "sha256": "1da2b3313643b64babfda582855cc4a3b629c2963086c79d565847e853bc0155"
+    },
+    {
+      "id": "nginx",
+      "scheme": "nginx://",
+      "category": "network",
+      "summary": "NGINX config testing & zero-downtime reload driver",
+      "path": "drivers/nginx.toml",
+      "requires": [
+        "nginx"
+      ],
+      "sha256": "e17ecd4872b1d6fe6a23fc31a205d8788703835e412c285800d71da21e321ef1"
+    },
+    {
+      "id": "ngrok",
+      "scheme": "ngrok://",
+      "category": "network",
+      "summary": "ngrok local tunnel inspector API driver",
+      "path": "drivers/ngrok.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "913ee5a5b7f930eaad2efaf7f925b84bf39f9c795bf6756ddc9f229ca60d2286"
+    },
+    {
+      "id": "nix",
+      "scheme": "nix://",
+      "category": "code",
+      "summary": "Nix reproducible package & flake CLI driver",
+      "path": "drivers/nix.toml",
+      "requires": [
+        "nix"
+      ],
+      "sha256": "e956e5d6a6c003a1c3c1f7e9a3528722123ea74d49fc25aa55ec1b6da43fe9d9"
+    },
+    {
+      "id": "nmap-ssl",
+      "scheme": "sslcheck://",
+      "category": "security",
+      "summary": "TLS cipher & protocol audit driver via openssl s_client",
+      "path": "drivers/nmap-ssl.toml",
+      "requires": [
+        "openssl"
+      ],
+      "sha256": "f01cbbd1671b24ddbb4ab3aea369c0fc444c157853bd5e681cdc4d870a8b92b7"
+    },
+    {
+      "id": "nmap",
+      "scheme": "nmap://",
+      "category": "security",
+      "summary": "Nmap network port & service discovery driver",
+      "path": "drivers/nmap.toml",
+      "requires": [
+        "nmap"
+      ],
+      "sha256": "f6c1947d7ceef9254fca31e6873c68c484cedaf3dbbf6b92749267cefb71457d"
+    },
+    {
+      "id": "nomad",
+      "scheme": "nomad://",
+      "category": "infra",
+      "summary": "HashiCorp Nomad workload orchestrator driver",
+      "path": "drivers/nomad.toml",
+      "requires": [
+        "nomad"
+      ],
+      "sha256": "f56bf24a9107f555c2b5ffbf64908ba5b0a67361787cbbc783cb6928765f4e63"
+    },
+    {
+      "id": "notes",
+      "scheme": "notes://",
+      "category": "knowledge",
+      "summary": "Local Markdown knowledge-base grep & tag index driver",
+      "path": "drivers/notes.toml",
+      "requires": [
+        "rg"
+      ],
+      "sha256": "87e076ea584f92d616aab3a6aa48ac9c790556fbee6d825c26ae2d95dea441df"
+    },
+    {
+      "id": "notion",
+      "scheme": "notion://",
+      "category": "issues",
+      "summary": "Notion REST API driver for searching & reading pages and databases",
+      "path": "drivers/notion.toml",
+      "requires": [
+        "curl",
+        "$NOTION_TOKEN"
+      ],
+      "sha256": "b78316be8a5eaafc8900f443a59a7ba4e58b7798d7d6fdbcdee37c7dd7f49e1e"
+    },
+    {
+      "id": "npm",
+      "scheme": "npm://",
+      "category": "code",
+      "summary": "npm Node.js package registry & audit CLI driver",
+      "path": "drivers/npm.toml",
+      "requires": [
+        "npm"
+      ],
+      "sha256": "947ae20426d2deed68793c4c3bdeee0cf852fc42b82c4655c3185ed8e0221ac4"
+    },
+    {
+      "id": "nuclei",
+      "scheme": "nuclei://",
+      "category": "security",
+      "summary": "ProjectDiscovery Nuclei template vulnerability scanner driver",
+      "path": "drivers/nuclei.toml",
+      "requires": [
+        "nuclei"
+      ],
+      "sha256": "3194adf5480ba3640beadc8ee208bfa57095d38ec6a68d5d453b4acba4c73828"
+    },
+    {
+      "id": "nvidia-smi",
+      "scheme": "gpu://",
+      "category": "ai",
+      "summary": "NVIDIA GPU utilization, VRAM, temperature & process driver",
+      "path": "drivers/nvidia-smi.toml",
+      "requires": [
+        "nvidia-smi"
+      ],
+      "sha256": "e735c54c0b25eeb6192c1b9a2537355b1d10406e87b3dec25760a6d390b7194b"
+    },
+    {
+      "id": "obsidian",
+      "scheme": "obsidian://",
+      "category": "desktop",
+      "summary": "Obsidian local Markdown vault search & daily note driver",
+      "path": "drivers/obsidian.toml",
+      "requires": [
+        "rg"
+      ],
+      "sha256": "c2e085f8967fb4cc9c449e76eabc6334959d25035167c8fd3a7941a8165d804e"
+    },
+    {
+      "id": "octoprint",
+      "scheme": "octoprint://",
+      "category": "iot",
+      "summary": "OctoPrint 3D printer REST API driver for job progress & temps",
+      "path": "drivers/octoprint.toml",
+      "requires": [
+        "curl",
+        "$OCTOPRINT_URL",
+        "$OCTOPRINT_API_KEY"
+      ],
+      "sha256": "5b1b5cf994fa9cb01bad90c9310e62161f75b25613154360113d69e5d3ac8f69"
+    },
+    {
+      "id": "okta",
+      "scheme": "okta://",
+      "category": "security",
+      "summary": "Okta IAM REST API driver for users, apps & system logs",
+      "path": "drivers/okta.toml",
+      "requires": [
+        "curl",
+        "$OKTA_DOMAIN",
+        "$OKTA_API_TOKEN"
+      ],
+      "sha256": "26ad00c43a9b98915b423efb3982329aa901d842db3ee537c8989ddc59fda771"
+    },
+    {
+      "id": "ollama",
+      "scheme": "ollama://",
+      "category": "ai",
+      "summary": "Ollama local LLM manager driver for models, ps & pulls",
+      "path": "drivers/ollama.toml",
+      "requires": [
+        "ollama"
+      ],
+      "sha256": "89395ebdcd132939ef5a8049bf64cf9ebc9e7883ad95adeaf6f5631e548420b9"
+    },
+    {
+      "id": "opa",
+      "scheme": "opa://",
+      "category": "security",
+      "summary": "Open Policy Agent (OPA) Rego evaluation & test driver",
+      "path": "drivers/opa.toml",
+      "requires": [
+        "opa"
+      ],
+      "sha256": "8965d5d042128a0e13d99ece8f25ac9acf4e26873503f585fc50f2c2312cd32b"
+    },
+    {
+      "id": "openai",
+      "scheme": "openai://",
+      "category": "ai",
+      "summary": "OpenAI REST API driver for models, batches & fine-tunes",
+      "path": "drivers/openai.toml",
+      "requires": [
+        "curl",
+        "$OPENAI_API_KEY"
+      ],
+      "sha256": "7b3992dfada0c89421cca2d6925fa6bafc4d9bcd87cd772b0907499f7720d3ff"
+    },
+    {
+      "id": "openrouter",
+      "scheme": "openrouter://",
+      "category": "ai",
+      "summary": "OpenRouter REST API driver for credits, keys & model routing",
+      "path": "drivers/openrouter.toml",
+      "requires": [
+        "curl",
+        "$OPENROUTER_API_KEY"
+      ],
+      "sha256": "7ad71f56674ecf62f7ac5a6028cf81d17949cf22fdc3c3bb7c5a7ac9c2dc42a2"
+    },
+    {
+      "id": "openssl",
+      "scheme": "tls://",
+      "category": "security",
+      "summary": "OpenSSL TLS certificate inspection & chain verification driver",
+      "path": "drivers/openssl.toml",
+      "requires": [
+        "openssl"
+      ],
+      "sha256": "02ad3a40110c4ed5b7b45cf2db986e07667dce3b6e8efcf0f83d964501907b98"
+    },
+    {
+      "id": "opentofu",
+      "scheme": "tofu://",
+      "category": "infra",
+      "summary": "OpenTofu open-source IaC driver for plan, state, apply & destroy",
+      "path": "drivers/opentofu.toml",
+      "requires": [
+        "tofu"
+      ],
+      "sha256": "c0f28b9c9ee5e0189b6953e36c5d575387bcdb53e3f05bb724230f73e35b17af"
+    },
+    {
+      "id": "opsgenie",
+      "scheme": "opsgenie://",
+      "category": "observability",
+      "summary": "Opsgenie REST API driver for open alerts & acknowledgements",
+      "path": "drivers/opsgenie.toml",
+      "requires": [
+        "curl",
+        "$OPSGENIE_API_KEY"
+      ],
+      "sha256": "7cb195d8ffefd97b38402830be66273868fd5b2aa9a3556a93f3eb2bac87291c"
+    },
+    {
+      "id": "oracle-cloud",
+      "scheme": "oci://",
+      "category": "cloud",
+      "summary": "Oracle Cloud Infrastructure (oci) CLI driver for compute & buckets",
+      "path": "drivers/oracle-cloud.toml",
+      "requires": [
+        "oci"
+      ],
+      "sha256": "9450ce46bf618197e7e472c56f004493ca2dd48007a740192fb2adc0e094f581"
+    },
+    {
+      "id": "orbstack",
+      "scheme": "orb://",
+      "category": "infra",
+      "summary": "OrbStack fast Docker & Linux VM driver for macOS",
+      "path": "drivers/orbstack.toml",
+      "requires": [
+        "orb"
+      ],
+      "sha256": "36bd42fd6efccbb86cffb8b8d38c9c3ec32d58a6606e4aa5cecec194622f3149"
+    },
+    {
+      "id": "packer",
+      "scheme": "packer://",
+      "category": "infra",
+      "summary": "HashiCorp Packer machine image builder driver",
+      "path": "drivers/packer.toml",
+      "requires": [
+        "packer"
+      ],
+      "sha256": "b6f8d4b5b8d1ca34369f84c9c79762fd82c788ac780fe27cc09d5bce802151c5"
+    },
+    {
+      "id": "paddle",
+      "scheme": "paddle://",
+      "category": "payments",
+      "summary": "Paddle Billing REST API driver for products, subscriptions & transactions",
+      "path": "drivers/paddle.toml",
+      "requires": [
+        "curl",
+        "$PADDLE_API_KEY"
+      ],
+      "sha256": "ff5f2695c1dfdf18af8b74f0985ee1d702062a7c57dcbfdba4f720d7f926cced"
+    },
+    {
+      "id": "pagerduty",
+      "scheme": "pagerduty://",
+      "category": "observability",
+      "summary": "PagerDuty REST API driver for on-call schedules & incidents",
+      "path": "drivers/pagerduty.toml",
+      "requires": [
+        "curl",
+        "$PAGERDUTY_TOKEN"
+      ],
+      "sha256": "b4be4d0e390c13b315f97ce0a6e1d8a6b35541ab4b0e105d656e0cc03605885f"
+    },
+    {
+      "id": "pandoc",
+      "scheme": "pandoc://",
+      "category": "media",
+      "summary": "Pandoc universal document converter (Markdown, DOCX, PDF, HTML)",
+      "path": "drivers/pandoc.toml",
+      "requires": [
+        "pandoc"
+      ],
+      "sha256": "857755a65092d99ae79c360ee29d6fb9405e3813b4dfb2d308e4d9b393965cf0"
+    },
+    {
+      "id": "paypal",
+      "scheme": "paypal://",
+      "category": "payments",
+      "summary": "PayPal REST API driver for orders & balances",
+      "path": "drivers/paypal.toml",
+      "requires": [
+        "curl",
+        "$PAYPAL_ACCESS_TOKEN"
+      ],
+      "sha256": "ff201657da2bdcb3444b061f626cb579d2a70338f397dc07d0905691b22e2ed9"
+    },
+    {
+      "id": "perplexity",
+      "scheme": "pplx://",
+      "category": "research",
+      "summary": "Perplexity Sonar grounded search REST API driver",
+      "path": "drivers/perplexity.toml",
+      "requires": [
+        "curl",
+        "$PERPLEXITY_API_KEY"
+      ],
+      "sha256": "e6ce5d04089d36c217f5d30928ba518c6f3ac05bb115f3030c0d368c70483f66"
+    },
+    {
+      "id": "pg-dump",
+      "scheme": "pgdump://",
+      "category": "data",
+      "summary": "PostgreSQL pg_dump schema & backup CLI driver",
+      "path": "drivers/pg-dump.toml",
+      "requires": [
+        "pg_dump"
+      ],
+      "sha256": "8ff203507af330e88864eb8550e104d580d000970a148d6ab827ce7d945e3793"
+    },
+    {
+      "id": "pinecone",
+      "scheme": "pinecone://",
+      "category": "data",
+      "summary": "Pinecone managed vector database REST API driver",
+      "path": "drivers/pinecone.toml",
+      "requires": [
+        "curl",
+        "$PINECONE_API_KEY"
+      ],
+      "sha256": "95a91d02ae5ffa16814f3117f9180d6c298334a998c9020ef5c1f32255c9f4a5"
+    },
+    {
+      "id": "pio",
+      "scheme": "pio://",
+      "category": "iot",
+      "summary": "PlatformIO embedded firmware build, device list & upload driver",
+      "path": "drivers/pio.toml",
+      "requires": [
+        "pio"
+      ],
+      "sha256": "9e03de99a106a00df82dc1f37e409c020d621e7edeca63f6c7fede1e031abd0c"
+    },
+    {
+      "id": "pipedrive",
+      "scheme": "pipedrive://",
+      "category": "comms",
+      "summary": "Pipedrive CRM REST API driver for deals & organizations",
+      "path": "drivers/pipedrive.toml",
+      "requires": [
+        "curl",
+        "$PIPEDRIVE_API_TOKEN"
+      ],
+      "sha256": "15768ecaa78ca05798d108ab9a022da18958690af255c07bc14c1cc1c88a4e56"
+    },
+    {
+      "id": "pixi",
+      "scheme": "pixi://",
+      "category": "ai",
+      "summary": "Prefix.dev Pixi fast conda/PyPI workspace manager driver",
+      "path": "drivers/pixi.toml",
+      "requires": [
+        "pixi"
+      ],
+      "sha256": "15d7e8c8edc91e109531374aa7fbeb4a7436b60cb86175c049ef336ea4ad1e0c"
+    },
+    {
+      "id": "plaid",
+      "scheme": "plaid://",
+      "category": "payments",
+      "summary": "Plaid Sandbox/API diagnostics driver for item & institution lookup",
+      "path": "drivers/plaid.toml",
+      "requires": [
+        "curl",
+        "$PLAID_CLIENT_ID",
+        "$PLAID_SECRET"
+      ],
+      "sha256": "c6583d015de624ca04231e71ebdf7155e8fd8e53183fd618e5d1d9f04ee05fe2"
+    },
+    {
+      "id": "plane",
+      "scheme": "plane://",
+      "category": "issues",
+      "summary": "Plane open-source issue tracker REST API driver",
+      "path": "drivers/plane.toml",
+      "requires": [
+        "curl",
+        "$PLANE_URL",
+        "$PLANE_API_KEY"
+      ],
+      "sha256": "1f6eb378887c1848cf202af43173a01f80e51b291ec147852dcace26b135b528"
+    },
+    {
+      "id": "planetscale",
+      "scheme": "pscale://",
+      "category": "data",
+      "summary": "PlanetScale (pscale) serverless MySQL driver for branches & deploy requests",
+      "path": "drivers/planetscale.toml",
+      "requires": [
+        "pscale"
+      ],
+      "sha256": "908b45a64e2f506b29207810173615839d09ae24d62040427c7cee19af366095"
+    },
+    {
+      "id": "plausible",
+      "scheme": "plausible://",
+      "category": "observability",
+      "summary": "Plausible Analytics REST API driver for realtime visitors & stats",
+      "path": "drivers/plausible.toml",
+      "requires": [
+        "curl",
+        "$PLAUSIBLE_API_KEY"
+      ],
+      "sha256": "8acb10ff3132403ac397cbdf5ba5721d9a5d549b9bb7fa02fe96b02cbb9bc764"
+    },
+    {
+      "id": "playwright",
+      "scheme": "playwright://",
+      "category": "build",
+      "summary": "Playwright E2E test suite runner driver",
+      "path": "drivers/playwright.toml",
+      "requires": [
+        "npx"
+      ],
+      "sha256": "a534acc623982fae3a8ab16ddfb0fb7ba099c0cc217db3a56178dfbb36dd1175"
+    },
+    {
+      "id": "pmset",
+      "scheme": "power://",
+      "category": "desktop",
+      "summary": "macOS battery, thermal & power assertions driver (pmset)",
+      "path": "drivers/pmset.toml",
+      "requires": [
+        "pmset"
+      ],
+      "sha256": "3198c45b3f08dbe3927bd05f2b6e8350285ce8245cc61ad06f340b662152bd28"
+    },
+    {
+      "id": "pnpm",
+      "scheme": "pnpm://",
+      "category": "code",
+      "summary": "pnpm fast workspace package manager driver",
+      "path": "drivers/pnpm.toml",
+      "requires": [
+        "pnpm"
+      ],
+      "sha256": "d43bb5fc6f307e23ff7d60d3fd9ac23f3fcfed4e46eb0a015656baeeb7ea55cf"
+    },
+    {
+      "id": "pocketbase",
+      "scheme": "pocketbase://",
+      "category": "data",
+      "summary": "PocketBase single-binary Go BaaS REST API driver",
+      "path": "drivers/pocketbase.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "6095b3fffadf4c46b3bc34325da96b12ff2f0c312a1f6797204e4c9186c94660"
+    },
+    {
+      "id": "podman",
+      "scheme": "podman://",
+      "category": "infra",
+      "summary": "Podman daemonless container & pod engine driver",
+      "path": "drivers/podman.toml",
+      "requires": [
+        "podman"
+      ],
+      "sha256": "5745607328e869bd72b43318edeea3423b452a9801eed9fbddde3dec077eba61"
+    },
+    {
+      "id": "poetry",
+      "scheme": "poetry://",
+      "category": "code",
+      "summary": "Python Poetry dependency & environment CLI driver",
+      "path": "drivers/poetry.toml",
+      "requires": [
+        "poetry"
+      ],
+      "sha256": "252c6aa4e0a6eabcea5b6f95e8cf430c91abca83c0294787a7ac4e407ebbf318"
+    },
+    {
+      "id": "posthog",
+      "scheme": "posthog://",
+      "category": "observability",
+      "summary": "PostHog REST API driver for feature flags, insights & events",
+      "path": "drivers/posthog.toml",
+      "requires": [
+        "curl",
+        "$POSTHOG_API_KEY"
+      ],
+      "sha256": "8e243b6ed165e1035297f0fed98ae0383498dbb9666812534f8b9b353ce072b5"
+    },
+    {
+      "id": "postmark",
+      "scheme": "postmark://",
+      "category": "comms",
+      "summary": "Postmark transactional email REST API driver",
+      "path": "drivers/postmark.toml",
+      "requires": [
+        "curl",
+        "$POSTMARK_SERVER_TOKEN"
+      ],
+      "sha256": "6aed4d8a99df39d3819ba6310b583f57099c2a0de8edc0bc33f2d74e1f311f7f"
+    },
+    {
+      "id": "pre-commit",
+      "scheme": "precommit://",
+      "category": "code",
+      "summary": "pre-commit Git hook runner & validation driver",
+      "path": "drivers/pre-commit.toml",
+      "requires": [
+        "pre-commit"
+      ],
+      "sha256": "ecbe5e28c096e556513c0c018e137f949d413b10fa6aa08d4cd9d1990e83a0fb"
+    },
+    {
+      "id": "prefect",
+      "scheme": "prefect://",
+      "category": "streaming",
+      "summary": "Prefect workflow orchestration CLI driver",
+      "path": "drivers/prefect.toml",
+      "requires": [
+        "prefect"
+      ],
+      "sha256": "c57a3188106f26b544ebe2a343fd1dc411301bc4657adaa7a9cab163b6f52ff0"
+    },
+    {
+      "id": "prisma",
+      "scheme": "prisma://",
+      "category": "data",
+      "summary": "Prisma ORM schema validation, migration status & generate driver",
+      "path": "drivers/prisma.toml",
+      "requires": [
+        "npx"
+      ],
+      "sha256": "480fb35cb0968bcbaa6dcf2335f06dfcd2e9c85984310ccd3f98ebb47a3aea06"
+    },
+    {
+      "id": "prometheus",
+      "scheme": "prom://",
+      "category": "observability",
+      "summary": "Prometheus HTTP API driver for PromQL queries, targets & alerts",
+      "path": "drivers/prometheus.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "0484413e920d01eb75e76d718b11d5728578373108e1e9eaa2835270e64d6bc1"
+    },
+    {
+      "id": "pulumi",
+      "scheme": "pulumi://",
+      "category": "infra",
+      "summary": "Pulumi IaC driver for stacks, previews, updates & destroys",
+      "path": "drivers/pulumi.toml",
+      "requires": [
+        "pulumi"
+      ],
+      "sha256": "2d7c7b2e574899a252d76a496d08bdcca3858f0f435f20154d8ee8da5c2d116e"
+    },
+    {
+      "id": "pyenv",
+      "scheme": "pyenv://",
+      "category": "desktop",
+      "summary": "pyenv Python version manager CLI driver",
+      "path": "drivers/pyenv.toml",
+      "requires": [
+        "pyenv"
+      ],
+      "sha256": "ca9fda7d79236f6ac9704cf6dae0ff61c8ec5bcb4fd2dc69fb9ad07a49c16444"
+    },
+    {
+      "id": "pypi",
+      "scheme": "pypi://",
+      "category": "code",
+      "summary": "PyPI JSON API & twine release metadata driver",
+      "path": "drivers/pypi.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "0f889de1ac1c6228b5e5c4b8e25f023dc7bc07d4d03f98877079c76c105b3065"
+    },
+    {
+      "id": "pytest",
+      "scheme": "pytest://",
+      "category": "build",
+      "summary": "pytest Python test runner & collection driver",
+      "path": "drivers/pytest.toml",
+      "requires": [
+        "pytest"
+      ],
+      "sha256": "ede1026a7011029de0a4935903c63bad21d83e05b8d06eaea578eec60c92d3b3"
+    },
+    {
+      "id": "qdrant",
+      "scheme": "qdrant://",
+      "category": "data",
+      "summary": "Qdrant vector database REST API driver for collections & snapshots",
+      "path": "drivers/qdrant.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "7f2dff23970991cd8be1ebd50fd9f9e2c7d81667a5b08f654d280663273a7ce9"
+    },
+    {
+      "id": "qstash",
+      "scheme": "qstash://",
+      "category": "streaming",
+      "summary": "Upstash QStash HTTP message queue & schedules API driver",
+      "path": "drivers/qstash.toml",
+      "requires": [
+        "curl",
+        "$QSTASH_TOKEN"
+      ],
+      "sha256": "e6da5753c239e1689e6793509188219d07047a2d67ec291d31680cdf58e31bb2"
+    },
+    {
+      "id": "rabbitmq",
+      "scheme": "amqp://",
+      "category": "streaming",
+      "summary": "RabbitMQ management CLI (rabbitmqadmin) driver",
+      "path": "drivers/rabbitmq.toml",
+      "requires": [
+        "rabbitmqadmin"
+      ],
+      "sha256": "5fb48e628a0aabdf8cc08b7509f27830a03dfbb96b490aa4c99129e0d7a3748c"
+    },
+    {
+      "id": "railway",
+      "scheme": "railway://",
+      "category": "cloud",
+      "summary": "Railway CLI driver for projects, status, logs & deploys",
+      "path": "drivers/railway.toml",
+      "requires": [
+        "railway"
+      ],
+      "sha256": "ed1b7af87a4023b921afb3accd6c45a908e4a9f03165353e202a11d6289519bb"
+    },
+    {
+      "id": "ray",
+      "scheme": "ray://",
+      "category": "ai",
+      "summary": "Ray distributed AI compute cluster CLI driver",
+      "path": "drivers/ray.toml",
+      "requires": [
+        "ray"
+      ],
+      "sha256": "83aad811ad6e89686a95aef39cd432a9b261004fe3e64f08f94ffc3f540e5216"
+    },
+    {
+      "id": "raycast",
+      "scheme": "raycast://",
+      "category": "desktop",
+      "summary": "macOS Raycast deep-link command launcher driver",
+      "path": "drivers/raycast.toml",
+      "requires": [
+        "open"
+      ],
+      "sha256": "1a22184cbcfd702ca80b436a79b69a117bdf2266eba2d65c79114d970332e64d"
+    },
+    {
+      "id": "rclone",
+      "scheme": "rclone://",
+      "category": "storage",
+      "summary": "rclone multi-cloud storage driver (S3, GCS, Drive, Dropbox, R2)",
+      "path": "drivers/rclone.toml",
+      "requires": [
+        "rclone"
+      ],
+      "sha256": "57cbe6cc204a2e89c03392b0a0826398af7aff397faf6582d1bf9e31670793d5"
+    },
+    {
+      "id": "redis-bench",
+      "scheme": "redisbench://",
+      "category": "data",
+      "summary": "Redis benchmark latency & throughput testing CLI driver",
+      "path": "drivers/redis-bench.toml",
+      "requires": [
+        "redis-benchmark"
+      ],
+      "sha256": "098cd2308e4e1406cf323c909f873e81bd8e9c714f2c9af377fb4d83bebd66e4"
+    },
+    {
+      "id": "render",
+      "scheme": "render://",
+      "category": "cloud",
+      "summary": "Render REST API driver for services, deploys & restarts",
+      "path": "drivers/render.toml",
+      "requires": [
+        "curl",
+        "$RENDER_API_KEY"
+      ],
+      "sha256": "4c303d799d7cfd7d32617ac7266c7368b864fb27ce50500a3092f3f74db9d6ed"
+    },
+    {
+      "id": "replicate",
+      "scheme": "replicate://",
+      "category": "ai",
+      "summary": "Replicate REST API driver for model predictions & deployments",
+      "path": "drivers/replicate.toml",
+      "requires": [
+        "curl",
+        "$REPLICATE_API_TOKEN"
+      ],
+      "sha256": "32edc35cb54696c8f3d66e0673551c3d937c33f399a12aac47e6f76755da9b45"
+    },
+    {
+      "id": "resend",
+      "scheme": "resend://",
+      "category": "comms",
+      "summary": "Resend transactional email REST API driver",
+      "path": "drivers/resend.toml",
+      "requires": [
+        "curl",
+        "$RESEND_API_KEY"
+      ],
+      "sha256": "b86a3a9f4a3871ec70a96431f77e3d1132fe465aeb1987a229e51f9816d97c85"
+    },
+    {
+      "id": "restic",
+      "scheme": "restic://",
+      "category": "storage",
+      "summary": "Restic encrypted deduplicated backup CLI driver",
+      "path": "drivers/restic.toml",
+      "requires": [
+        "restic"
+      ],
+      "sha256": "32e23646f427d2d0040109629774aa8cd00d5e76d742b5838928ff460e3bd707"
+    },
+    {
+      "id": "rocm-smi",
+      "scheme": "rocm://",
+      "category": "ai",
+      "summary": "AMD ROCm GPU telemetry, VRAM & power driver",
+      "path": "drivers/rocm-smi.toml",
+      "requires": [
+        "rocm-smi"
+      ],
+      "sha256": "70af60ca6365b11aacdaa9a61b3048905b6f3d50cd6f93a400416ba8f64001d3"
+    },
+    {
+      "id": "rpi-gpio",
+      "scheme": "gpio://",
+      "category": "iot",
+      "summary": "Raspberry Pi libgpiod (gpiodetect/gpioget/gpioset) hardware pin driver",
+      "path": "drivers/rpi-gpio.toml",
+      "requires": [
+        "gpiodetect"
+      ],
+      "sha256": "d01e814124070fadf14e663a06dc8d842a673b578415ca11581779f24c1806e8"
+    },
+    {
+      "id": "rsync",
+      "scheme": "rsync://",
+      "category": "storage",
+      "summary": "rsync incremental file sync driver with dry-run preview",
+      "path": "drivers/rsync.toml",
+      "requires": [
+        "rsync"
+      ],
+      "sha256": "c4a2b2613f24d50eb2aad890342fdbaefaa2e96bb0f8a13786f30c6808e85db3"
+    },
+    {
+      "id": "ruby-bundle",
+      "scheme": "bundle://",
+      "category": "code",
+      "summary": "Ruby Bundler gem status & outdated inspection driver",
+      "path": "drivers/ruby-bundle.toml",
+      "requires": [
+        "bundle"
+      ],
+      "sha256": "89a763d08b7a51f157c784e16ef6804f743dbad804711773d349dd9919469d4f"
+    },
+    {
+      "id": "ruff",
+      "scheme": "ruff://",
+      "category": "build",
+      "summary": "Ruff ultra-fast Python linter & formatter driver",
+      "path": "drivers/ruff.toml",
+      "requires": [
+        "ruff"
+      ],
+      "sha256": "cfede23ba8288c3f3dd4d4a9fac20e4c887128d470a87853d9f9dc9173add1b3"
+    },
+    {
+      "id": "runpod",
+      "scheme": "runpod://",
+      "category": "ai",
+      "summary": "RunPod GPU cloud GraphQL API driver for pods & templates",
+      "path": "drivers/runpod.toml",
+      "requires": [
+        "curl",
+        "$RUNPOD_API_KEY"
+      ],
+      "sha256": "78af37c3c754d2c24ae120e87ed395dbf0e25abc9f56286331c44375fdd601a1"
+    },
+    {
+      "id": "rustup",
+      "scheme": "rustup://",
+      "category": "code",
+      "summary": "rustup Rust toolchain & target manager driver",
+      "path": "drivers/rustup.toml",
+      "requires": [
+        "rustup"
+      ],
+      "sha256": "db6904ce35bfc8a2f7e1f67886754d37048041e76c3fd2f7dd1d0bf47731f900"
+    },
+    {
+      "id": "salesforce",
+      "scheme": "sf://",
+      "category": "comms",
+      "summary": "Salesforce CLI (sf) driver for orgs, SOQL queries & deploys",
+      "path": "drivers/salesforce.toml",
+      "requires": [
+        "sf"
+      ],
+      "sha256": "5b5449292719588e887474b0a178231c38309b04158fa825d8682e82fd426172"
+    },
+    {
+      "id": "sanity",
+      "scheme": "sanity://",
+      "category": "cms",
+      "summary": "Sanity headless CMS CLI driver for datasets & GROQ queries",
+      "path": "drivers/sanity.toml",
+      "requires": [
+        "sanity"
+      ],
+      "sha256": "e27dec33857d9f4107ecc3b13f60ec36c6964fd40c634b9ead33535b3c4bf12a"
+    },
+    {
+      "id": "scaleway",
+      "scheme": "scw://",
+      "category": "cloud",
+      "summary": "Scaleway CLI (scw) driver for instances, Kubernetes & buckets",
+      "path": "drivers/scaleway.toml",
+      "requires": [
+        "scw"
+      ],
+      "sha256": "2766029624314d0c032c0d5e58ff91059e1c660fa3c392f839fc2a36b76e9969"
+    },
+    {
+      "id": "semgrep",
+      "scheme": "semgrep://",
+      "category": "security",
+      "summary": "Semgrep static security & code pattern scanner driver",
+      "path": "drivers/semgrep.toml",
+      "requires": [
+        "semgrep"
+      ],
+      "sha256": "3468ebf03f5d04c61b9ef2d0bc99ba9448c43cf5986007d041f7229bb0c86782"
+    },
+    {
+      "id": "sendgrid",
+      "scheme": "sendgrid://",
+      "category": "comms",
+      "summary": "Twilio SendGrid REST API driver for stats & mail send",
+      "path": "drivers/sendgrid.toml",
+      "requires": [
+        "curl",
+        "$SENDGRID_API_KEY"
+      ],
+      "sha256": "1d0fc83a622e208f29cdb3d9394fc544e241fc06619d7e086f583884e54d43c9"
+    },
+    {
+      "id": "sentry",
+      "scheme": "sentry://",
+      "category": "observability",
+      "summary": "Sentry REST API driver for inspecting & resolving errors",
+      "path": "drivers/sentry.toml",
+      "requires": [
+        "curl",
+        "$SENTRY_AUTH_TOKEN"
+      ],
+      "sha256": "e3e9356a42b6f6ba03207e8301f2a38848e054ac8e837f6fd7677e288a73019c"
+    },
+    {
+      "id": "shodan",
+      "scheme": "shodan://",
+      "category": "security",
+      "summary": "Shodan internet host & port exposure lookup driver",
+      "path": "drivers/shodan.toml",
+      "requires": [
+        "curl",
+        "$SHODAN_API_KEY"
+      ],
+      "sha256": "d72331c590aa11ada6b9a4bd7a04f501b644cdf638a144460db108f40915a4dc"
+    },
+    {
+      "id": "shopify",
+      "scheme": "shopify://",
+      "category": "payments",
+      "summary": "Shopify CLI driver for stores, themes & app info",
+      "path": "drivers/shopify.toml",
+      "requires": [
+        "shopify"
+      ],
+      "sha256": "4dfa9d3f657528ff95508c0d9ac5e8b4d0a520cef4fa4321356eec12d53ad4e7"
+    },
+    {
+      "id": "shortcut",
+      "scheme": "shortcut://",
+      "category": "issues",
+      "summary": "Shortcut (Clubhouse) REST API driver for epics & stories",
+      "path": "drivers/shortcut.toml",
+      "requires": [
+        "curl",
+        "$SHORTCUT_TOKEN"
+      ],
+      "sha256": "07b0007e0d653750a8275e6d79bd76ab3f189c4f26271cddc0c55b0ba4e53d03"
+    },
+    {
+      "id": "shortcuts",
+      "scheme": "shortcuts://",
+      "category": "desktop",
+      "summary": "macOS Apple Shortcuts CLI driver for listing & running shortcuts",
+      "path": "drivers/shortcuts.toml",
+      "requires": [
+        "shortcuts"
+      ],
+      "sha256": "b4aa87d94dcef37ce6151cde40c4479ea94f8d9f154941af0ede06ac23b05c85"
+    },
+    {
+      "id": "skaffold",
+      "scheme": "skaffold://",
+      "category": "infra",
+      "summary": "Skaffold Kubernetes continuous dev & deploy CLI driver",
+      "path": "drivers/skaffold.toml",
+      "requires": [
+        "skaffold"
+      ],
+      "sha256": "31b3fb16e1ac884290cdda96349496082ffa67570bb6087eaa0d8fae1bdbaf84"
+    },
+    {
+      "id": "slack",
+      "scheme": "slack://",
+      "category": "comms",
+      "summary": "Slack Web API driver for channels, history & posting",
+      "path": "drivers/slack.toml",
+      "requires": [
+        "curl",
+        "$SLACK_BOT_TOKEN"
+      ],
+      "sha256": "43355ede1c6218f6e25023fe3ffaa7e594ba7a7dd7260cba2d0aa2b89efb41e7"
+    },
+    {
+      "id": "smartctl",
+      "scheme": "smart://",
+      "category": "desktop",
+      "summary": "S.M.A.R.T. SSD/HDD disk health & wear inspection driver",
+      "path": "drivers/smartctl.toml",
+      "requires": [
+        "smartctl"
+      ],
+      "sha256": "ab6a5eb3ee2acae99f0cb45f27ba1a9879b57109fc9eacf068502497c36e794c"
+    },
+    {
+      "id": "smtp-check",
+      "scheme": "smtp://",
+      "category": "network",
+      "summary": "SMTP / STARTTLS mail server banner & certificate probe driver",
+      "path": "drivers/smtp-check.toml",
+      "requires": [
+        "openssl"
+      ],
+      "sha256": "d146def159506f8c54bd4a13bd5cf79a9ba4cafcd78358a0a029fc4e051359e7"
+    },
+    {
+      "id": "snowflake",
+      "scheme": "snowflake://",
+      "category": "data",
+      "summary": "Snowflake CLI (snow) driver for warehouses, databases & SQL",
+      "path": "drivers/snowflake.toml",
+      "requires": [
+        "snow"
+      ],
+      "sha256": "d6fa4746fb3d9a09660d271097475cc86aeec7ea10989931cf86b5402e562f92"
+    },
+    {
+      "id": "snyk",
+      "scheme": "snyk://",
+      "category": "security",
+      "summary": "Snyk dependency, container & IaC vulnerability CLI driver",
+      "path": "drivers/snyk.toml",
+      "requires": [
+        "snyk"
+      ],
+      "sha256": "a32ad31a52a5dfdf0ac00f606c8d16c2c359f653d0b219a134b7217f4398521e"
+    },
+    {
+      "id": "sonarqube",
+      "scheme": "sonar://",
+      "category": "code",
+      "summary": "SonarQube REST API driver for quality gates & code smells",
+      "path": "drivers/sonarqube.toml",
+      "requires": [
+        "curl",
+        "$SONAR_URL",
+        "$SONAR_TOKEN"
+      ],
+      "sha256": "a93b8d20e39fa96dcfe7e27257e9055d51787bc9aa0c3f6b8274b8e2caa9c154"
+    },
+    {
+      "id": "sops",
+      "scheme": "sops://",
+      "category": "security",
+      "summary": "Mozilla SOPS encrypted YAML/JSON secrets driver",
+      "path": "drivers/sops.toml",
+      "requires": [
+        "sops"
+      ],
+      "sha256": "ee7fd56da4835c4a2a0025bd101e0a5b47322c7af57f64dd8518a6209f0ca0bb"
+    },
+    {
+      "id": "sox",
+      "scheme": "sox://",
+      "category": "media",
+      "summary": "SoX audio statistics & format conversion CLI driver",
+      "path": "drivers/sox.toml",
+      "requires": [
+        "sox"
+      ],
+      "sha256": "78e40f6824430bbb5acd363114db8509df7b07f5e848cdcc4392df6ab29afcd5"
+    },
+    {
+      "id": "spotify",
+      "scheme": "spotify://",
+      "category": "desktop",
+      "summary": "macOS Spotify desktop playback controller via osascript",
+      "path": "drivers/spotify.toml",
+      "requires": [
+        "osascript"
+      ],
+      "sha256": "75d5be90e9a705cb1c7b3793044318cd64b2020ead8f27f3a35a0f44e57a4eaa"
+    },
+    {
+      "id": "sqlite-fts",
+      "scheme": "sqldiff://",
+      "category": "data",
+      "summary": "SQLite schema & table-diff inspection driver (sqlite3)",
+      "path": "drivers/sqlite-fts.toml",
+      "requires": [
+        "sqlite3"
+      ],
+      "sha256": "4c9c7fb1ecf059d4517bad28516b6ba2284e6b9e4780a47a1d71ec34fa3744dd"
+    },
+    {
+      "id": "square",
+      "scheme": "square://",
+      "category": "payments",
+      "summary": "Square REST API driver for locations, catalog & payments",
+      "path": "drivers/square.toml",
+      "requires": [
+        "curl",
+        "$SQUARE_ACCESS_TOKEN"
+      ],
+      "sha256": "ce8a0c469803d9c06e7a0bd0c569fb3277271f8c918826392e8614a3b8da36f1"
+    },
+    {
+      "id": "statuspage",
+      "scheme": "statuspage://",
+      "category": "observability",
+      "summary": "Atlassian Statuspage REST API driver for components & incidents",
+      "path": "drivers/statuspage.toml",
+      "requires": [
+        "curl",
+        "$STATUSPAGE_API_KEY"
+      ],
+      "sha256": "869e83188ec6640ddeea18adfafb7d9648c62081603b3a0d357c7f99a779a7f3"
+    },
+    {
+      "id": "storybook",
+      "scheme": "storybook://",
+      "category": "design",
+      "summary": "Storybook UI component workbench CLI driver",
+      "path": "drivers/storybook.toml",
+      "requires": [
+        "npx"
+      ],
+      "sha256": "3e47057b85a0bb4620948a141b45570a3877bafc1f0611fa888238ec26a93763"
+    },
+    {
+      "id": "strapi",
+      "scheme": "strapi://",
+      "category": "cms",
+      "summary": "Strapi headless CMS REST API driver for content collections",
+      "path": "drivers/strapi.toml",
+      "requires": [
+        "curl",
+        "$STRAPI_URL",
+        "$STRAPI_TOKEN"
+      ],
+      "sha256": "45f9bca809cf9c876727e6f2f3875173cc931f0783fb9cf1e4f6bcc75bfd5a63"
+    },
+    {
+      "id": "stripe",
+      "scheme": "stripe://",
+      "category": "payments",
+      "summary": "Stripe CLI driver for customers, charges, webhooks & refunds",
+      "path": "drivers/stripe.toml",
+      "requires": [
+        "stripe"
+      ],
+      "sha256": "df1a13d28613491c50fb3a4fb420ee709a4ebe9745b9575d0832531ca4522d24"
+    },
+    {
+      "id": "supabase",
+      "scheme": "supabase://",
+      "category": "data",
+      "summary": "Supabase CLI driver for status, DB diffs, migrations & functions",
+      "path": "drivers/supabase.toml",
+      "requires": [
+        "supabase"
+      ],
+      "sha256": "68f731c1027d9b132bfc2ef2546518614a9fff711799fd82ef57f367ecc6f3de"
+    },
+    {
+      "id": "surge",
+      "scheme": "surge://",
+      "category": "cloud",
+      "summary": "Surge.sh static site publishing CLI driver",
+      "path": "drivers/surge.toml",
+      "requires": [
+        "surge"
+      ],
+      "sha256": "ef0a61443ded3fc918c1dc2ff7ad9d86ad9d8af24e7c1334899b0da3e5a23918"
+    },
+    {
+      "id": "swift",
+      "scheme": "swift://",
+      "category": "code",
+      "summary": "Swift Package Manager build & test CLI driver",
+      "path": "drivers/swift.toml",
+      "requires": [
+        "swift"
+      ],
+      "sha256": "e9e4c89357b2b93bd5ccf86b7c46feacfff32fc64936f1b4e462004d577f59d1"
+    },
+    {
+      "id": "syft",
+      "scheme": "syft://",
+      "category": "security",
+      "summary": "Anchore Syft SBOM generator CLI driver",
+      "path": "drivers/syft.toml",
+      "requires": [
+        "syft"
+      ],
+      "sha256": "4a080f1a79d71b6cae5014353771e203c3f1092cec68c740c8dec9ff4b1e18f1"
+    },
+    {
+      "id": "systemd",
+      "scheme": "systemd://",
+      "category": "desktop",
+      "summary": "Linux systemd (systemctl) service status, logs & restarts",
+      "path": "drivers/systemd.toml",
+      "requires": [
+        "systemctl"
+      ],
+      "sha256": "e77979c775c352f635585358f4e13f6362b88a02b36e51f25beeddb7f1e09f69"
+    },
+    {
+      "id": "tailscale-dns",
+      "scheme": "tsdns://",
+      "category": "network",
+      "summary": "Tailscale MagicDNS & peer status helper driver",
+      "path": "drivers/tailscale-dns.toml",
+      "requires": [
+        "tailscale"
+      ],
+      "sha256": "ae00abe6dd7d7dccf61b23e56f6249a96a41e99504b6692d687a003c1151b5c9"
+    },
+    {
+      "id": "tailscale-funnel",
+      "scheme": "funnel://",
+      "category": "network",
+      "summary": "Tailscale Serve & Funnel HTTPS ingress inspection driver",
+      "path": "drivers/tailscale-funnel.toml",
+      "requires": [
+        "tailscale"
+      ],
+      "sha256": "4ea5ad3302642bd43cde6bf0e4d39b9326a1a3d996d02170a2712e8d524aaa55"
+    },
+    {
+      "id": "tar",
+      "scheme": "archive://",
+      "category": "storage",
+      "summary": "Tar/gzip archive inspection & extraction driver",
+      "path": "drivers/tar.toml",
+      "requires": [
+        "tar"
+      ],
+      "sha256": "b1dbd2bf44230dc5903aaef9c79307271065012e0a141564db3b1582698524e5"
+    },
+    {
+      "id": "tavily",
+      "scheme": "tavily://",
+      "category": "research",
+      "summary": "Tavily AI web search REST API driver",
+      "path": "drivers/tavily.toml",
+      "requires": [
+        "curl",
+        "$TAVILY_API_KEY"
+      ],
+      "sha256": "50c5dbae713e9dd511ddb8e89086908b60a59ea55071b74aace28d380c2583fb"
+    },
+    {
+      "id": "tcpdump",
+      "scheme": "pcap://",
+      "category": "network",
+      "summary": "Packet capture summary reader (tcpdump -r on .pcap files)",
+      "path": "drivers/tcpdump.toml",
+      "requires": [
+        "tcpdump"
+      ],
+      "sha256": "50f7bcd76c8f50e08659098c1b0c19540f1cc57a3b54e73443ea48ecaaf385eb"
+    },
+    {
+      "id": "telegram",
+      "scheme": "telegram://",
+      "category": "comms",
+      "summary": "Telegram Bot API driver for updates & chat messages",
+      "path": "drivers/telegram.toml",
+      "requires": [
+        "curl",
+        "$TELEGRAM_BOT_TOKEN"
+      ],
+      "sha256": "907d526c4d6c0b24799896bb1b416916f73f84b8ed32b2a6cb953d67be93816c"
+    },
+    {
+      "id": "temporal",
+      "scheme": "temporal://",
+      "category": "streaming",
+      "summary": "Temporal durable workflow execution CLI driver",
+      "path": "drivers/temporal.toml",
+      "requires": [
+        "temporal"
+      ],
+      "sha256": "dfb04b96579a2d0ae0beb74e458d42d093c7da71608e17e135dfe77a9db5cc59"
+    },
+    {
+      "id": "terraform",
+      "scheme": "tf://",
+      "category": "infra",
+      "summary": "Terraform IaC driver with strict Read/Mutate/Destructive gates",
+      "path": "drivers/terraform.toml",
+      "requires": [
+        "terraform"
+      ],
+      "sha256": "1acf300abe074f99ba1d3127ad18788267be49c53a6a28951808db2fe88fce6f"
+    },
+    {
+      "id": "tesseract",
+      "scheme": "ocr://",
+      "category": "media",
+      "summary": "Tesseract offline OCR text extraction CLI driver",
+      "path": "drivers/tesseract.toml",
+      "requires": [
+        "tesseract"
+      ],
+      "sha256": "52937d411ae9b0b863012bcc5fcb7f155a904059b4aab82a8cc9781f313d91cd"
+    },
+    {
+      "id": "ticktick",
+      "scheme": "ticktick://",
+      "category": "issues",
+      "summary": "TickTick Open API driver for projects & task creation",
+      "path": "drivers/ticktick.toml",
+      "requires": [
+        "curl",
+        "$TICKTICK_TOKEN"
+      ],
+      "sha256": "c766082b6cc19397548699c6f3bfd496a0e6529180296470e824c8560b166e3d"
+    },
+    {
+      "id": "tilt",
+      "scheme": "tilt://",
+      "category": "infra",
+      "summary": "Tilt local Kubernetes microservice dashboard CLI driver",
+      "path": "drivers/tilt.toml",
+      "requires": [
+        "tilt"
+      ],
+      "sha256": "582c2f7b4fdd6573982badb59bdafecc0b937365034ae71f9d1f675e059aaab9"
+    },
+    {
+      "id": "timescale",
+      "scheme": "timescale://",
+      "category": "data",
+      "summary": "TimescaleDB hypertable & compression inspection driver (psql)",
+      "path": "drivers/timescale.toml",
+      "requires": [
+        "psql"
+      ],
+      "sha256": "ea1037b495d4e77f9c2abd418f57bb933c42e8183cddee208eca205cb4eacda5"
+    },
+    {
+      "id": "tmux",
+      "scheme": "tmux://",
+      "category": "desktop",
+      "summary": "tmux terminal multiplexer driver for sessions, panes & capture",
+      "path": "drivers/tmux.toml",
+      "requires": [
+        "tmux"
+      ],
+      "sha256": "237a56cbfd47cb235018d37751c6b6e0e17f37eae7ce15f16ab67813fe0943fa"
+    },
+    {
+      "id": "todoist",
+      "scheme": "todoist://",
+      "category": "issues",
+      "summary": "Todoist REST API v2 driver for projects & active tasks",
+      "path": "drivers/todoist.toml",
+      "requires": [
+        "curl",
+        "$TODOIST_API_TOKEN"
+      ],
+      "sha256": "dc2c74afd05b80b22e94f27d5a60d4c013414a967ca99da6506b013f26677988"
+    },
+    {
+      "id": "together",
+      "scheme": "together://",
+      "category": "ai",
+      "summary": "Together AI REST API driver for models & fine-tuning jobs",
+      "path": "drivers/together.toml",
+      "requires": [
+        "curl",
+        "$TOGETHER_API_KEY"
+      ],
+      "sha256": "f0a77074a5464e8f885cc5cf651de57b8f0af1e028f9a095860bfa934ea0517b"
+    },
+    {
+      "id": "traefik",
+      "scheme": "traefik://",
+      "category": "network",
+      "summary": "Traefik proxy API driver for routers, services & middleware",
+      "path": "drivers/traefik.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "3f75f4c4082a48f7f954bf7da6753cad1a7dee197d911ef78ba484339e9be38f"
+    },
+    {
+      "id": "trello",
+      "scheme": "trello://",
+      "category": "issues",
+      "summary": "Trello REST API driver for boards, lists & cards",
+      "path": "drivers/trello.toml",
+      "requires": [
+        "curl",
+        "$TRELLO_KEY",
+        "$TRELLO_TOKEN"
+      ],
+      "sha256": "8f9c48df5cdf13c0a18ba3a070715c1fffc17f25b987ee5eafbb64563ab1fbf1"
+    },
+    {
+      "id": "trigger-dev",
+      "scheme": "triggerdev://",
+      "category": "streaming",
+      "summary": "Trigger.dev TypeScript background jobs CLI driver",
+      "path": "drivers/trigger-dev.toml",
+      "requires": [
+        "npx"
+      ],
+      "sha256": "f697953cf6283950bfb4470dff266f5bc86f95ffc46acd147326d3dc6c151f2c"
+    },
+    {
+      "id": "trivy",
+      "scheme": "trivy://",
+      "category": "security",
+      "summary": "Aqua Trivy vulnerability scanner for images, filesystems & IaC",
+      "path": "drivers/trivy.toml",
+      "requires": [
+        "trivy"
+      ],
+      "sha256": "4d9e48945107902a163067a1b338772267d5c453ca3a0930cc93cfb5d028afd1"
+    },
+    {
+      "id": "turso",
+      "scheme": "turso://",
+      "category": "data",
+      "summary": "Turso libSQL edge database CLI driver",
+      "path": "drivers/turso.toml",
+      "requires": [
+        "turso"
+      ],
+      "sha256": "5863da0331e2ce48e47f6d9d8076a670d04902e4c4f5b4f3d652babd8600fe22"
+    },
+    {
+      "id": "twilio",
+      "scheme": "twilio://",
+      "category": "comms",
+      "summary": "Twilio CLI driver for SMS, phone numbers & message logs",
+      "path": "drivers/twilio.toml",
+      "requires": [
+        "twilio"
+      ],
+      "sha256": "d323e30e123df4e3ed3dca77cf0d172c3de88edef53308a848c619e9d1256bbc"
+    },
+    {
+      "id": "typesense",
+      "scheme": "typesense://",
+      "category": "data",
+      "summary": "Typesense instant search engine REST API driver",
+      "path": "drivers/typesense.toml",
+      "requires": [
+        "curl",
+        "$TYPESENSE_API_KEY"
+      ],
+      "sha256": "81f921ee6f3bfe832c1da70fed4b36d093b013a7a9cc9bf63d49e20d10142024"
+    },
+    {
+      "id": "ufw",
+      "scheme": "ufw://",
+      "category": "security",
+      "summary": "Linux UFW host firewall status & rules inspection driver",
+      "path": "drivers/ufw.toml",
+      "requires": [
+        "ufw"
+      ],
+      "sha256": "00b1c36050192e658eefd16460ccc650d292b22539fa014ad2de904d254958f7"
+    },
+    {
+      "id": "umami",
+      "scheme": "umami://",
+      "category": "observability",
+      "summary": "Umami self-hosted web analytics REST API driver",
+      "path": "drivers/umami.toml",
+      "requires": [
+        "curl",
+        "$UMAMI_URL",
+        "$UMAMI_TOKEN"
+      ],
+      "sha256": "2b3896e24f4b1a98c79c12d12709bbf7bdbca384f7323a2fe243b6484e317650"
+    },
+    {
+      "id": "unity",
+      "scheme": "unity://",
+      "category": "build",
+      "summary": "Unity Hub installed editors & projects inspection driver",
+      "path": "drivers/unity.toml",
+      "requires": [
+        "unityhub"
+      ],
+      "sha256": "1367fa47c2c4e5beaa11e3e0614a717e2e067871894026688590b75a34675eb4"
+    },
+    {
+      "id": "upstash",
+      "scheme": "upstash://",
+      "category": "streaming",
+      "summary": "Upstash Serverless Redis REST API driver",
+      "path": "drivers/upstash.toml",
+      "requires": [
+        "curl",
+        "$UPSTASH_REDIS_REST_URL",
+        "$UPSTASH_REDIS_REST_TOKEN"
+      ],
+      "sha256": "cd2bcdd08ccb36435041de9e10986e9ba5c013cf73037cf9e6010428e3baa272"
+    },
+    {
+      "id": "uptime-kuma",
+      "scheme": "kuma://",
+      "category": "observability",
+      "summary": "Uptime Kuma status page API driver",
+      "path": "drivers/uptime-kuma.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "4e7ac28940251581f16401a983d5ac2fe21fc4073573fd3814f8e210471c5fbd"
+    },
+    {
+      "id": "uv",
+      "scheme": "uv://",
+      "category": "code",
+      "summary": "Astral uv ultra-fast Python environment & package driver",
+      "path": "drivers/uv.toml",
+      "requires": [
+        "uv"
+      ],
+      "sha256": "a3af8b6c82bc185f82b59173aa409302f77138d7adcc1e03cbc37d0f5df3d590"
+    },
+    {
+      "id": "vagrant",
+      "scheme": "vagrant://",
+      "category": "infra",
+      "summary": "HashiCorp Vagrant local VM environment driver",
+      "path": "drivers/vagrant.toml",
+      "requires": [
+        "vagrant"
+      ],
+      "sha256": "db206c2f1a3fe34412021ecd7fc18fc6924a2160001a9b3a3db2584285f57ccb"
+    },
+    {
+      "id": "valkey",
+      "scheme": "valkey://",
+      "category": "data",
+      "summary": "Valkey high-performance Redis-compatible CLI driver",
+      "path": "drivers/valkey.toml",
+      "requires": [
+        "valkey-cli"
+      ],
+      "sha256": "d93c4dc8b83cc32ba3448beda389b88cad1c2a6a9e5e71fa3f3b3340396d4db3"
+    },
+    {
+      "id": "vastai",
+      "scheme": "vast://",
+      "category": "ai",
+      "summary": "Vast.ai GPU marketplace CLI driver for instances & offers",
+      "path": "drivers/vastai.toml",
+      "requires": [
+        "vastai"
+      ],
+      "sha256": "9fb42c92caef0d723450979032e9329b82fbcde00d408f18f875505a382be803"
+    },
+    {
+      "id": "vault",
+      "scheme": "vault://",
+      "category": "infra",
+      "summary": "HashiCorp Vault secrets engine driver (metadata & leases)",
+      "path": "drivers/vault.toml",
+      "requires": [
+        "vault"
+      ],
+      "sha256": "7e453d20407fa6af152d44bbdedaccb5fc37c7a401d90149bbf39ad1ecdd3f28"
+    },
+    {
+      "id": "velero",
+      "scheme": "velero://",
+      "category": "infra",
+      "summary": "Velero Kubernetes cluster backup & restore CLI driver",
+      "path": "drivers/velero.toml",
+      "requires": [
+        "velero"
+      ],
+      "sha256": "231cf6b9941b544e1bd2400c6857fd5edbbfe5a8533a65b76bb4f1768858e3df"
+    },
+    {
+      "id": "vercel-blob",
+      "scheme": "vblob://",
+      "category": "storage",
+      "summary": "Vercel CLI env, domains & inspect helper driver",
+      "path": "drivers/vercel-blob.toml",
+      "requires": [
+        "vercel"
+      ],
+      "sha256": "b6b9a0ef0f3bdffd9166daf933b477ad77d15eb3255a1c10e4b7f0e9e0450cce"
+    },
+    {
+      "id": "vimeo",
+      "scheme": "vimeo://",
+      "category": "media",
+      "summary": "Vimeo REST API driver for uploaded videos & stats",
+      "path": "drivers/vimeo.toml",
+      "requires": [
+        "curl",
+        "$VIMEO_TOKEN"
+      ],
+      "sha256": "f0a492bb635760a3e9ed446fbc9b7978ecbe51f822e0054701e6a49b736d0953"
+    },
+    {
+      "id": "virustotal",
+      "scheme": "vt://",
+      "category": "security",
+      "summary": "VirusTotal v3 REST API driver for domain & hash reputation",
+      "path": "drivers/virustotal.toml",
+      "requires": [
+        "curl",
+        "$VT_API_KEY"
+      ],
+      "sha256": "900e7c73448e498fc0e84f5ea2f97db0a8827e13559258c2dcb1669f5f3a3654"
+    },
+    {
+      "id": "vllm",
+      "scheme": "vllm://",
+      "category": "ai",
+      "summary": "vLLM OpenAI-compatible local GPU inference server driver",
+      "path": "drivers/vllm.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "8fc147ff3b19e11bd371787d76c420412db63cce0de89556635b1a5026c81a90"
+    },
+    {
+      "id": "vultr",
+      "scheme": "vultr://",
+      "category": "cloud",
+      "summary": "Vultr CLI driver for cloud compute instances, regions & DNS",
+      "path": "drivers/vultr.toml",
+      "requires": [
+        "vultr-cli"
+      ],
+      "sha256": "cfd42255b2dddff9e00349ec047c209fc6d875f9590273e16b17d04d1c114aff"
+    },
+    {
+      "id": "wandb",
+      "scheme": "wandb://",
+      "category": "ai",
+      "summary": "Weights & Biases ML experiment tracking CLI driver",
+      "path": "drivers/wandb.toml",
+      "requires": [
+        "wandb"
+      ],
+      "sha256": "196107c27bc416f55dbab116fcfe6ca9d736365a8d7f27a8c82199314cbc73bf"
+    },
+    {
+      "id": "wasabi",
+      "scheme": "wasabi://",
+      "category": "storage",
+      "summary": "Wasabi S3-compatible hot cloud storage driver (aws s3)",
+      "path": "drivers/wasabi.toml",
+      "requires": [
+        "aws"
+      ],
+      "sha256": "4ef66c1e37fa42e6bd83dcacadee0b2a585285a85fdd236d1f98c640ad01976d"
+    },
+    {
+      "id": "weather",
+      "scheme": "weather://",
+      "category": "research",
+      "summary": "wttr.in live weather & forecast driver (zero auth)",
+      "path": "drivers/weather.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "9888d37273a63e132a081fa212426921aa5a0aba086006f81059b144393cb32b"
+    },
+    {
+      "id": "weaviate",
+      "scheme": "weaviate://",
+      "category": "data",
+      "summary": "Weaviate vector database REST API driver for schema & readiness",
+      "path": "drivers/weaviate.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "09bee07cc6c8d13f988a6bdc003c84d008ea0fa17bb925c9572f0420ffe84cca"
+    },
+    {
+      "id": "websocat",
+      "scheme": "ws://",
+      "category": "network",
+      "summary": "WebSocket CLI probe & message sender driver (websocat)",
+      "path": "drivers/websocat.toml",
+      "requires": [
+        "websocat"
+      ],
+      "sha256": "20ad3e4f905902b2640f95a9461466f651c87904c9e0cdd949666217bb241bf5"
+    },
+    {
+      "id": "whisper",
+      "scheme": "whisper://",
+      "category": "media",
+      "summary": "OpenAI Whisper local audio transcription CLI driver",
+      "path": "drivers/whisper.toml",
+      "requires": [
+        "whisper"
+      ],
+      "sha256": "a6a82d9ee6cebee04e57a139507991028464d8d8ac6ef48ed39293c0a1ac366a"
+    },
+    {
+      "id": "whois",
+      "scheme": "whois://",
+      "category": "network",
+      "summary": "Domain & IP WHOIS registration lookup driver",
+      "path": "drivers/whois.toml",
+      "requires": [
+        "whois"
+      ],
+      "sha256": "bc7511763eb4f71065039b560f2bbb7fd7a791f24796ebf9b76ec4c6c9cdf697"
+    },
+    {
+      "id": "wikipedia",
+      "scheme": "wiki://",
+      "category": "research",
+      "summary": "Wikipedia REST summary API driver (zero auth)",
+      "path": "drivers/wikipedia.toml",
+      "requires": [
+        "curl"
+      ],
+      "sha256": "e5a15199bfdd4612c62e336824e46ed4c14a62b485354fc22e7b98389dcb209a"
+    },
+    {
+      "id": "windmill",
+      "scheme": "windmill://",
+      "category": "streaming",
+      "summary": "Windmill open-source scripts & workflows CLI driver (wmill)",
+      "path": "drivers/windmill.toml",
+      "requires": [
+        "wmill"
+      ],
+      "sha256": "6ac1b8f89df723f5a4e5d17df3370eb731e4155ac7fbbee310f83884ca5cb0bd"
+    },
+    {
+      "id": "wireguard",
+      "scheme": "wg://",
+      "category": "network",
+      "summary": "WireGuard VPN interface status & handshake driver",
+      "path": "drivers/wireguard.toml",
+      "requires": [
+        "wg"
+      ],
+      "sha256": "52d790bf92205f53a227f8db462d2dab11752ba23657243fd36f63c5045c4b36"
+    },
+    {
+      "id": "wireshark",
+      "scheme": "tshark://",
+      "category": "network",
+      "summary": "Wireshark tshark .pcap protocol & stats analyzer driver",
+      "path": "drivers/wireshark.toml",
+      "requires": [
+        "tshark"
+      ],
+      "sha256": "34bd6f4a54589cb1dae8c805ec8f507055deb1314e5ba53e549f848ffaeb6775"
+    },
+    {
+      "id": "wise",
+      "scheme": "wise://",
+      "category": "payments",
+      "summary": "Wise Business REST API driver for profiles & balances",
+      "path": "drivers/wise.toml",
+      "requires": [
+        "curl",
+        "$WISE_API_TOKEN"
+      ],
+      "sha256": "1ce84c69c599a2ed00eb2f85356cd6b274319b822ca363f0d0d11852fbe21b56"
+    },
+    {
+      "id": "wordpress",
+      "scheme": "wp://",
+      "category": "cms",
+      "summary": "WP-CLI WordPress management driver for plugins, posts & cache",
+      "path": "drivers/wordpress.toml",
+      "requires": [
+        "wp"
+      ],
+      "sha256": "34ea86e6267dd0d17d32676178d61706ce9ea351c9986d5bd43344fd31ab4e39"
+    },
+    {
+      "id": "workos",
+      "scheme": "workos://",
+      "category": "security",
+      "summary": "WorkOS Enterprise SSO & Directory Sync REST API driver",
+      "path": "drivers/workos.toml",
+      "requires": [
+        "curl",
+        "$WORKOS_API_KEY"
+      ],
+      "sha256": "35f3fe6839b78b7cc408d9b0a945999f5c172b8d8642a51bfabf081c1b4f1b2b"
+    },
+    {
+      "id": "wrk",
+      "scheme": "wrk://",
+      "category": "build",
+      "summary": "wrk HTTP benchmarking CLI driver",
+      "path": "drivers/wrk.toml",
+      "requires": [
+        "wrk"
+      ],
+      "sha256": "285877a917af6e3e599148381ca169712948f3ec0bdab3d40d84136b2e58a6e3"
+    },
+    {
+      "id": "yabai",
+      "scheme": "yabai://",
+      "category": "desktop",
+      "summary": "yabai macOS tiling window manager query & space control driver",
+      "path": "drivers/yabai.toml",
+      "requires": [
+        "yabai"
+      ],
+      "sha256": "55f09a4c21c6e02033effd16b1e828e10e555fef641ec9b7bb0213d37078fe2b"
+    },
+    {
+      "id": "yarn",
+      "scheme": "yarn://",
+      "category": "code",
+      "summary": "Yarn package manager CLI driver",
+      "path": "drivers/yarn.toml",
+      "requires": [
+        "yarn"
+      ],
+      "sha256": "375854f2cc650b1ba7f66455a12773bf758cb9ffd6d7e447dcc76d6f0de30e27"
+    },
+    {
+      "id": "youtrack",
+      "scheme": "youtrack://",
+      "category": "issues",
+      "summary": "JetBrains YouTrack REST API driver for issues & search",
+      "path": "drivers/youtrack.toml",
+      "requires": [
+        "curl",
+        "$YOUTRACK_URL",
+        "$YOUTRACK_TOKEN"
+      ],
+      "sha256": "a002cb081c83f132c672a05d03510e9ed6811a685c661cdf794c6280cbc53a86"
+    },
+    {
+      "id": "yq",
+      "scheme": "yq://",
+      "category": "data",
+      "summary": "yq YAML/TOML/XML query & inspection driver",
+      "path": "drivers/yq.toml",
+      "requires": [
+        "yq"
+      ],
+      "sha256": "b220f67fb733e3893e5bee05203869c27b4c9f60fb2aa9da31e66a851e04f401"
+    },
+    {
+      "id": "yt-dlp",
+      "scheme": "ytdlp://",
+      "category": "media",
+      "summary": "yt-dlp video metadata, formats & transcript extractor driver",
+      "path": "drivers/yt-dlp.toml",
+      "requires": [
+        "yt-dlp"
+      ],
+      "sha256": "64bf20ba995a30b49b127b2305120c428fd540e0e34cd40fd1d6f0be4391e470"
+    },
+    {
+      "id": "zellij",
+      "scheme": "zellij://",
+      "category": "desktop",
+      "summary": "Zellij Rust terminal workspace driver",
+      "path": "drivers/zellij.toml",
+      "requires": [
+        "zellij"
+      ],
+      "sha256": "e32849aa8a4066fdb4538e817b95905a5fec419f834f6f733c49fbcba984d624"
+    },
+    {
+      "id": "zendesk",
+      "scheme": "zendesk://",
+      "category": "comms",
+      "summary": "Zendesk Support REST API driver for tickets & replies",
+      "path": "drivers/zendesk.toml",
+      "requires": [
+        "curl",
+        "$ZENDESK_URL",
+        "$ZENDESK_AUTH"
+      ],
+      "sha256": "303c7be786c5c9308292a2fe7ee914d7f7f92d2fe82f12d4438bb44ec955866a"
+    },
+    {
+      "id": "zfs",
+      "scheme": "zfs://",
+      "category": "storage",
+      "summary": "OpenZFS pool health, datasets & instant snapshots driver",
+      "path": "drivers/zfs.toml",
+      "requires": [
+        "zfs"
+      ],
+      "sha256": "aa91580f3e2140c046986731870a8402a407fc3ca3d74672b02d94c251c80236"
+    },
+    {
+      "id": "zig",
+      "scheme": "zig://",
+      "category": "code",
+      "summary": "Zig compiler build & test CLI driver",
+      "path": "drivers/zig.toml",
+      "requires": [
+        "zig"
+      ],
+      "sha256": "de7469e92a4f8e9beb6ea38fbe6752e2e7b827a02b0eb7a949e06e64f3f29b0a"
+    },
+    {
+      "id": "zoom",
+      "scheme": "zoom://",
+      "category": "comms",
+      "summary": "Zoom REST API driver for upcoming meetings",
+      "path": "drivers/zoom.toml",
+      "requires": [
+        "curl",
+        "$ZOOM_ACCESS_TOKEN"
+      ],
+      "sha256": "b8fcc7f71051cb5aa3bdc2f61b16bf16028a93415bfd490a5ecbe9bcba24014f"
     }
   ],
   "hubs": [

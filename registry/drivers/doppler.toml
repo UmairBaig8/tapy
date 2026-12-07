@@ -1,0 +1,24 @@
+# tapy Community Driver: doppler (doppler://)
+# Category: security
+# Requires: doppler
+# Install:  tapy drivers install doppler
+
+name = "doppler"
+scheme = "doppler://"
+summary = "Doppler secrets manager CLI driver (key names & configs)"
+introspect = "doppler me && doppler projects"
+
+[actions.projects]
+tier = "read"
+description = "List Doppler projects"
+cmd = "doppler projects"
+
+[actions.configs]
+tier = "read"
+description = "List configs for project in target"
+cmd = "doppler configs --project \"$TAPY_TARGET\""
+
+[actions.keys]
+tier = "read"
+description = "List secret key names (no values) for project target"
+cmd = "doppler secrets --only-names --project \"$TAPY_TARGET\""

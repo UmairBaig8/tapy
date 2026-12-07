@@ -1,0 +1,29 @@
+# tapy Community Driver: jj (jj://)
+# Category: code
+# Requires: jj
+# Install:  tapy drivers install jj
+
+name = "jj"
+scheme = "jj://"
+summary = "Jujutsu (jj) next-gen VCS driver for status, log & undo"
+introspect = "jj --version && jj status"
+
+[actions.status]
+tier = "read"
+description = "Show Jujutsu working-copy status"
+cmd = "jj status"
+
+[actions.log]
+tier = "read"
+description = "Show Jujutsu commit graph"
+cmd = "jj log --limit 15"
+
+[actions.diff]
+tier = "read"
+description = "Show current Jujutsu diff"
+cmd = "jj diff"
+
+[actions.undo]
+tier = "mutate"
+description = "Undo last Jujutsu operation"
+cmd = "jj undo"

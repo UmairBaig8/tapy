@@ -1,0 +1,19 @@
+# tapy Community Driver: zellij (zellij://)
+# Category: desktop
+# Requires: zellij
+# Install:  tapy drivers install zellij
+
+name = "zellij"
+scheme = "zellij://"
+summary = "Zellij Rust terminal workspace driver"
+introspect = "zellij list-sessions"
+
+[actions.sessions]
+tier = "read"
+description = "List active Zellij sessions"
+cmd = "zellij list-sessions"
+
+[actions.kill_session]
+tier = "destructive"
+description = "Kill Zellij session named in target"
+cmd = "zellij kill-session \"$TAPY_TARGET\""

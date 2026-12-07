@@ -1,0 +1,14 @@
+# tapy Community Driver: raycast (raycast://)
+# Category: desktop
+# Requires: open
+# Install:  tapy drivers install raycast
+
+name = "raycast"
+scheme = "raycast://"
+summary = "macOS Raycast deep-link command launcher driver"
+introspect = "test -d \"/Applications/Raycast.app\" && echo \"Raycast installed\" || echo \"Raycast not found\""
+
+[actions.open]
+tier = "mutate"
+description = "Open Raycast deep link path in target (e.g. extensions/...)"
+cmd = "open \"raycast://$TAPY_TARGET\""

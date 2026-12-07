@@ -1,0 +1,29 @@
+# tapy Community Driver: mongodb (mongo://)
+# Category: data
+# Requires: mongosh
+# Install:  tapy drivers install mongodb
+
+name = "mongodb"
+scheme = "mongo://"
+summary = "MongoDB Shell (mongosh) driver for collections, stats & queries"
+introspect = "mongosh \"${TAPY_TARGET:-mongodb://127.0.0.1:27017}\" --quiet --eval \"db.adminCommand({listDatabases:1}).databases.map(d=>d.name)\""
+
+[actions.collections]
+tier = "read"
+description = "List collections in target Mongo URI"
+cmd = "mongosh \"$TAPY_TARGET\" --quiet --eval \"db.getCollectionNames()\""
+
+[actions.stats]
+tier = "read"
+description = "Show database stats for target URI"
+cmd = "mongosh \"$TAPY_TARGET\" --quiet --eval \"db.stats()\""
+
+[actions.eval]
+tier = "mutate"
+description = "Evaluate mongosh JS snippet in payload"
+cmd = "mongosh \"$TAPY_TARGET\" --quiet --eval \"$TAPY_PAYLOAD\""
+
+[actions.drop_collection]
+tier = "destructive"
+description = "Drop collection named in payload"
+cmd = "mongosh \"$TAPY_TARGET\" --quiet --eval \"db.getCollection(process.env.TAPY_PAYLOAD).drop()\""

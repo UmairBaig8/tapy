@@ -1,0 +1,24 @@
+# tapy Community Driver: dotnet (dotnet://)
+# Category: code
+# Requires: dotnet
+# Install:  tapy drivers install dotnet
+
+name = "dotnet"
+scheme = "dotnet://"
+summary = ".NET SDK solution build, test & package audit driver"
+introspect = "dotnet --version"
+
+[actions.outdated]
+tier = "read"
+description = "List outdated NuGet packages"
+cmd = "dotnet list package --outdated"
+
+[actions.test]
+tier = "read"
+description = "Run .NET unit tests"
+cmd = "dotnet test --nologo"
+
+[actions.build]
+tier = "mutate"
+description = "Build .NET solution"
+cmd = "dotnet build --nologo"

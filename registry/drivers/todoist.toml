@@ -1,0 +1,24 @@
+# tapy Community Driver: todoist (todoist://)
+# Category: issues
+# Requires: curl, $TODOIST_API_TOKEN
+# Install:  tapy drivers install todoist
+
+name = "todoist"
+scheme = "todoist://"
+summary = "Todoist REST API v2 driver for projects & active tasks"
+introspect = "test -n \"$TODOIST_API_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $TODOIST_API_TOKEN\" \"https://api.todoist.com/rest/v2/projects\" | head -c 500 || echo \"Set TODOIST_API_TOKEN\""
+
+[actions.projects]
+tier = "read"
+description = "List Todoist projects"
+cmd = "curl -fsSL -H \"Authorization: Bearer $TODOIST_API_TOKEN\" \"https://api.todoist.com/rest/v2/projects\""
+
+[actions.tasks]
+tier = "read"
+description = "List active Todoist tasks"
+cmd = "curl -fsSL -H \"Authorization: Bearer $TODOIST_API_TOKEN\" \"https://api.todoist.com/rest/v2/tasks\" | head -c 1500"
+
+[actions.add]
+tier = "mutate"
+description = "Create a Todoist task with content in payload"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $TODOIST_API_TOKEN\" -H \"Content-Type: application/json\" \"https://api.todoist.com/rest/v2/tasks\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"content\\\":os.environ[\\\"TAPY_PAYLOAD\\\"]}))\")\""

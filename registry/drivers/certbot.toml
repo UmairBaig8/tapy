@@ -1,0 +1,24 @@
+# tapy Community Driver: certbot (certbot://)
+# Category: security
+# Requires: certbot
+# Install:  tapy drivers install certbot
+
+name = "certbot"
+scheme = "certbot://"
+summary = "Let's Encrypt Certbot TLS certificate status & renewal driver"
+introspect = "certbot certificates"
+
+[actions.certificates]
+tier = "read"
+description = "List managed Let's Encrypt TLS certificates & expiry"
+cmd = "certbot certificates"
+
+[actions.dry_run]
+tier = "read"
+description = "Test certificate renewal (dry run)"
+cmd = "certbot renew --dry-run"
+
+[actions.renew]
+tier = "mutate"
+description = "Renew expiring Let's Encrypt certificates"
+cmd = "certbot renew"

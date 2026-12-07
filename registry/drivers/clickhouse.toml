@@ -1,0 +1,24 @@
+# tapy Community Driver: clickhouse (clickhouse://)
+# Category: data
+# Requires: clickhouse-client
+# Install:  tapy drivers install clickhouse
+
+name = "clickhouse"
+scheme = "clickhouse://"
+summary = "ClickHouse analytical database CLI driver"
+introspect = "clickhouse-client --host \"${TAPY_TARGET:-127.0.0.1}\" --query \"SELECT version()\""
+
+[actions.tables]
+tier = "read"
+description = "List tables in ClickHouse"
+cmd = "clickhouse-client --host \"${TAPY_TARGET:-127.0.0.1}\" --query \"SHOW TABLES\""
+
+[actions.query]
+tier = "read"
+description = "Run SELECT query in payload"
+cmd = "clickhouse-client --host \"${TAPY_TARGET:-127.0.0.1}\" --query \"$TAPY_PAYLOAD\""
+
+[actions.exec]
+tier = "mutate"
+description = "Execute DDL/DML statement in payload"
+cmd = "clickhouse-client --host \"${TAPY_TARGET:-127.0.0.1}\" --query \"$TAPY_PAYLOAD\""

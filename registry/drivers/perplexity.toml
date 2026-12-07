@@ -1,0 +1,14 @@
+# tapy Community Driver: perplexity (pplx://)
+# Category: research
+# Requires: curl, $PERPLEXITY_API_KEY
+# Install:  tapy drivers install perplexity
+
+name = "perplexity"
+scheme = "pplx://"
+summary = "Perplexity Sonar grounded search REST API driver"
+introspect = "test -n \"$PERPLEXITY_API_KEY\" && echo \"Perplexity API configured\" || echo \"Set PERPLEXITY_API_KEY\""
+
+[actions.ask]
+tier = "read"
+description = "Ask Perplexity Sonar a grounded question in payload"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $PERPLEXITY_API_KEY\" -H \"Content-Type: application/json\" \"https://api.perplexity.ai/chat/completions\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"model\\\":\\\"sonar\\\",\\\"messages\\\":[{\\\"role\\\":\\\"user\\\",\\\"content\\\":os.environ[\\\"TAPY_PAYLOAD\\\"]}]}))\" )\""

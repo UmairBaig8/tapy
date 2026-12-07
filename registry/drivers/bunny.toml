@@ -1,0 +1,24 @@
+# tapy Community Driver: bunny (bunny://)
+# Category: cloud
+# Requires: curl, $BUNNY_API_KEY
+# Install:  tapy drivers install bunny
+
+name = "bunny"
+scheme = "bunny://"
+summary = "Bunny.net REST API driver for Pull Zones, Storage & cache purges"
+introspect = "test -n \"$BUNNY_API_KEY\" && curl -fsSL -H \"AccessKey: $BUNNY_API_KEY\" \"https://api.bunny.net/pullzone\" | head -c 500 || echo \"Set BUNNY_API_KEY\""
+
+[actions.zones]
+tier = "read"
+description = "List Bunny Pull Zones"
+cmd = "curl -fsSL -H \"AccessKey: $BUNNY_API_KEY\" \"https://api.bunny.net/pullzone\""
+
+[actions.purge]
+tier = "mutate"
+description = "Purge Pull Zone ID in target"
+cmd = "curl -fsSL -X POST -H \"AccessKey: $BUNNY_API_KEY\" \"https://api.bunny.net/pullzone/$TAPY_TARGET/purgeCache\""
+
+[actions.delete_zone]
+tier = "destructive"
+description = "Delete Pull Zone ID in target"
+cmd = "curl -fsSL -X DELETE -H \"AccessKey: $BUNNY_API_KEY\" \"https://api.bunny.net/pullzone/$TAPY_TARGET\""

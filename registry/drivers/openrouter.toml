@@ -1,0 +1,19 @@
+# tapy Community Driver: openrouter (openrouter://)
+# Category: ai
+# Requires: curl, $OPENROUTER_API_KEY
+# Install:  tapy drivers install openrouter
+
+name = "openrouter"
+scheme = "openrouter://"
+summary = "OpenRouter REST API driver for credits, keys & model routing"
+introspect = "test -n \"$OPENROUTER_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $OPENROUTER_API_KEY\" \"https://openrouter.ai/api/v1/auth/key\" || echo \"Set OPENROUTER_API_KEY\""
+
+[actions.credits]
+tier = "read"
+description = "Check OpenRouter credit balance & usage"
+cmd = "curl -fsSL -H \"Authorization: Bearer $OPENROUTER_API_KEY\" \"https://openrouter.ai/api/v1/credits\""
+
+[actions.models]
+tier = "read"
+description = "List top OpenRouter models"
+cmd = "curl -fsSL \"https://openrouter.ai/api/v1/models\" | python3 -c \"import sys,json; print(\"\\n\".join(m[\"id\"] for m in json.load(sys.stdin)[\"data\"][:25]))\""

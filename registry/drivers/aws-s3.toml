@@ -1,0 +1,29 @@
+# tapy Community Driver: aws-s3 (s3://)
+# Category: storage
+# Requires: aws
+# Install:  tapy drivers install aws-s3
+
+name = "aws-s3"
+scheme = "s3://"
+summary = "AWS S3 CLI driver for buckets, listing & sync"
+introspect = "aws s3 ls"
+
+[actions.ls]
+tier = "read"
+description = "List S3 buckets or objects at s3:// path in target"
+cmd = "aws s3 ls \"s3://$TAPY_TARGET\""
+
+[actions.du]
+tier = "read"
+description = "Summarize total size of bucket/prefix in target"
+cmd = "aws s3 ls \"s3://$TAPY_TARGET\" --recursive --human-readable --summarize | tail -n 3"
+
+[actions.cp]
+tier = "mutate"
+description = "Copy local path in payload to s3:// target"
+cmd = "aws s3 cp \"$TAPY_PAYLOAD\" \"s3://$TAPY_TARGET\""
+
+[actions.rm]
+tier = "destructive"
+description = "Remove object at s3:// target"
+cmd = "aws s3 rm \"s3://$TAPY_TARGET\""

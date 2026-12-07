@@ -1,0 +1,24 @@
+# tapy Community Driver: aerospace (aerospace://)
+# Category: desktop
+# Requires: aerospace
+# Install:  tapy drivers install aerospace
+
+name = "aerospace"
+scheme = "aerospace://"
+summary = "AeroSpace i3-like macOS tiling window manager CLI driver"
+introspect = "aerospace list-workspaces --all"
+
+[actions.workspaces]
+tier = "read"
+description = "List AeroSpace workspaces"
+cmd = "aerospace list-workspaces --all"
+
+[actions.windows]
+tier = "read"
+description = "List windows in focused or target workspace"
+cmd = "aerospace list-windows ${TAPY_TARGET:+--workspace \"$TAPY_TARGET\"} --all"
+
+[actions.focus]
+tier = "mutate"
+description = "Switch to AeroSpace workspace target"
+cmd = "aerospace workspace \"$TAPY_TARGET\""

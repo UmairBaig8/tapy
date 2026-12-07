@@ -1,0 +1,24 @@
+# tapy Community Driver: drizzle (drizzle://)
+# Category: data
+# Requires: npx
+# Install:  tapy drivers install drizzle
+
+name = "drizzle"
+scheme = "drizzle://"
+summary = "Drizzle Kit TypeScript SQL migration CLI driver"
+introspect = "npx drizzle-kit --version"
+
+[actions.check]
+tier = "read"
+description = "Check Drizzle migration consistency"
+cmd = "npx drizzle-kit check"
+
+[actions.generate]
+tier = "mutate"
+description = "Generate SQL migrations from Drizzle schema"
+cmd = "npx drizzle-kit generate"
+
+[actions.push]
+tier = "mutate"
+description = "Push Drizzle schema directly to DB"
+cmd = "npx drizzle-kit push"

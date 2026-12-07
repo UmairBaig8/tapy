@@ -1,0 +1,29 @@
+# tapy Community Driver: blueutil (bluetooth://)
+# Category: desktop
+# Requires: blueutil
+# Install:  tapy drivers install blueutil
+
+name = "blueutil"
+scheme = "bluetooth://"
+summary = "macOS Bluetooth device power & paired devices CLI driver (blueutil)"
+introspect = "blueutil --paired"
+
+[actions.paired]
+tier = "read"
+description = "List paired Bluetooth devices"
+cmd = "blueutil --paired"
+
+[actions.connected]
+tier = "read"
+description = "List currently connected Bluetooth devices"
+cmd = "blueutil --connected"
+
+[actions.connect]
+tier = "mutate"
+description = "Connect to Bluetooth MAC address in target"
+cmd = "blueutil --connect \"$TAPY_TARGET\""
+
+[actions.disconnect]
+tier = "mutate"
+description = "Disconnect Bluetooth MAC address in target"
+cmd = "blueutil --disconnect \"$TAPY_TARGET\""

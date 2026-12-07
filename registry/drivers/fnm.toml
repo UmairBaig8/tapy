@@ -1,0 +1,19 @@
+# tapy Community Driver: fnm (fnm://)
+# Category: desktop
+# Requires: fnm
+# Install:  tapy drivers install fnm
+
+name = "fnm"
+scheme = "fnm://"
+summary = "fnm fast Rust Node.js version manager driver"
+introspect = "fnm list"
+
+[actions.list]
+tier = "read"
+description = "List installed Node.js versions"
+cmd = "fnm list"
+
+[actions.install]
+tier = "mutate"
+description = "Install Node.js version in target"
+cmd = "fnm install \"$TAPY_TARGET\""

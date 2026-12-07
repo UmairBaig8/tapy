@@ -1,0 +1,29 @@
+# tapy Community Driver: lima (lima://)
+# Category: infra
+# Requires: limactl
+# Install:  tapy drivers install lima
+
+name = "lima"
+scheme = "lima://"
+summary = "Lima Linux virtual machines on macOS driver (limactl)"
+introspect = "limactl list"
+
+[actions.list]
+tier = "read"
+description = "List Lima VMs"
+cmd = "limactl list"
+
+[actions.start]
+tier = "mutate"
+description = "Start Lima VM in target"
+cmd = "limactl start \"${TAPY_TARGET:-default}\""
+
+[actions.stop]
+tier = "mutate"
+description = "Stop Lima VM in target"
+cmd = "limactl stop \"${TAPY_TARGET:-default}\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Lima VM in target"
+cmd = "limactl delete --force \"$TAPY_TARGET\""

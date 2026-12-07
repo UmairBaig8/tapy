@@ -1,0 +1,19 @@
+# tapy Community Driver: smartctl (smart://)
+# Category: desktop
+# Requires: smartctl
+# Install:  tapy drivers install smartctl
+
+name = "smartctl"
+scheme = "smart://"
+summary = "S.M.A.R.T. SSD/HDD disk health & wear inspection driver"
+introspect = "smartctl --scan"
+
+[actions.scan]
+tier = "read"
+description = "List physical disks supporting SMART"
+cmd = "smartctl --scan"
+
+[actions.health]
+tier = "read"
+description = "Check SMART health & wear stats for disk target"
+cmd = "smartctl -H -A \"$TAPY_TARGET\""

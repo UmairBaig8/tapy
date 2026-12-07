@@ -1,0 +1,19 @@
+# tapy Community Driver: openai (openai://)
+# Category: ai
+# Requires: curl, $OPENAI_API_KEY
+# Install:  tapy drivers install openai
+
+name = "openai"
+scheme = "openai://"
+summary = "OpenAI REST API driver for models, batches & fine-tunes"
+introspect = "test -n \"$OPENAI_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $OPENAI_API_KEY\" \"https://api.openai.com/v1/models\" | head -c 500 || echo \"Set OPENAI_API_KEY\""
+
+[actions.models]
+tier = "read"
+description = "List available OpenAI models"
+cmd = "curl -fsSL -H \"Authorization: Bearer $OPENAI_API_KEY\" \"https://api.openai.com/v1/models\" | python3 -c \"import sys,json; print(\"\\n\".join(m[\"id\"] for m in json.load(sys.stdin)[\"data\"][:30]))\""
+
+[actions.batches]
+tier = "read"
+description = "List recent OpenAI Batch API jobs"
+cmd = "curl -fsSL -H \"Authorization: Bearer $OPENAI_API_KEY\" \"https://api.openai.com/v1/batches?limit=10\""

@@ -1,10 +1,11 @@
-# tapy Community Driver: Google Cloud CLI (`gcp://`)
-# Install: tapy drivers install gcp
-# Requires: gcloud CLI (`brew install --cask google-cloud-sdk`)
+# tapy Community Driver: gcp (gcp://)
+# Category: cloud
+# Requires: gcloud
+# Install:  tapy drivers install gcp
 
 name = "gcp"
 scheme = "gcp://"
-summary = "Google Cloud (gcloud) driver for projects, Compute Engine, Cloud Run & logs"
+summary = "Google Cloud (gcloud) driver for projects, VMs, Cloud Run & logs"
 introspect = "gcloud config list --format='table(core.account,core.project,compute.region)'"
 
 [actions.projects]
@@ -24,10 +25,10 @@ cmd = "gcloud run services list"
 
 [actions.logs]
 tier = "read"
-description = "Read recent Cloud Logging entries (payload: optional filter)"
-cmd = 'gcloud logging read "${TAPY_PAYLOAD:-severity>=ERROR}" --limit=15 --format="table(timestamp,severity,textPayload)"'
+description = "Read Cloud Logging entries"
+cmd = "gcloud logging read \"${TAPY_PAYLOAD:-severity>=ERROR}\" --limit=15"
 
 [actions.delete_service]
 tier = "destructive"
-description = "Delete a Cloud Run service named in target (requires CONFIRM)"
-cmd = 'gcloud run services delete "$TAPY_TARGET" --quiet'
+description = "Delete Cloud Run service in target"
+cmd = "gcloud run services delete \"$TAPY_TARGET\" --quiet"

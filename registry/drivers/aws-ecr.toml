@@ -1,0 +1,19 @@
+# tapy Community Driver: aws-ecr (ecr://)
+# Category: code
+# Requires: aws
+# Install:  tapy drivers install aws-ecr
+
+name = "aws-ecr"
+scheme = "ecr://"
+summary = "AWS ECR container registry repositories & image tags driver"
+introspect = "aws ecr describe-repositories --query 'repositories[].repositoryName' --output table"
+
+[actions.repos]
+tier = "read"
+description = "List ECR repositories"
+cmd = "aws ecr describe-repositories --query 'repositories[].repositoryName' --output table"
+
+[actions.images]
+tier = "read"
+description = "List tagged images in repo target"
+cmd = "aws ecr list-images --repository-name \"$TAPY_TARGET\" --filter tagStatus=TAGGED"

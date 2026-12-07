@@ -1,0 +1,14 @@
+# tapy Community Driver: ticktick (ticktick://)
+# Category: issues
+# Requires: curl, $TICKTICK_TOKEN
+# Install:  tapy drivers install ticktick
+
+name = "ticktick"
+scheme = "ticktick://"
+summary = "TickTick Open API driver for projects & task creation"
+introspect = "test -n \"$TICKTICK_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $TICKTICK_TOKEN\" \"https://api.ticktick.com/open/v1/project\" | head -c 500 || echo \"Set TICKTICK_TOKEN\""
+
+[actions.projects]
+tier = "read"
+description = "List TickTick projects"
+cmd = "curl -fsSL -H \"Authorization: Bearer $TICKTICK_TOKEN\" \"https://api.ticktick.com/open/v1/project\""

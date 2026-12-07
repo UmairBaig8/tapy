@@ -1,0 +1,24 @@
+# tapy Community Driver: chroma (chroma://)
+# Category: data
+# Requires: curl
+# Install:  tapy drivers install chroma
+
+name = "chroma"
+scheme = "chroma://"
+summary = "ChromaDB vector database REST API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8000}/api/v1/heartbeat\""
+
+[actions.heartbeat]
+tier = "read"
+description = "Check Chroma server heartbeat"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8000}/api/v1/heartbeat\""
+
+[actions.collections]
+tier = "read"
+description = "List Chroma collections"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8000}/api/v1/collections\""
+
+[actions.delete_collection]
+tier = "destructive"
+description = "Delete collection named in payload"
+cmd = "curl -fsSL -X DELETE \"http://${TAPY_TARGET:-127.0.0.1:8000}/api/v1/collections/$TAPY_PAYLOAD\""

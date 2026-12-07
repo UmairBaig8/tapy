@@ -1,0 +1,14 @@
+# tapy Community Driver: imap-check (imap://)
+# Category: network
+# Requires: openssl
+# Install:  tapy drivers install imap-check
+
+name = "imap-check"
+scheme = "imap://"
+summary = "IMAPS server TLS certificate & capability probe driver"
+introspect = "echo \"IMAPS probe ready — run: tapy act imap://imap.gmail.com:993 cert\""
+
+[actions.cert]
+tier = "read"
+description = "Inspect IMAPS TLS certificate on host:port target"
+cmd = "echo \". LOGOUT\" | openssl s_client -connect \"$TAPY_TARGET\" 2>/dev/null | openssl x509 -noout -subject -issuer -dates"

@@ -1,0 +1,19 @@
+# tapy Community Driver: obsidian (obsidian://)
+# Category: desktop
+# Requires: rg
+# Install:  tapy drivers install obsidian
+
+name = "obsidian"
+scheme = "obsidian://"
+summary = "Obsidian local Markdown vault search & daily note driver"
+introspect = "test -d \"${OBSIDIAN_VAULT:-$TAPY_TARGET}\" && ls \"${OBSIDIAN_VAULT:-$TAPY_TARGET}\" | head -n 20 || echo \"Set OBSIDIAN_VAULT or pass vault path in target\""
+
+[actions.search]
+tier = "read"
+description = "Search notes in vault for payload query"
+cmd = "rg -n -i --max-count 5 \"$TAPY_PAYLOAD\" \"${OBSIDIAN_VAULT:-$TAPY_TARGET}\""
+
+[actions.recent]
+tier = "read"
+description = "List 15 most recently modified Markdown notes"
+cmd = "find \"${OBSIDIAN_VAULT:-$TAPY_TARGET}\" -name \"*.md\" -type f -print0 | xargs -0 ls -t | head -n 15"

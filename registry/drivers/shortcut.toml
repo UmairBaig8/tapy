@@ -1,0 +1,19 @@
+# tapy Community Driver: shortcut (shortcut://)
+# Category: issues
+# Requires: curl, $SHORTCUT_TOKEN
+# Install:  tapy drivers install shortcut
+
+name = "shortcut"
+scheme = "shortcut://"
+summary = "Shortcut (Clubhouse) REST API driver for epics & stories"
+introspect = "test -n \"$SHORTCUT_TOKEN\" && curl -fsSL -H \"Shortcut-Token: $SHORTCUT_TOKEN\" \"https://api.app.shortcut.com/api/v3/member\" | head -c 400 || echo \"Set SHORTCUT_TOKEN\""
+
+[actions.search]
+tier = "read"
+description = "Search Shortcut stories by query in payload"
+cmd = "curl -fsSL -G -H \"Shortcut-Token: $SHORTCUT_TOKEN\" \"https://api.app.shortcut.com/api/v3/search/stories\" --data-urlencode \"query=${TAPY_PAYLOAD:-is:story}\" --data-urlencode \"page_size=10\""
+
+[actions.story]
+tier = "read"
+description = "Fetch Shortcut story ID in target"
+cmd = "curl -fsSL -H \"Shortcut-Token: $SHORTCUT_TOKEN\" \"https://api.app.shortcut.com/api/v3/stories/$TAPY_TARGET\""

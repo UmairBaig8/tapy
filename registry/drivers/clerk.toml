@@ -1,0 +1,24 @@
+# tapy Community Driver: clerk (clerk://)
+# Category: security
+# Requires: curl, $CLERK_SECRET_KEY
+# Install:  tapy drivers install clerk
+
+name = "clerk"
+scheme = "clerk://"
+summary = "Clerk Auth REST API driver for users, orgs & sessions"
+introspect = "test -n \"$CLERK_SECRET_KEY\" && curl -fsSL -H \"Authorization: Bearer $CLERK_SECRET_KEY\" \"https://api.clerk.com/v1/users/count\" || echo \"Set CLERK_SECRET_KEY\""
+
+[actions.count]
+tier = "read"
+description = "Count registered Clerk users"
+cmd = "curl -fsSL -H \"Authorization: Bearer $CLERK_SECRET_KEY\" \"https://api.clerk.com/v1/users/count\""
+
+[actions.users]
+tier = "read"
+description = "List recent Clerk users"
+cmd = "curl -fsSL -H \"Authorization: Bearer $CLERK_SECRET_KEY\" \"https://api.clerk.com/v1/users?limit=10\""
+
+[actions.revoke_session]
+tier = "destructive"
+description = "Revoke Clerk session ID in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $CLERK_SECRET_KEY\" \"https://api.clerk.com/v1/sessions/$TAPY_TARGET/revoke\""

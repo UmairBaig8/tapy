@@ -1,0 +1,14 @@
+# tapy Community Driver: kustomize (kustomize://)
+# Category: infra
+# Requires: kustomize
+# Install:  tapy drivers install kustomize
+
+name = "kustomize"
+scheme = "kustomize://"
+summary = "Kustomize Kubernetes manifest overlay renderer driver"
+introspect = "kustomize version"
+
+[actions.build]
+tier = "read"
+description = "Render Kustomize manifests in target directory"
+cmd = "kustomize build \"${TAPY_TARGET:-.}\""

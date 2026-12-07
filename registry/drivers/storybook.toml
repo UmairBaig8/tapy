@@ -1,0 +1,14 @@
+# tapy Community Driver: storybook (storybook://)
+# Category: design
+# Requires: npx
+# Install:  tapy drivers install storybook
+
+name = "storybook"
+scheme = "storybook://"
+summary = "Storybook UI component workbench CLI driver"
+introspect = "npx storybook --version"
+
+[actions.build]
+tier = "mutate"
+description = "Build static Storybook bundle"
+cmd = "npx storybook build"

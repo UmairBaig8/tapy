@@ -1,0 +1,14 @@
+# tapy Community Driver: unity (unity://)
+# Category: build
+# Requires: unityhub
+# Install:  tapy drivers install unity
+
+name = "unity"
+scheme = "unity://"
+summary = "Unity Hub installed editors & projects inspection driver"
+introspect = "unityhub -- --headless editors -i"
+
+[actions.editors]
+tier = "read"
+description = "List installed Unity Editor versions"
+cmd = "unityhub -- --headless editors -i"

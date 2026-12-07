@@ -1,0 +1,19 @@
+# tapy Community Driver: weather (weather://)
+# Category: research
+# Requires: curl
+# Install:  tapy drivers install weather
+
+name = "weather"
+scheme = "weather://"
+summary = "wttr.in live weather & forecast driver (zero auth)"
+introspect = "curl -fsSL \"https://wttr.in/${TAPY_TARGET:-}?format=3\""
+
+[actions.now]
+tier = "read"
+description = "Current 1-line weather for city in target"
+cmd = "curl -fsSL \"https://wttr.in/$TAPY_TARGET?format=3\""
+
+[actions.forecast]
+tier = "read"
+description = "Compact 3-day forecast for city in target"
+cmd = "curl -fsSL \"https://wttr.in/$TAPY_TARGET?0&T\""

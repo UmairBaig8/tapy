@@ -1,0 +1,24 @@
+# tapy Community Driver: sanity (sanity://)
+# Category: cms
+# Requires: sanity
+# Install:  tapy drivers install sanity
+
+name = "sanity"
+scheme = "sanity://"
+summary = "Sanity headless CMS CLI driver for datasets & GROQ queries"
+introspect = "sanity --version && sanity projects list"
+
+[actions.datasets]
+tier = "read"
+description = "List Sanity datasets"
+cmd = "sanity dataset list"
+
+[actions.query]
+tier = "read"
+description = "Run GROQ query in payload"
+cmd = "sanity documents query \"$TAPY_PAYLOAD\""
+
+[actions.delete_dataset]
+tier = "destructive"
+description = "Delete Sanity dataset named in target"
+cmd = "sanity dataset delete \"$TAPY_TARGET\" --force"

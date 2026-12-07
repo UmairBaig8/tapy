@@ -1,0 +1,14 @@
+# tapy Community Driver: smtp-check (smtp://)
+# Category: network
+# Requires: openssl
+# Install:  tapy drivers install smtp-check
+
+name = "smtp-check"
+scheme = "smtp://"
+summary = "SMTP / STARTTLS mail server banner & certificate probe driver"
+introspect = "echo \"SMTP probe ready — run: tapy act smtp://smtp.gmail.com:587 cert\""
+
+[actions.cert]
+tier = "read"
+description = "Inspect STARTTLS certificate on SMTP host:port target"
+cmd = "echo QUIT | openssl s_client -starttls smtp -connect \"$TAPY_TARGET\" 2>/dev/null | openssl x509 -noout -subject -issuer -dates"

@@ -1,0 +1,19 @@
+# tapy Community Driver: tailscale-funnel (funnel://)
+# Category: network
+# Requires: tailscale
+# Install:  tapy drivers install tailscale-funnel
+
+name = "tailscale-funnel"
+scheme = "funnel://"
+summary = "Tailscale Serve & Funnel HTTPS ingress inspection driver"
+introspect = "tailscale funnel status"
+
+[actions.status]
+tier = "read"
+description = "Show active Tailscale Funnel & Serve routes"
+cmd = "tailscale funnel status"
+
+[actions.reset]
+tier = "destructive"
+description = "Reset all Tailscale Funnel routes"
+cmd = "tailscale funnel reset"

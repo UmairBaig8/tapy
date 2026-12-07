@@ -1,0 +1,34 @@
+# tapy Community Driver: minikube (minikube://)
+# Category: infra
+# Requires: minikube
+# Install:  tapy drivers install minikube
+
+name = "minikube"
+scheme = "minikube://"
+summary = "Minikube local Kubernetes cluster driver"
+introspect = "minikube status"
+
+[actions.status]
+tier = "read"
+description = "Show Minikube status"
+cmd = "minikube status"
+
+[actions.services]
+tier = "read"
+description = "List exposed Minikube services"
+cmd = "minikube service list"
+
+[actions.start]
+tier = "mutate"
+description = "Start Minikube cluster"
+cmd = "minikube start"
+
+[actions.stop]
+tier = "mutate"
+description = "Stop Minikube cluster"
+cmd = "minikube stop"
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Minikube cluster"
+cmd = "minikube delete"

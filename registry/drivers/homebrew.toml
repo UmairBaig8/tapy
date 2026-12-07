@@ -1,0 +1,34 @@
+# tapy Community Driver: homebrew (brew://)
+# Category: code
+# Requires: brew
+# Install:  tapy drivers install homebrew
+
+name = "homebrew"
+scheme = "brew://"
+summary = "Homebrew package & service manager CLI driver"
+introspect = "brew --version && brew list --formula | wc -l"
+
+[actions.outdated]
+tier = "read"
+description = "List outdated Homebrew formulae & casks"
+cmd = "brew outdated"
+
+[actions.services]
+tier = "read"
+description = "List Homebrew background services"
+cmd = "brew services list"
+
+[actions.install]
+tier = "mutate"
+description = "Install Homebrew formula in target"
+cmd = "brew install \"$TAPY_TARGET\""
+
+[actions.upgrade]
+tier = "mutate"
+description = "Upgrade Homebrew formula in target"
+cmd = "brew upgrade \"$TAPY_TARGET\""
+
+[actions.uninstall]
+tier = "destructive"
+description = "Uninstall Homebrew formula in target"
+cmd = "brew uninstall \"$TAPY_TARGET\""

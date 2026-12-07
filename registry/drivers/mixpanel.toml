@@ -1,0 +1,14 @@
+# tapy Community Driver: mixpanel (mixpanel://)
+# Category: observability
+# Requires: curl, $MIXPANEL_AUTH
+# Install:  tapy drivers install mixpanel
+
+name = "mixpanel"
+scheme = "mixpanel://"
+summary = "Mixpanel Query API driver for top events & segmentation"
+introspect = "test -n \"$MIXPANEL_AUTH\" && curl -fsSL -u \"$MIXPANEL_AUTH\" \"https://mixpanel.com/api/query/events/names?type=general&limit=15\" || echo \"Set MIXPANEL_AUTH (service_user:secret)\""
+
+[actions.events]
+tier = "read"
+description = "List top tracked Mixpanel event names"
+cmd = "curl -fsSL -u \"$MIXPANEL_AUTH\" \"https://mixpanel.com/api/query/events/names?type=general&limit=20\""

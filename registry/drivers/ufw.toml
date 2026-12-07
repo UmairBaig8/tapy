@@ -1,0 +1,24 @@
+# tapy Community Driver: ufw (ufw://)
+# Category: security
+# Requires: ufw
+# Install:  tapy drivers install ufw
+
+name = "ufw"
+scheme = "ufw://"
+summary = "Linux UFW host firewall status & rules inspection driver"
+introspect = "ufw status verbose"
+
+[actions.status]
+tier = "read"
+description = "Show UFW firewall status & numbered rules"
+cmd = "ufw status numbered"
+
+[actions.allow]
+tier = "mutate"
+description = "Allow port/proto in target"
+cmd = "ufw allow \"$TAPY_TARGET\""
+
+[actions.disable]
+tier = "destructive"
+description = "Disable UFW firewall"
+cmd = "ufw disable"

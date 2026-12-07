@@ -1,0 +1,24 @@
+# tapy Community Driver: paddle (paddle://)
+# Category: payments
+# Requires: curl, $PADDLE_API_KEY
+# Install:  tapy drivers install paddle
+
+name = "paddle"
+scheme = "paddle://"
+summary = "Paddle Billing REST API driver for products, subscriptions & transactions"
+introspect = "test -n \"$PADDLE_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $PADDLE_API_KEY\" \"https://api.paddle.com/products?per_page=10\" | head -c 500 || echo \"Set PADDLE_API_KEY\""
+
+[actions.products]
+tier = "read"
+description = "List Paddle products"
+cmd = "curl -fsSL -H \"Authorization: Bearer $PADDLE_API_KEY\" \"https://api.paddle.com/products?per_page=15\""
+
+[actions.subscriptions]
+tier = "read"
+description = "List active Paddle subscriptions"
+cmd = "curl -fsSL -H \"Authorization: Bearer $PADDLE_API_KEY\" \"https://api.paddle.com/subscriptions?per_page=15\""
+
+[actions.cancel]
+tier = "destructive"
+description = "Cancel subscription ID in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $PADDLE_API_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"effective_from\\\":\\\"next_billing_period\\\"}\" \"https://api.paddle.com/subscriptions/$TAPY_TARGET/cancel\""

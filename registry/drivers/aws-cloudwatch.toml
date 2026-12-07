@@ -1,0 +1,19 @@
+# tapy Community Driver: aws-cloudwatch (cw://)
+# Category: observability
+# Requires: aws
+# Install:  tapy drivers install aws-cloudwatch
+
+name = "aws-cloudwatch"
+scheme = "cw://"
+summary = "AWS CloudWatch Alarms & Logs tailing CLI driver"
+introspect = "aws cloudwatch describe-alarms --state-value ALARM --query 'MetricAlarms[].AlarmName' --output table"
+
+[actions.alarms]
+tier = "read"
+description = "List CloudWatch alarms currently in ALARM state"
+cmd = "aws cloudwatch describe-alarms --state-value ALARM --query 'MetricAlarms[].[AlarmName,StateReason]' --output table"
+
+[actions.tail]
+tier = "read"
+description = "Read recent logs from log group in target"
+cmd = "aws logs tail \"$TAPY_TARGET\" --since 15m --format short | tail -n 60"

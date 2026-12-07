@@ -1,0 +1,19 @@
+# tapy Community Driver: circleci (circleci://)
+# Category: code
+# Requires: circleci
+# Install:  tapy drivers install circleci
+
+name = "circleci"
+scheme = "circleci://"
+summary = "CircleCI CLI & API driver for config validation & pipelines"
+introspect = "circleci version"
+
+[actions.validate]
+tier = "read"
+description = "Validate .circleci/config.yml"
+cmd = "circleci config validate"
+
+[actions.pipelines]
+tier = "read"
+description = "List recent pipelines for org/repo in target"
+cmd = "curl -fsSL -H \"Circle-Token: $CIRCLE_TOKEN\" \"https://circleci.com/api/v2/project/gh/$TAPY_TARGET/pipeline\" | head -c 1200"

@@ -1,0 +1,19 @@
+# tapy Community Driver: betterstack (betterstack://)
+# Category: observability
+# Requires: curl, $BETTERSTACK_TOKEN
+# Install:  tapy drivers install betterstack
+
+name = "betterstack"
+scheme = "betterstack://"
+summary = "Better Stack Uptime REST API driver for monitors & incidents"
+introspect = "test -n \"$BETTERSTACK_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $BETTERSTACK_TOKEN\" \"https://uptime.betterstack.com/api/v2/monitors\" | head -c 500 || echo \"Set BETTERSTACK_TOKEN\""
+
+[actions.monitors]
+tier = "read"
+description = "List uptime monitors"
+cmd = "curl -fsSL -H \"Authorization: Bearer $BETTERSTACK_TOKEN\" \"https://uptime.betterstack.com/api/v2/monitors\""
+
+[actions.incidents]
+tier = "read"
+description = "List recent uptime incidents"
+cmd = "curl -fsSL -H \"Authorization: Bearer $BETTERSTACK_TOKEN\" \"https://uptime.betterstack.com/api/v2/incidents\""

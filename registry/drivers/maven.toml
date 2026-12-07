@@ -1,0 +1,24 @@
+# tapy Community Driver: maven (mvn://)
+# Category: build
+# Requires: mvn
+# Install:  tapy drivers install maven
+
+name = "maven"
+scheme = "mvn://"
+summary = "Apache Maven JVM build & dependency tree driver"
+introspect = "mvn --version | head -n 3"
+
+[actions.deps]
+tier = "read"
+description = "Print Maven dependency tree"
+cmd = "mvn dependency:tree -q"
+
+[actions.test]
+tier = "read"
+description = "Run Maven unit tests"
+cmd = "mvn test -q"
+
+[actions.package]
+tier = "mutate"
+description = "Package Maven artifact"
+cmd = "mvn package -DskipTests -q"

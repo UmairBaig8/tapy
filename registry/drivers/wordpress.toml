@@ -1,0 +1,29 @@
+# tapy Community Driver: wordpress (wp://)
+# Category: cms
+# Requires: wp
+# Install:  tapy drivers install wordpress
+
+name = "wordpress"
+scheme = "wp://"
+summary = "WP-CLI WordPress management driver for plugins, posts & cache"
+introspect = "wp --info && wp core version"
+
+[actions.plugins]
+tier = "read"
+description = "List installed WordPress plugins"
+cmd = "wp plugin list"
+
+[actions.posts]
+tier = "read"
+description = "List recent WordPress posts"
+cmd = "wp post list --posts_per_page=15"
+
+[actions.cache_flush]
+tier = "mutate"
+description = "Flush WordPress object cache"
+cmd = "wp cache flush"
+
+[actions.update_plugins]
+tier = "mutate"
+description = "Update all WordPress plugins"
+cmd = "wp plugin update --all"

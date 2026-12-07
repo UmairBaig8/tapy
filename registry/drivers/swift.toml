@@ -1,0 +1,24 @@
+# tapy Community Driver: swift (swift://)
+# Category: code
+# Requires: swift
+# Install:  tapy drivers install swift
+
+name = "swift"
+scheme = "swift://"
+summary = "Swift Package Manager build & test CLI driver"
+introspect = "swift --version | head -n 2"
+
+[actions.test]
+tier = "read"
+description = "Run Swift package tests"
+cmd = "swift test"
+
+[actions.build]
+tier = "mutate"
+description = "Build Swift package"
+cmd = "swift build"
+
+[actions.clean]
+tier = "destructive"
+description = "Clean Swift .build artifacts"
+cmd = "swift package clean"

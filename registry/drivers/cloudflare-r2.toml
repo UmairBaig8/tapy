@@ -1,0 +1,24 @@
+# tapy Community Driver: cloudflare-r2 (r2://)
+# Category: storage
+# Requires: wrangler
+# Install:  tapy drivers install cloudflare-r2
+
+name = "cloudflare-r2"
+scheme = "r2://"
+summary = "Cloudflare R2 object storage (wrangler r2) driver"
+introspect = "wrangler r2 bucket list"
+
+[actions.buckets]
+tier = "read"
+description = "List Cloudflare R2 buckets"
+cmd = "wrangler r2 bucket list"
+
+[actions.create]
+tier = "mutate"
+description = "Create R2 bucket named in target"
+cmd = "wrangler r2 bucket create \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete R2 bucket named in target"
+cmd = "wrangler r2 bucket delete \"$TAPY_TARGET\""

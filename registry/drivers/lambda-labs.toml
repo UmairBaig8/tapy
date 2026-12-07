@@ -1,0 +1,19 @@
+# tapy Community Driver: lambda-labs (lambdagpu://)
+# Category: ai
+# Requires: curl, $LAMBDA_CLOUD_API_KEY
+# Install:  tapy drivers install lambda-labs
+
+name = "lambda-labs"
+scheme = "lambdagpu://"
+summary = "Lambda Cloud GPU instances REST API driver"
+introspect = "test -n \"$LAMBDA_CLOUD_API_KEY\" && curl -fsSL -u \"$LAMBDA_CLOUD_API_KEY:\" \"https://cloud.lambdalabs.com/api/v1/instances\" | head -c 500 || echo \"Set LAMBDA_CLOUD_API_KEY\""
+
+[actions.instances]
+tier = "read"
+description = "List running Lambda GPU instances"
+cmd = "curl -fsSL -u \"$LAMBDA_CLOUD_API_KEY:\" \"https://cloud.lambdalabs.com/api/v1/instances\""
+
+[actions.types]
+tier = "read"
+description = "List available GPU instance types & regions"
+cmd = "curl -fsSL -u \"$LAMBDA_CLOUD_API_KEY:\" \"https://cloud.lambdalabs.com/api/v1/instance-types\" | head -c 1500"

@@ -1,0 +1,24 @@
+# tapy Community Driver: git-worktree (worktree://)
+# Category: code
+# Requires: git
+# Install:  tapy drivers install git-worktree
+
+name = "git-worktree"
+scheme = "worktree://"
+summary = "Git worktree multi-branch checkout manager driver"
+introspect = "git worktree list"
+
+[actions.list]
+tier = "read"
+description = "List active Git worktrees"
+cmd = "git worktree list"
+
+[actions.add]
+tier = "mutate"
+description = "Add worktree at path target for branch payload"
+cmd = "git worktree add \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.remove]
+tier = "destructive"
+description = "Remove Git worktree at path target"
+cmd = "git worktree remove \"$TAPY_TARGET\""

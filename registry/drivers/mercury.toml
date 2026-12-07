@@ -1,0 +1,19 @@
+# tapy Community Driver: mercury (mercury://)
+# Category: payments
+# Requires: curl, $MERCURY_API_TOKEN
+# Install:  tapy drivers install mercury
+
+name = "mercury"
+scheme = "mercury://"
+summary = "Mercury Banking REST API driver for account balances & transactions"
+introspect = "test -n \"$MERCURY_API_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $MERCURY_API_TOKEN\" \"https://api.mercury.com/api/v1/accounts\" | head -c 600 || echo \"Set MERCURY_API_TOKEN\""
+
+[actions.accounts]
+tier = "read"
+description = "List Mercury bank accounts & balances"
+cmd = "curl -fsSL -H \"Authorization: Bearer $MERCURY_API_TOKEN\" \"https://api.mercury.com/api/v1/accounts\""
+
+[actions.transactions]
+tier = "read"
+description = "List recent transactions for account ID target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $MERCURY_API_TOKEN\" \"https://api.mercury.com/api/v1/account/$TAPY_TARGET/transactions?limit=15\""

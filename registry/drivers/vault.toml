@@ -1,0 +1,34 @@
+# tapy Community Driver: vault (vault://)
+# Category: infra
+# Requires: vault
+# Install:  tapy drivers install vault
+
+name = "vault"
+scheme = "vault://"
+summary = "HashiCorp Vault secrets engine driver (metadata & leases)"
+introspect = "vault status"
+
+[actions.status]
+tier = "read"
+description = "Show Vault seal and cluster status"
+cmd = "vault status"
+
+[actions.mounts]
+tier = "read"
+description = "List enabled secrets engines"
+cmd = "vault secrets list"
+
+[actions.list]
+tier = "read"
+description = "List secret keys at path in target"
+cmd = "vault kv list \"$TAPY_TARGET\""
+
+[actions.metadata]
+tier = "read"
+description = "Read secret metadata (without values) at path in target"
+cmd = "vault kv metadata get \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete secret at path in target"
+cmd = "vault kv delete \"$TAPY_TARGET\""

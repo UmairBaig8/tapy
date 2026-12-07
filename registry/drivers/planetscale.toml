@@ -1,0 +1,34 @@
+# tapy Community Driver: planetscale (pscale://)
+# Category: data
+# Requires: pscale
+# Install:  tapy drivers install planetscale
+
+name = "planetscale"
+scheme = "pscale://"
+summary = "PlanetScale (pscale) serverless MySQL driver for branches & deploy requests"
+introspect = "pscale database list"
+
+[actions.databases]
+tier = "read"
+description = "List PlanetScale databases"
+cmd = "pscale database list"
+
+[actions.branches]
+tier = "read"
+description = "List branches for DB in target"
+cmd = "pscale branch list \"$TAPY_TARGET\""
+
+[actions.deploy_requests]
+tier = "read"
+description = "List open deploy requests for DB in target"
+cmd = "pscale deploy-request list \"$TAPY_TARGET\""
+
+[actions.create_branch]
+tier = "mutate"
+description = "Create branch named in payload on DB target"
+cmd = "pscale branch create \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.delete_branch]
+tier = "destructive"
+description = "Delete branch named in payload on DB target"
+cmd = "pscale branch delete \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\" --force"

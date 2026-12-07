@@ -1,0 +1,19 @@
+# tapy Community Driver: earthly (earthly://)
+# Category: code
+# Requires: earthly
+# Install:  tapy drivers install earthly
+
+name = "earthly"
+scheme = "earthly://"
+summary = "Earthly containerized build pipeline CLI driver"
+introspect = "earthly --version"
+
+[actions.ls]
+tier = "read"
+description = "List Earthfile targets"
+cmd = "earthly ls"
+
+[actions.run]
+tier = "mutate"
+description = "Run Earthfile target in target (e.g. +build)"
+cmd = "earthly \"$TAPY_TARGET\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: direnv (direnv://)
+# Category: desktop
+# Requires: direnv
+# Install:  tapy drivers install direnv
+
+name = "direnv"
+scheme = "direnv://"
+summary = "direnv per-directory environment status & allow driver"
+introspect = "direnv status"
+
+[actions.status]
+tier = "read"
+description = "Show direnv status for current directory"
+cmd = "direnv status"
+
+[actions.allow]
+tier = "mutate"
+description = "Allow .envrc in target directory"
+cmd = "direnv allow \"${TAPY_TARGET:-.}\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: crates (crates://)
+# Category: code
+# Requires: curl
+# Install:  tapy drivers install crates
+
+name = "crates"
+scheme = "crates://"
+summary = "crates.io public JSON API driver for Rust crate versions & downloads"
+introspect = "curl -fsSL -A \"tapy-driver\" \"https://crates.io/api/v1/crates/${TAPY_TARGET:-tapy}\" | python3 -c \"import sys,json; c=json.load(sys.stdin)[\"crate\"]; print(c[\"name\"], c[\"newest_version\"], \"downloads:\", c[\"downloads\"])\""
+
+[actions.info]
+tier = "read"
+description = "Fetch crate version, downloads & description for target"
+cmd = "curl -fsSL -A \"tapy-driver\" \"https://crates.io/api/v1/crates/$TAPY_TARGET\" | python3 -c \"import sys,json; c=json.load(sys.stdin)[\"crate\"]; print(c[\"name\"], c[\"newest_version\"], \"downloads:\", c[\"downloads\"], \"\\n\", c[\"description\"])\""
+
+[actions.search]
+tier = "read"
+description = "Search crates.io by query in payload"
+cmd = "curl -fsSL -G -A \"tapy-driver\" \"https://crates.io/api/v1/crates\" --data-urlencode \"q=$TAPY_PAYLOAD\" --data-urlencode \"per_page=10\" | python3 -c \"import sys,json; [print(f\\\"{c['name']:<24} v{c['newest_version']:<10} ({c['downloads']:,} dl)\\\") for c in json.load(sys.stdin)[\"crates\"]]\""

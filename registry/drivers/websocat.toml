@@ -1,0 +1,14 @@
+# tapy Community Driver: websocat (ws://)
+# Category: network
+# Requires: websocat
+# Install:  tapy drivers install websocat
+
+name = "websocat"
+scheme = "ws://"
+summary = "WebSocket CLI probe & message sender driver (websocat)"
+introspect = "websocat --version"
+
+[actions.send]
+tier = "mutate"
+description = "Send single text message payload to ws:// URL in target"
+cmd = "printf \"%s\\n\" \"$TAPY_PAYLOAD\" | websocat -n1 \"$TAPY_TARGET\""

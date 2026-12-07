@@ -1,0 +1,34 @@
+# tapy Community Driver: netlify (netlify://)
+# Category: cloud
+# Requires: netlify
+# Install:  tapy drivers install netlify
+
+name = "netlify"
+scheme = "netlify://"
+summary = "Netlify CLI driver for sites, status, env keys & deploys"
+introspect = "netlify status"
+
+[actions.sites]
+tier = "read"
+description = "List Netlify sites"
+cmd = "netlify sites:list"
+
+[actions.status]
+tier = "read"
+description = "Show current linked Netlify site status"
+cmd = "netlify status"
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy draft preview to Netlify"
+cmd = "netlify deploy"
+
+[actions.deploy_prod]
+tier = "mutate"
+description = "Deploy to production on Netlify"
+cmd = "netlify deploy --prod"
+
+[actions.delete_site]
+tier = "destructive"
+description = "Delete Netlify site ID in target"
+cmd = "netlify sites:delete \"$TAPY_TARGET\" --force"

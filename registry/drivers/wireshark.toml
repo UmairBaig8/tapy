@@ -1,0 +1,19 @@
+# tapy Community Driver: wireshark (tshark://)
+# Category: network
+# Requires: tshark
+# Install:  tapy drivers install wireshark
+
+name = "wireshark"
+scheme = "tshark://"
+summary = "Wireshark tshark .pcap protocol & stats analyzer driver"
+introspect = "tshark --version | head -n 2"
+
+[actions.stats]
+tier = "read"
+description = "Show protocol hierarchy stats for .pcap file target"
+cmd = "tshark -r \"$TAPY_TARGET\" -q -z io,phs"
+
+[actions.http]
+tier = "read"
+description = "Extract HTTP requests from .pcap file target"
+cmd = "tshark -r \"$TAPY_TARGET\" -Y http.request -T fields -e http.host -e http.request.uri | head -n 40"

@@ -1,0 +1,19 @@
+# tapy Community Driver: pypi (pypi://)
+# Category: code
+# Requires: curl
+# Install:  tapy drivers install pypi
+
+name = "pypi"
+scheme = "pypi://"
+summary = "PyPI JSON API & twine release metadata driver"
+introspect = "curl -fsSL \"https://pypi.org/pypi/${TAPY_TARGET:-requests}/json\" | python3 -c \"import sys,json; d=json.load(sys.stdin)[\"info\"]; print(d[\"name\"], d[\"version\"], d[\"summary\"])\""
+
+[actions.info]
+tier = "read"
+description = "Inspect latest PyPI package release info for target"
+cmd = "curl -fsSL \"https://pypi.org/pypi/$TAPY_TARGET/json\" | python3 -c \"import sys,json; d=json.load(sys.stdin)[\"info\"]; print(d[\"name\"], d[\"version\"], d[\"license\"], d[\"summary\"])\""
+
+[actions.upload]
+tier = "destructive"
+description = "Upload dist/* to PyPI with twine"
+cmd = "twine upload dist/*"

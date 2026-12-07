@@ -1,0 +1,29 @@
+# tapy Community Driver: temporal (temporal://)
+# Category: streaming
+# Requires: temporal
+# Install:  tapy drivers install temporal
+
+name = "temporal"
+scheme = "temporal://"
+summary = "Temporal durable workflow execution CLI driver"
+introspect = "temporal workflow list --limit 15"
+
+[actions.workflows]
+tier = "read"
+description = "List recent Temporal workflow executions"
+cmd = "temporal workflow list --limit 20"
+
+[actions.describe]
+tier = "read"
+description = "Describe workflow ID in target"
+cmd = "temporal workflow describe -w \"$TAPY_TARGET\""
+
+[actions.signal]
+tier = "mutate"
+description = "Send signal name in payload to workflow ID target"
+cmd = "temporal workflow signal -w \"$TAPY_TARGET\" --name \"$TAPY_PAYLOAD\""
+
+[actions.terminate]
+tier = "destructive"
+description = "Terminate workflow ID in target"
+cmd = "temporal workflow terminate -w \"$TAPY_TARGET\" --reason \"tapy act\""

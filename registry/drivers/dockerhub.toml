@@ -1,0 +1,14 @@
+# tapy Community Driver: dockerhub (dockerhub://)
+# Category: code
+# Requires: curl
+# Install:  tapy drivers install dockerhub
+
+name = "dockerhub"
+scheme = "dockerhub://"
+summary = "Docker Hub public REST API driver for image tags & pulls"
+introspect = "curl -fsSL \"https://hub.docker.com/v2/repositories/${TAPY_TARGET:-library/alpine}/\" | head -c 500"
+
+[actions.tags]
+tier = "read"
+description = "List latest tags for repo in target (e.g. library/rust)"
+cmd = "curl -fsSL \"https://hub.docker.com/v2/repositories/$TAPY_TARGET/tags?page_size=12\" | python3 -c \"import sys,json; print(\"\\n\".join(t[\"name\"] for t in json.load(sys.stdin)[\"results\"]))\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: cosign (cosign://)
+# Category: security
+# Requires: cosign
+# Install:  tapy drivers install cosign
+
+name = "cosign"
+scheme = "cosign://"
+summary = "Sigstore Cosign container signature verification driver"
+introspect = "cosign version"
+
+[actions.verify]
+tier = "read"
+description = "Verify signature of container image in target"
+cmd = "cosign verify \"$TAPY_TARGET\""
+
+[actions.tree]
+tier = "read"
+description = "Inspect signatures & attestations for image target"
+cmd = "cosign tree \"$TAPY_TARGET\""

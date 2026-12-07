@@ -1,0 +1,14 @@
+# tapy Community Driver: age (age://)
+# Category: security
+# Requires: age
+# Install:  tapy drivers install age
+
+name = "age"
+scheme = "age://"
+summary = "age modern file encryption CLI driver"
+introspect = "age --version"
+
+[actions.encrypt]
+tier = "mutate"
+description = "Encrypt file target with recipient in payload"
+cmd = "age -r \"$TAPY_PAYLOAD\" -o \"$TAPY_TARGET.age\" \"$TAPY_TARGET\""

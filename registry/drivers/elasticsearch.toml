@@ -1,0 +1,29 @@
+# tapy Community Driver: elasticsearch (es://)
+# Category: data
+# Requires: curl
+# Install:  tapy drivers install elasticsearch
+
+name = "elasticsearch"
+scheme = "es://"
+summary = "Elasticsearch REST API driver for cluster health, indices & search"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9200}/_cluster/health?pretty\""
+
+[actions.health]
+tier = "read"
+description = "Show cluster health"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9200}/_cluster/health?pretty\""
+
+[actions.indices]
+tier = "read"
+description = "List Elasticsearch indices"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9200}/_cat/indices?v\""
+
+[actions.search]
+tier = "read"
+description = "Search index in payload (query string)"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9200}/${TAPY_PAYLOAD:-_search}?size=10\""
+
+[actions.delete_index]
+tier = "destructive"
+description = "Delete index named in payload"
+cmd = "curl -fsSL -X DELETE \"http://${TAPY_TARGET:-127.0.0.1:9200}/$TAPY_PAYLOAD\""

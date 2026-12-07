@@ -1,0 +1,29 @@
+# tapy Community Driver: coder (coder://)
+# Category: cloud
+# Requires: coder
+# Install:  tapy drivers install coder
+
+name = "coder"
+scheme = "coder://"
+summary = "Coder self-hosted cloud dev environments CLI driver"
+introspect = "coder list"
+
+[actions.list]
+tier = "read"
+description = "List Coder workspaces"
+cmd = "coder list"
+
+[actions.start]
+tier = "mutate"
+description = "Start Coder workspace in target"
+cmd = "coder start \"$TAPY_TARGET\""
+
+[actions.stop]
+tier = "mutate"
+description = "Stop Coder workspace in target"
+cmd = "coder stop \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Coder workspace in target"
+cmd = "coder delete \"$TAPY_TARGET\" -y"

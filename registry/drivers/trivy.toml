@@ -1,0 +1,24 @@
+# tapy Community Driver: trivy (trivy://)
+# Category: security
+# Requires: trivy
+# Install:  tapy drivers install trivy
+
+name = "trivy"
+scheme = "trivy://"
+summary = "Aqua Trivy vulnerability scanner for images, filesystems & IaC"
+introspect = "trivy --version"
+
+[actions.fs]
+tier = "read"
+description = "Scan local filesystem path in target for CVEs"
+cmd = "trivy fs --severity HIGH,CRITICAL \"${TAPY_TARGET:-.}\""
+
+[actions.image]
+tier = "read"
+description = "Scan container image in target for CVEs"
+cmd = "trivy image --severity HIGH,CRITICAL \"$TAPY_TARGET\""
+
+[actions.config]
+tier = "read"
+description = "Scan Terraform/K8s/Docker misconfigs in target"
+cmd = "trivy config \"${TAPY_TARGET:-.}\""

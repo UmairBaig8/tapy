@@ -1,0 +1,14 @@
+# tapy Community Driver: codecov (codecov://)
+# Category: code
+# Requires: curl, $CODECOV_TOKEN
+# Install:  tapy drivers install codecov
+
+name = "codecov"
+scheme = "codecov://"
+summary = "Codecov REST API driver for repo coverage reports"
+introspect = "test -n \"$CODECOV_TOKEN\" && echo \"Codecov API configured\" || echo \"Set CODECOV_TOKEN\""
+
+[actions.coverage]
+tier = "read"
+description = "Fetch coverage summary for gh/<owner>/<repo> in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $CODECOV_TOKEN\" \"https://api.codecov.io/api/v2/github/${TAPY_TARGET%%/*}/repos/${TAPY_TARGET#*/}/\""

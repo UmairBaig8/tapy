@@ -1,0 +1,14 @@
+# tapy Community Driver: ipinfo (ipinfo://)
+# Category: network
+# Requires: curl
+# Install:  tapy drivers install ipinfo
+
+name = "ipinfo"
+scheme = "ipinfo://"
+summary = "IPinfo geolocation & ASN lookup driver"
+introspect = "curl -fsSL \"https://ipinfo.io/${TAPY_TARGET:-json}\""
+
+[actions.lookup]
+tier = "read"
+description = "Look up IP geolocation, org & ASN for target IP"
+cmd = "curl -fsSL \"https://ipinfo.io/${TAPY_TARGET:-}/json\""

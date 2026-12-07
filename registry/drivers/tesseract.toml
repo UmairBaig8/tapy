@@ -1,0 +1,14 @@
+# tapy Community Driver: tesseract (ocr://)
+# Category: media
+# Requires: tesseract
+# Install:  tapy drivers install tesseract
+
+name = "tesseract"
+scheme = "ocr://"
+summary = "Tesseract offline OCR text extraction CLI driver"
+introspect = "tesseract --version | head -n 2"
+
+[actions.read]
+tier = "read"
+description = "Extract plain text from image file in target"
+cmd = "tesseract \"$TAPY_TARGET\" stdout --psm 6 2>/dev/null"

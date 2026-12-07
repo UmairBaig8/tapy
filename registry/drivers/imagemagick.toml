@@ -1,0 +1,19 @@
+# tapy Community Driver: imagemagick (magick://)
+# Category: media
+# Requires: magick
+# Install:  tapy drivers install imagemagick
+
+name = "imagemagick"
+scheme = "magick://"
+summary = "ImageMagick image inspection, resize & format conversion driver"
+introspect = "magick -version | head -n 2"
+
+[actions.identify]
+tier = "read"
+description = "Read dimensions, format & colorspace of image target"
+cmd = "magick identify \"$TAPY_TARGET\""
+
+[actions.resize]
+tier = "mutate"
+description = "Resize image target (payload: WxH out.png)"
+cmd = "magick \"$TAPY_TARGET\" -resize $TAPY_PAYLOAD"

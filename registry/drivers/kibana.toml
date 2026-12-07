@@ -1,0 +1,14 @@
+# tapy Community Driver: kibana (kibana://)
+# Category: observability
+# Requires: curl, $KIBANA_URL
+# Install:  tapy drivers install kibana
+
+name = "kibana"
+scheme = "kibana://"
+summary = "Kibana REST API driver for status, saved objects & data views"
+introspect = "curl -fsSL \"${KIBANA_URL:-http://127.0.0.1:5601}/api/status\" | head -c 500"
+
+[actions.status]
+tier = "read"
+description = "Read Kibana server health & status"
+cmd = "curl -fsSL \"${KIBANA_URL:-http://127.0.0.1:5601}/api/status\""

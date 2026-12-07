@@ -1,0 +1,19 @@
+# tapy Community Driver: qstash (qstash://)
+# Category: streaming
+# Requires: curl, $QSTASH_TOKEN
+# Install:  tapy drivers install qstash
+
+name = "qstash"
+scheme = "qstash://"
+summary = "Upstash QStash HTTP message queue & schedules API driver"
+introspect = "test -n \"$QSTASH_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $QSTASH_TOKEN\" \"https://qstash.upstash.io/v2/schedules\" | head -c 500 || echo \"Set QSTASH_TOKEN\""
+
+[actions.schedules]
+tier = "read"
+description = "List QStash cron schedules"
+cmd = "curl -fsSL -H \"Authorization: Bearer $QSTASH_TOKEN\" \"https://qstash.upstash.io/v2/schedules\""
+
+[actions.dlq]
+tier = "read"
+description = "Inspect QStash dead-letter queue messages"
+cmd = "curl -fsSL -H \"Authorization: Bearer $QSTASH_TOKEN\" \"https://qstash.upstash.io/v2/dlq\""

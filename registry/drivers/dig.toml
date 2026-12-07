@@ -1,0 +1,29 @@
+# tapy Community Driver: dig (dns://)
+# Category: network
+# Requires: dig
+# Install:  tapy drivers install dig
+
+name = "dig"
+scheme = "dns://"
+summary = "DNS record & propagation lookup driver (dig)"
+introspect = "dig +short \"${TAPY_TARGET:-example.com}\" A"
+
+[actions.a]
+tier = "read"
+description = "Query A records for domain in target"
+cmd = "dig +short \"$TAPY_TARGET\" A"
+
+[actions.mx]
+tier = "read"
+description = "Query MX mail records for domain in target"
+cmd = "dig +short \"$TAPY_TARGET\" MX"
+
+[actions.txt]
+tier = "read"
+description = "Query TXT/SPF/DKIM records for domain in target"
+cmd = "dig +short \"$TAPY_TARGET\" TXT"
+
+[actions.trace]
+tier = "read"
+description = "Trace full DNS delegation path for domain in target"
+cmd = "dig +trace \"$TAPY_TARGET\" | head -n 40"

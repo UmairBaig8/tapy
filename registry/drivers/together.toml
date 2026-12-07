@@ -1,0 +1,14 @@
+# tapy Community Driver: together (together://)
+# Category: ai
+# Requires: curl, $TOGETHER_API_KEY
+# Install:  tapy drivers install together
+
+name = "together"
+scheme = "together://"
+summary = "Together AI REST API driver for models & fine-tuning jobs"
+introspect = "test -n \"$TOGETHER_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $TOGETHER_API_KEY\" \"https://api.together.xyz/v1/models\" | head -c 500 || echo \"Set TOGETHER_API_KEY\""
+
+[actions.models]
+tier = "read"
+description = "List available Together AI models"
+cmd = "curl -fsSL -H \"Authorization: Bearer $TOGETHER_API_KEY\" \"https://api.together.xyz/v1/models\" | head -c 1500"

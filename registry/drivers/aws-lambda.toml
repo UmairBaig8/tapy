@@ -1,0 +1,29 @@
+# tapy Community Driver: aws-lambda (lambda://)
+# Category: cloud
+# Requires: aws
+# Install:  tapy drivers install aws-lambda
+
+name = "aws-lambda"
+scheme = "lambda://"
+summary = "AWS Lambda CLI driver for functions, logs & invocations"
+introspect = "aws lambda list-functions --query 'Functions[].FunctionName' --output table"
+
+[actions.list]
+tier = "read"
+description = "List Lambda functions"
+cmd = "aws lambda list-functions --query 'Functions[].[FunctionName,Runtime,MemorySize]' --output table"
+
+[actions.config]
+tier = "read"
+description = "Read configuration for function name in target"
+cmd = "aws lambda get-function-configuration --function-name \"$TAPY_TARGET\""
+
+[actions.invoke]
+tier = "mutate"
+description = "Invoke Lambda function target with JSON payload"
+cmd = "aws lambda invoke --function-name \"$TAPY_TARGET\" --payload \"${TAPY_PAYLOAD:-{}}\" /tmp/tapy-lambda.out && cat /tmp/tapy-lambda.out"
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Lambda function named in target"
+cmd = "aws lambda delete-function --function-name \"$TAPY_TARGET\""

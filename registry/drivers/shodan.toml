@@ -1,0 +1,14 @@
+# tapy Community Driver: shodan (shodan://)
+# Category: security
+# Requires: curl, $SHODAN_API_KEY
+# Install:  tapy drivers install shodan
+
+name = "shodan"
+scheme = "shodan://"
+summary = "Shodan internet host & port exposure lookup driver"
+introspect = "test -n \"$SHODAN_API_KEY\" && curl -fsSL \"https://api.shodan.io/api-info?key=$SHODAN_API_KEY\" || echo \"Set SHODAN_API_KEY\""
+
+[actions.host]
+tier = "read"
+description = "Inspect open ports & banners for IP in target"
+cmd = "curl -fsSL \"https://api.shodan.io/shodan/host/$TAPY_TARGET?key=$SHODAN_API_KEY\" | head -c 1500"

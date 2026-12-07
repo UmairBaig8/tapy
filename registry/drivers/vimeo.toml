@@ -1,0 +1,14 @@
+# tapy Community Driver: vimeo (vimeo://)
+# Category: media
+# Requires: curl, $VIMEO_TOKEN
+# Install:  tapy drivers install vimeo
+
+name = "vimeo"
+scheme = "vimeo://"
+summary = "Vimeo REST API driver for uploaded videos & stats"
+introspect = "test -n \"$VIMEO_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $VIMEO_TOKEN\" \"https://api.vimeo.com/me\" | head -c 400 || echo \"Set VIMEO_TOKEN\""
+
+[actions.videos]
+tier = "read"
+description = "List recent Vimeo videos"
+cmd = "curl -fsSL -H \"Authorization: Bearer $VIMEO_TOKEN\" \"https://api.vimeo.com/me/videos?per_page=10&fields=name,link,duration\""

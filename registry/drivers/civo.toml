@@ -1,0 +1,29 @@
+# tapy Community Driver: civo (civo://)
+# Category: cloud
+# Requires: civo
+# Install:  tapy drivers install civo
+
+name = "civo"
+scheme = "civo://"
+summary = "Civo CLI driver for fast K3s Kubernetes clusters & instances"
+introspect = "civo region ls && civo kubernetes ls"
+
+[actions.clusters]
+tier = "read"
+description = "List Civo Kubernetes clusters"
+cmd = "civo kubernetes ls"
+
+[actions.instances]
+tier = "read"
+description = "List Civo compute instances"
+cmd = "civo instance ls"
+
+[actions.scale]
+tier = "mutate"
+description = "Scale cluster in target to node count in payload"
+cmd = "civo kubernetes scale \"$TAPY_TARGET\" --nodes \"$TAPY_PAYLOAD\""
+
+[actions.delete_cluster]
+tier = "destructive"
+description = "Delete cluster in target"
+cmd = "civo kubernetes rm \"$TAPY_TARGET\" --yes"

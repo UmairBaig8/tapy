@@ -1,0 +1,19 @@
+# tapy Community Driver: gpg (gpg://)
+# Category: security
+# Requires: gpg
+# Install:  tapy drivers install gpg
+
+name = "gpg"
+scheme = "gpg://"
+summary = "GnuPG key inspection & signature verification CLI driver"
+introspect = "gpg --list-keys --keyid-format short"
+
+[actions.keys]
+tier = "read"
+description = "List public GPG keys"
+cmd = "gpg --list-keys --keyid-format short"
+
+[actions.verify]
+tier = "read"
+description = "Verify detached signature file in target"
+cmd = "gpg --verify \"$TAPY_TARGET\""

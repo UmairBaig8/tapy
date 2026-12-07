@@ -1,0 +1,19 @@
+# tapy Community Driver: exiftool (exif://)
+# Category: media
+# Requires: exiftool
+# Install:  tapy drivers install exiftool
+
+name = "exiftool"
+scheme = "exif://"
+summary = "ExifTool photo/video/PDF metadata reader & privacy scrubber"
+introspect = "exiftool -ver"
+
+[actions.read]
+tier = "read"
+description = "Read EXIF/XMP metadata from file in target"
+cmd = "exiftool \"$TAPY_TARGET\""
+
+[actions.strip]
+tier = "destructive"
+description = "Strip all EXIF metadata in place from file in target"
+cmd = "exiftool -all= -overwrite_original \"$TAPY_TARGET\""

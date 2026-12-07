@@ -1,0 +1,14 @@
+# tapy Community Driver: runpod (runpod://)
+# Category: ai
+# Requires: curl, $RUNPOD_API_KEY
+# Install:  tapy drivers install runpod
+
+name = "runpod"
+scheme = "runpod://"
+summary = "RunPod GPU cloud GraphQL API driver for pods & templates"
+introspect = "test -n \"$RUNPOD_API_KEY\" && curl -fsSL -X POST \"https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"query\\\":\\\"{ myself { id currentSpendPerHr } }\\\"}\" || echo \"Set RUNPOD_API_KEY\""
+
+[actions.pods]
+tier = "read"
+description = "List active RunPod GPU pods"
+cmd = "curl -fsSL -X POST \"https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"query\\\":\\\"{ myself { pods { id name desiredStatus runtime { gpus { id gpuUtilPercent } } } } }\\\"}\""

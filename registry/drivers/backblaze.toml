@@ -1,0 +1,19 @@
+# tapy Community Driver: backblaze (b2://)
+# Category: storage
+# Requires: b2
+# Install:  tapy drivers install backblaze
+
+name = "backblaze"
+scheme = "b2://"
+summary = "Backblaze B2 cloud object storage CLI driver"
+introspect = "b2 account get"
+
+[actions.buckets]
+tier = "read"
+description = "List Backblaze B2 buckets"
+cmd = "b2 bucket list"
+
+[actions.ls]
+tier = "read"
+description = "List files in B2 bucket target"
+cmd = "b2 ls \"$TAPY_TARGET\" | head -n 40"

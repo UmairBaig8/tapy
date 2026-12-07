@@ -1,0 +1,24 @@
+# tapy Community Driver: elixir (mix://)
+# Category: code
+# Requires: mix
+# Install:  tapy drivers install elixir
+
+name = "elixir"
+scheme = "mix://"
+summary = "Elixir Mix project deps, test & compile driver"
+introspect = "elixir --version | tail -n 1"
+
+[actions.deps]
+tier = "read"
+description = "List Mix dependencies"
+cmd = "mix deps"
+
+[actions.test]
+tier = "read"
+description = "Run ExUnit test suite"
+cmd = "mix test"
+
+[actions.format]
+tier = "mutate"
+description = "Format Elixir codebase"
+cmd = "mix format"

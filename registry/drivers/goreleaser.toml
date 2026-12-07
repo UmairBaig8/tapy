@@ -1,0 +1,19 @@
+# tapy Community Driver: goreleaser (goreleaser://)
+# Category: code
+# Requires: goreleaser
+# Install:  tapy drivers install goreleaser
+
+name = "goreleaser"
+scheme = "goreleaser://"
+summary = "GoReleaser multi-platform release builder driver"
+introspect = "goreleaser --version | head -n 3"
+
+[actions.check]
+tier = "read"
+description = "Validate .goreleaser.yaml configuration"
+cmd = "goreleaser check"
+
+[actions.snapshot]
+tier = "mutate"
+description = "Build local snapshot release without publishing"
+cmd = "goreleaser release --snapshot --clean"

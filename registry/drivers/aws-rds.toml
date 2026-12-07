@@ -1,0 +1,24 @@
+# tapy Community Driver: aws-rds (rds://)
+# Category: data
+# Requires: aws
+# Install:  tapy drivers install aws-rds
+
+name = "aws-rds"
+scheme = "rds://"
+summary = "AWS RDS database instance & snapshot CLI driver"
+introspect = "aws rds describe-db-instances --query 'DBInstances[].[DBInstanceIdentifier,Engine,DBInstanceStatus]' --output table"
+
+[actions.instances]
+tier = "read"
+description = "List RDS database instances"
+cmd = "aws rds describe-db-instances --query 'DBInstances[].[DBInstanceIdentifier,Engine,DBInstanceStatus]' --output table"
+
+[actions.snapshots]
+tier = "read"
+description = "List RDS snapshots for DB identifier target"
+cmd = "aws rds describe-db-snapshots --db-instance-identifier \"$TAPY_TARGET\" --query \"DBSnapshots[].[DBSnapshotIdentifier,Status]\" --output table"
+
+[actions.reboot]
+tier = "mutate"
+description = "Reboot RDS DB instance in target"
+cmd = "aws rds reboot-db-instance --db-instance-identifier \"$TAPY_TARGET\""

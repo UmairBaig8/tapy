@@ -1,0 +1,29 @@
+# tapy Community Driver: tmux (tmux://)
+# Category: desktop
+# Requires: tmux
+# Install:  tapy drivers install tmux
+
+name = "tmux"
+scheme = "tmux://"
+summary = "tmux terminal multiplexer driver for sessions, panes & capture"
+introspect = "tmux ls"
+
+[actions.sessions]
+tier = "read"
+description = "List active tmux sessions"
+cmd = "tmux ls"
+
+[actions.capture]
+tier = "read"
+description = "Capture visible output of pane target"
+cmd = "tmux capture-pane -p -t \"$TAPY_TARGET\""
+
+[actions.send]
+tier = "mutate"
+description = "Send keys in payload to pane target"
+cmd = "tmux send-keys -t \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\" Enter"
+
+[actions.kill_session]
+tier = "destructive"
+description = "Kill tmux session named in target"
+cmd = "tmux kill-session -t \"$TAPY_TARGET\""

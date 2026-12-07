@@ -1,0 +1,29 @@
+# tapy Community Driver: vercel-blob (vblob://)
+# Category: storage
+# Requires: vercel
+# Install:  tapy drivers install vercel-blob
+
+name = "vercel-blob"
+scheme = "vblob://"
+summary = "Vercel CLI env, domains & inspect helper driver"
+introspect = "vercel whoami && vercel ls"
+
+[actions.projects]
+tier = "read"
+description = "List Vercel projects"
+cmd = "vercel projects ls"
+
+[actions.domains]
+tier = "read"
+description = "List Vercel domains"
+cmd = "vercel domains ls"
+
+[actions.inspect]
+tier = "read"
+description = "Inspect deployment URL in target"
+cmd = "vercel inspect \"$TAPY_TARGET\""
+
+[actions.promote]
+tier = "mutate"
+description = "Promote deployment URL in target to production"
+cmd = "vercel promote \"$TAPY_TARGET\""

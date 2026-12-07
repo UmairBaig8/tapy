@@ -1,0 +1,34 @@
+# tapy Community Driver: podman (podman://)
+# Category: infra
+# Requires: podman
+# Install:  tapy drivers install podman
+
+name = "podman"
+scheme = "podman://"
+summary = "Podman daemonless container & pod engine driver"
+introspect = "podman version --format '{{.Client.Version}}' && podman ps -a"
+
+[actions.ps]
+tier = "read"
+description = "List Podman containers"
+cmd = "podman ps -a"
+
+[actions.pods]
+tier = "read"
+description = "List Podman pods"
+cmd = "podman pod ps"
+
+[actions.logs]
+tier = "read"
+description = "Show container logs for target"
+cmd = "podman logs --tail 80 \"$TAPY_TARGET\""
+
+[actions.restart]
+tier = "mutate"
+description = "Restart container in target"
+cmd = "podman restart \"$TAPY_TARGET\""
+
+[actions.rm]
+tier = "destructive"
+description = "Force-remove container in target"
+cmd = "podman rm -f \"$TAPY_TARGET\""

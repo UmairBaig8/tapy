@@ -897,6 +897,11 @@ mod tests {
             assert!(!bytes.is_empty(), "demo '{}' should not be empty", d.id);
         }
 
+        assert!(
+            manifest.drivers.len() >= 200,
+            "expected at least 200 community TOML drivers in manifest, found {}",
+            manifest.drivers.len()
+        );
         for drv in &manifest.drivers {
             let bytes = fetch_verified_bytes(&src, &drv.path, &drv.sha256)
                 .unwrap_or_else(|e| panic!("driver '{}' failed integrity check: {e}", drv.id));

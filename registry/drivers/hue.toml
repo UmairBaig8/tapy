@@ -1,0 +1,24 @@
+# tapy Community Driver: hue (hue://)
+# Category: iot
+# Requires: curl, $HUE_BRIDGE_IP, $HUE_USERNAME
+# Install:  tapy drivers install hue
+
+name = "hue"
+scheme = "hue://"
+summary = "Philips Hue local Bridge REST API driver for lights & scenes"
+introspect = "test -n \"$HUE_BRIDGE_IP\" && curl -fsSL \"http://$HUE_BRIDGE_IP/api/$HUE_USERNAME/lights\" | head -c 500 || echo \"Set HUE_BRIDGE_IP and HUE_USERNAME\""
+
+[actions.lights]
+tier = "read"
+description = "List Hue lights & current state"
+cmd = "curl -fsSL \"http://$HUE_BRIDGE_IP/api/$HUE_USERNAME/lights\""
+
+[actions.on]
+tier = "mutate"
+description = "Turn on Hue light ID in target"
+cmd = "curl -fsSL -X PUT -d \"{\\\"on\\\":true}\" \"http://$HUE_BRIDGE_IP/api/$HUE_USERNAME/lights/$TAPY_TARGET/state\""
+
+[actions.off]
+tier = "mutate"
+description = "Turn off Hue light ID in target"
+cmd = "curl -fsSL -X PUT -d \"{\\\"on\\\":false}\" \"http://$HUE_BRIDGE_IP/api/$HUE_USERNAME/lights/$TAPY_TARGET/state\""

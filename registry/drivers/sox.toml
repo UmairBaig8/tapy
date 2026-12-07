@@ -1,0 +1,19 @@
+# tapy Community Driver: sox (sox://)
+# Category: media
+# Requires: sox
+# Install:  tapy drivers install sox
+
+name = "sox"
+scheme = "sox://"
+summary = "SoX audio statistics & format conversion CLI driver"
+introspect = "sox --version"
+
+[actions.stat]
+tier = "read"
+description = "Inspect audio duration, sample rate & channels in target"
+cmd = "soxi \"$TAPY_TARGET\""
+
+[actions.convert]
+tier = "mutate"
+description = "Convert audio file target to payload path"
+cmd = "sox \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""

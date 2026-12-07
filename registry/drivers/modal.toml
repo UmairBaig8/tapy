@@ -1,0 +1,29 @@
+# tapy Community Driver: modal (modal://)
+# Category: ai
+# Requires: modal
+# Install:  tapy drivers install modal
+
+name = "modal"
+scheme = "modal://"
+summary = "Modal serverless GPU cloud CLI driver for apps, volumes & deploys"
+introspect = "modal app list"
+
+[actions.apps]
+tier = "read"
+description = "List running Modal apps"
+cmd = "modal app list"
+
+[actions.volumes]
+tier = "read"
+description = "List Modal volumes"
+cmd = "modal volume list"
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy Modal Python app in target"
+cmd = "modal deploy \"$TAPY_TARGET\""
+
+[actions.stop]
+tier = "destructive"
+description = "Stop Modal app ID in target"
+cmd = "modal app stop \"$TAPY_TARGET\""

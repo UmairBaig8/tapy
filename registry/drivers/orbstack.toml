@@ -1,0 +1,34 @@
+# tapy Community Driver: orbstack (orb://)
+# Category: infra
+# Requires: orb
+# Install:  tapy drivers install orbstack
+
+name = "orbstack"
+scheme = "orb://"
+summary = "OrbStack fast Docker & Linux VM driver for macOS"
+introspect = "orb status && orb list"
+
+[actions.status]
+tier = "read"
+description = "Show OrbStack status"
+cmd = "orb status"
+
+[actions.list]
+tier = "read"
+description = "List OrbStack Linux machines"
+cmd = "orb list"
+
+[actions.start]
+tier = "mutate"
+description = "Start OrbStack machine in target"
+cmd = "orb start \"$TAPY_TARGET\""
+
+[actions.stop]
+tier = "mutate"
+description = "Stop OrbStack machine in target"
+cmd = "orb stop \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete OrbStack machine in target"
+cmd = "orb delete -f \"$TAPY_TARGET\""

@@ -1,0 +1,14 @@
+# tapy Community Driver: calendly (calendly://)
+# Category: comms
+# Requires: curl, $CALENDLY_TOKEN
+# Install:  tapy drivers install calendly
+
+name = "calendly"
+scheme = "calendly://"
+summary = "Calendly REST API v2 driver for scheduled events"
+introspect = "test -n \"$CALENDLY_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $CALENDLY_TOKEN\" \"https://api.calendly.com/users/me\" | head -c 500 || echo \"Set CALENDLY_TOKEN\""
+
+[actions.me]
+tier = "read"
+description = "Show authenticated Calendly user profile"
+cmd = "curl -fsSL -H \"Authorization: Bearer $CALENDLY_TOKEN\" \"https://api.calendly.com/users/me\""

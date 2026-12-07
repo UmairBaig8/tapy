@@ -1,0 +1,24 @@
+# tapy Community Driver: ray (ray://)
+# Category: ai
+# Requires: ray
+# Install:  tapy drivers install ray
+
+name = "ray"
+scheme = "ray://"
+summary = "Ray distributed AI compute cluster CLI driver"
+introspect = "ray status"
+
+[actions.status]
+tier = "read"
+description = "Show Ray cluster nodes, GPUs & autoscaler status"
+cmd = "ray status"
+
+[actions.jobs]
+tier = "read"
+description = "List submitted Ray jobs"
+cmd = "ray job list"
+
+[actions.stop]
+tier = "destructive"
+description = "Stop local Ray runtime processes"
+cmd = "ray stop"

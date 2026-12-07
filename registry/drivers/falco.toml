@@ -1,0 +1,14 @@
+# tapy Community Driver: falco (falco://)
+# Category: security
+# Requires: falco
+# Install:  tapy drivers install falco
+
+name = "falco"
+scheme = "falco://"
+summary = "Falco runtime Kubernetes & Linux syscall security status driver"
+introspect = "falco --version"
+
+[actions.validate]
+tier = "read"
+description = "Validate Falco rules file in target"
+cmd = "falco -V \"$TAPY_TARGET\""

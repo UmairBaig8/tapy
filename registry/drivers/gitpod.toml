@@ -1,0 +1,19 @@
+# tapy Community Driver: gitpod (gitpod://)
+# Category: cloud
+# Requires: gp
+# Install:  tapy drivers install gitpod
+
+name = "gitpod"
+scheme = "gitpod://"
+summary = "Gitpod cloud workspace CLI driver"
+introspect = "gp version"
+
+[actions.ports]
+tier = "read"
+description = "List forwarded Gitpod workspace ports"
+cmd = "gp ports list"
+
+[actions.url]
+tier = "read"
+description = "Print workspace URL for port in target"
+cmd = "gp url \"$TAPY_TARGET\""

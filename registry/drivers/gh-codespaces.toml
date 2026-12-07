@@ -1,0 +1,24 @@
+# tapy Community Driver: gh-codespaces (codespace://)
+# Category: cloud
+# Requires: gh
+# Install:  tapy drivers install gh-codespaces
+
+name = "gh-codespaces"
+scheme = "codespace://"
+summary = "GitHub Codespaces list, status, stop & delete driver (gh)"
+introspect = "gh codespace list"
+
+[actions.list]
+tier = "read"
+description = "List GitHub Codespaces"
+cmd = "gh codespace list"
+
+[actions.stop]
+tier = "mutate"
+description = "Stop Codespace name in target"
+cmd = "gh codespace stop -c \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Codespace name in target"
+cmd = "gh codespace delete -c \"$TAPY_TARGET\" --force"

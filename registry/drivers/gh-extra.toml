@@ -1,0 +1,24 @@
+# tapy Community Driver: gh-extra (ghcli://)
+# Category: code
+# Requires: gh
+# Install:  tapy drivers install gh-extra
+
+name = "gh-extra"
+scheme = "ghcli://"
+summary = "GitHub CLI (gh) orgs, gists, releases & notifications driver"
+introspect = "gh auth status"
+
+[actions.gists]
+tier = "read"
+description = "List your GitHub Gists"
+cmd = "gh gist list --limit 15"
+
+[actions.releases]
+tier = "read"
+description = "List releases for owner/repo in target"
+cmd = "gh release list -R \"$TAPY_TARGET\" --limit 10"
+
+[actions.notifications]
+tier = "read"
+description = "List unread GitHub notifications"
+cmd = "gh api notifications --jq '.[:15][] | \"\\(.repository.full_name) | \\(.subject.title)\"'"

@@ -1,0 +1,29 @@
+# tapy Community Driver: nats (nats://)
+# Category: streaming
+# Requires: nats
+# Install:  tapy drivers install nats
+
+name = "nats"
+scheme = "nats://"
+summary = "NATS messaging & JetStream CLI driver"
+introspect = "nats server check connection && nats stream ls"
+
+[actions.streams]
+tier = "read"
+description = "List JetStream streams"
+cmd = "nats stream ls"
+
+[actions.consumers]
+tier = "read"
+description = "List consumers for stream in target"
+cmd = "nats consumer ls \"$TAPY_TARGET\""
+
+[actions.pub]
+tier = "mutate"
+description = "Publish payload to subject in target"
+cmd = "nats pub \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""
+
+[actions.purge]
+tier = "destructive"
+description = "Purge JetStream stream in target"
+cmd = "nats stream purge \"$TAPY_TARGET\" -f"

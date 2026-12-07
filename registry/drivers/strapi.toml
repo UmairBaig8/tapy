@@ -1,0 +1,14 @@
+# tapy Community Driver: strapi (strapi://)
+# Category: cms
+# Requires: curl, $STRAPI_URL, $STRAPI_TOKEN
+# Install:  tapy drivers install strapi
+
+name = "strapi"
+scheme = "strapi://"
+summary = "Strapi headless CMS REST API driver for content collections"
+introspect = "test -n \"$STRAPI_URL\" && echo \"Strapi configured at $STRAPI_URL\" || echo \"Set STRAPI_URL and STRAPI_TOKEN\""
+
+[actions.get]
+tier = "read"
+description = "Fetch collection endpoint in target (e.g. articles)"
+cmd = "curl -fsSL -H \"Authorization: Bearer $STRAPI_TOKEN\" \"$STRAPI_URL/api/$TAPY_TARGET?pagination[limit]=15\""

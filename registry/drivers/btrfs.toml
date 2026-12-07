@@ -1,0 +1,24 @@
+# tapy Community Driver: btrfs (btrfs://)
+# Category: storage
+# Requires: btrfs
+# Install:  tapy drivers install btrfs
+
+name = "btrfs"
+scheme = "btrfs://"
+summary = "Linux Btrfs filesystem usage & subvolume snapshot driver"
+introspect = "btrfs filesystem df \"${TAPY_TARGET:-/}\""
+
+[actions.usage]
+tier = "read"
+description = "Show Btrfs filesystem usage for mount target"
+cmd = "btrfs filesystem usage \"${TAPY_TARGET:-/}\""
+
+[actions.subvolumes]
+tier = "read"
+description = "List Btrfs subvolumes under target"
+cmd = "btrfs subvolume list \"${TAPY_TARGET:-/}\""
+
+[actions.snapshot]
+tier = "mutate"
+description = "Create read-only Btrfs snapshot from target to payload"
+cmd = "btrfs subvolume snapshot -r \"$TAPY_TARGET\" \"$TAPY_PAYLOAD\""

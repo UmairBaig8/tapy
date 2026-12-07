@@ -1,0 +1,24 @@
+# tapy Community Driver: cockroach (crdb://)
+# Category: data
+# Requires: cockroach
+# Install:  tapy drivers install cockroach
+
+name = "cockroach"
+scheme = "crdb://"
+summary = "CockroachDB distributed SQL CLI driver"
+introspect = "cockroach version"
+
+[actions.databases]
+tier = "read"
+description = "Show databases via URL in target"
+cmd = "cockroach sql --url \"$TAPY_TARGET\" -e \"SHOW DATABASES;\""
+
+[actions.tables]
+tier = "read"
+description = "Show tables via URL in target"
+cmd = "cockroach sql --url \"$TAPY_TARGET\" -e \"SHOW TABLES;\""
+
+[actions.query]
+tier = "mutate"
+description = "Execute SQL in payload against URL in target"
+cmd = "cockroach sql --url \"$TAPY_TARGET\" -e \"$TAPY_PAYLOAD\""

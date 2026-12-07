@@ -1,0 +1,14 @@
+# tapy Community Driver: nmap-ssl (sslcheck://)
+# Category: security
+# Requires: openssl
+# Install:  tapy drivers install nmap-ssl
+
+name = "nmap-ssl"
+scheme = "sslcheck://"
+summary = "TLS cipher & protocol audit driver via openssl s_client"
+introspect = "openssl version"
+
+[actions.tls13]
+tier = "read"
+description = "Test TLS 1.3 handshake against host:port target"
+cmd = "echo | openssl s_client -tls1_3 -connect \"$TAPY_TARGET\" 2>/dev/null | grep -E \"Protocol|Cipher|Verify return\""

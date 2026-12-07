@@ -1,0 +1,24 @@
+# tapy Community Driver: valkey (valkey://)
+# Category: data
+# Requires: valkey-cli
+# Install:  tapy drivers install valkey
+
+name = "valkey"
+scheme = "valkey://"
+summary = "Valkey high-performance Redis-compatible CLI driver"
+introspect = "valkey-cli -h \"${TAPY_TARGET:-127.0.0.1}\" ping"
+
+[actions.info]
+tier = "read"
+description = "Show Valkey server info"
+cmd = "valkey-cli -h \"${TAPY_TARGET:-127.0.0.1}\" info server"
+
+[actions.get]
+tier = "read"
+description = "Get Valkey key in payload"
+cmd = "valkey-cli -h \"${TAPY_TARGET:-127.0.0.1}\" get \"$TAPY_PAYLOAD\""
+
+[actions.flushall]
+tier = "destructive"
+description = "Flush all Valkey databases"
+cmd = "valkey-cli -h \"${TAPY_TARGET:-127.0.0.1}\" flushall"

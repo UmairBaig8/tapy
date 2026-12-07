@@ -1,0 +1,19 @@
+# tapy Community Driver: azure-keyvault (azkv://)
+# Category: security
+# Requires: az
+# Install:  tapy drivers install azure-keyvault
+
+name = "azure-keyvault"
+scheme = "azkv://"
+summary = "Azure Key Vault secret names & certificate metadata driver"
+introspect = "az keyvault list -o table"
+
+[actions.vaults]
+tier = "read"
+description = "List Azure Key Vaults"
+cmd = "az keyvault list -o table"
+
+[actions.secrets]
+tier = "read"
+description = "List secret names (no values) in vault target"
+cmd = "az keyvault secret list --vault-name \"$TAPY_TARGET\" --query \"[].name\" -o table"

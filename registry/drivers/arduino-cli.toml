@@ -1,0 +1,24 @@
+# tapy Community Driver: arduino-cli (arduino://)
+# Category: iot
+# Requires: arduino-cli
+# Install:  tapy drivers install arduino-cli
+
+name = "arduino-cli"
+scheme = "arduino://"
+summary = "Arduino CLI board discovery, core list & sketch compile driver"
+introspect = "arduino-cli board list"
+
+[actions.boards]
+tier = "read"
+description = "List connected Arduino boards & ports"
+cmd = "arduino-cli board list"
+
+[actions.cores]
+tier = "read"
+description = "List installed Arduino board cores"
+cmd = "arduino-cli core list"
+
+[actions.compile]
+tier = "mutate"
+description = "Compile sketch in target for FQBN in payload"
+cmd = "arduino-cli compile --fqbn \"$TAPY_PAYLOAD\" \"$TAPY_TARGET\""

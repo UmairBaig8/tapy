@@ -1,0 +1,19 @@
+# tapy Community Driver: hubspot (hubspot://)
+# Category: comms
+# Requires: curl, $HUBSPOT_TOKEN
+# Install:  tapy drivers install hubspot
+
+name = "hubspot"
+scheme = "hubspot://"
+summary = "HubSpot CRM REST API driver for contacts, companies & deals"
+introspect = "test -n \"$HUBSPOT_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $HUBSPOT_TOKEN\" \"https://api.hubapi.com/crm/v3/objects/contacts?limit=5\" | head -c 500 || echo \"Set HUBSPOT_TOKEN\""
+
+[actions.contacts]
+tier = "read"
+description = "List HubSpot CRM contacts"
+cmd = "curl -fsSL -H \"Authorization: Bearer $HUBSPOT_TOKEN\" \"https://api.hubapi.com/crm/v3/objects/contacts?limit=15\""
+
+[actions.deals]
+tier = "read"
+description = "List HubSpot CRM deals"
+cmd = "curl -fsSL -H \"Authorization: Bearer $HUBSPOT_TOKEN\" \"https://api.hubapi.com/crm/v3/objects/deals?limit=15\""

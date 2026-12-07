@@ -1,0 +1,19 @@
+# tapy Community Driver: posthog (posthog://)
+# Category: observability
+# Requires: curl, $POSTHOG_API_KEY
+# Install:  tapy drivers install posthog
+
+name = "posthog"
+scheme = "posthog://"
+summary = "PostHog REST API driver for feature flags, insights & events"
+introspect = "test -n \"$POSTHOG_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $POSTHOG_API_KEY\" \"https://app.posthog.com/api/projects/\" | head -c 500 || echo \"Set POSTHOG_API_KEY\""
+
+[actions.flags]
+tier = "read"
+description = "List feature flags for project ID target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $POSTHOG_API_KEY\" \"https://app.posthog.com/api/projects/$TAPY_TARGET/feature_flags/\""
+
+[actions.insights]
+tier = "read"
+description = "List insights for project ID target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $POSTHOG_API_KEY\" \"https://app.posthog.com/api/projects/$TAPY_TARGET/insights/?limit=10\""

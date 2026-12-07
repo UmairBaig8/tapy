@@ -1,0 +1,19 @@
+# tapy Community Driver: windmill (windmill://)
+# Category: streaming
+# Requires: wmill
+# Install:  tapy drivers install windmill
+
+name = "windmill"
+scheme = "windmill://"
+summary = "Windmill open-source scripts & workflows CLI driver (wmill)"
+introspect = "wmill --version && wmill workspace"
+
+[actions.workspaces]
+tier = "read"
+description = "List configured Windmill workspaces"
+cmd = "wmill workspace"
+
+[actions.run]
+tier = "mutate"
+description = "Run Windmill script path in target"
+cmd = "wmill script run \"$TAPY_TARGET\""

@@ -1,0 +1,29 @@
+# tapy Community Driver: coolify (coolify://)
+# Category: cloud
+# Requires: curl, $COOLIFY_URL, $COOLIFY_TOKEN
+# Install:  tapy drivers install coolify
+
+name = "coolify"
+scheme = "coolify://"
+summary = "Coolify REST API driver for self-hosted apps, servers & deploys"
+introspect = "test -n \"$COOLIFY_URL\" && curl -fsSL -H \"Authorization: Bearer $COOLIFY_TOKEN\" \"$COOLIFY_URL/api/v1/version\" || echo \"Set COOLIFY_URL and COOLIFY_TOKEN\""
+
+[actions.apps]
+tier = "read"
+description = "List Coolify applications"
+cmd = "curl -fsSL -H \"Authorization: Bearer $COOLIFY_TOKEN\" \"$COOLIFY_URL/api/v1/applications\""
+
+[actions.servers]
+tier = "read"
+description = "List managed Coolify servers"
+cmd = "curl -fsSL -H \"Authorization: Bearer $COOLIFY_TOKEN\" \"$COOLIFY_URL/api/v1/servers\""
+
+[actions.deploy]
+tier = "mutate"
+description = "Trigger deployment for app UUID in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $COOLIFY_TOKEN\" \"$COOLIFY_URL/api/v1/deploy?uuid=$TAPY_TARGET\""
+
+[actions.stop]
+tier = "destructive"
+description = "Stop application UUID in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $COOLIFY_TOKEN\" \"$COOLIFY_URL/api/v1/applications/$TAPY_TARGET/stop\""

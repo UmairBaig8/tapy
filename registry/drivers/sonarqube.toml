@@ -1,0 +1,19 @@
+# tapy Community Driver: sonarqube (sonar://)
+# Category: code
+# Requires: curl, $SONAR_URL, $SONAR_TOKEN
+# Install:  tapy drivers install sonarqube
+
+name = "sonarqube"
+scheme = "sonar://"
+summary = "SonarQube REST API driver for quality gates & code smells"
+introspect = "test -n \"$SONAR_URL\" && curl -fsSL -u \"$SONAR_TOKEN:\" \"$SONAR_URL/api/system/status\" || echo \"Set SONAR_URL and SONAR_TOKEN\""
+
+[actions.gate]
+tier = "read"
+description = "Check quality gate status for project key target"
+cmd = "curl -fsSL -u \"$SONAR_TOKEN:\" \"$SONAR_URL/api/qualitygates/project_status?projectKey=$TAPY_TARGET\""
+
+[actions.issues]
+tier = "read"
+description = "List open issues for project key target"
+cmd = "curl -fsSL -u \"$SONAR_TOKEN:\" \"$SONAR_URL/api/issues/search?componentKeys=$TAPY_TARGET&resolved=false&ps=15\""

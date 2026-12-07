@@ -1,0 +1,34 @@
+# tapy Community Driver: kamal (kamal://)
+# Category: cloud
+# Requires: kamal
+# Install:  tapy drivers install kamal
+
+name = "kamal"
+scheme = "kamal://"
+summary = "Kamal CLI driver for zero-downtime Docker app deployments"
+introspect = "kamal version && kamal details"
+
+[actions.details]
+tier = "read"
+description = "Show running Kamal app and accessory containers"
+cmd = "kamal details"
+
+[actions.logs]
+tier = "read"
+description = "Show recent Kamal app logs"
+cmd = "kamal app logs -n \"${TAPY_PAYLOAD:-60}\""
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy current app via Kamal"
+cmd = "kamal deploy"
+
+[actions.rollback]
+tier = "mutate"
+description = "Roll back to version tag in payload"
+cmd = "kamal rollback \"$TAPY_PAYLOAD\""
+
+[actions.remove]
+tier = "destructive"
+description = "Remove Kamal app containers & proxy"
+cmd = "kamal remove -y"

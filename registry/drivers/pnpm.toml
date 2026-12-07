@@ -1,0 +1,29 @@
+# tapy Community Driver: pnpm (pnpm://)
+# Category: code
+# Requires: pnpm
+# Install:  tapy drivers install pnpm
+
+name = "pnpm"
+scheme = "pnpm://"
+summary = "pnpm fast workspace package manager driver"
+introspect = "pnpm --version"
+
+[actions.outdated]
+tier = "read"
+description = "List outdated packages"
+cmd = "pnpm outdated || true"
+
+[actions.audit]
+tier = "read"
+description = "Run pnpm security audit"
+cmd = "pnpm audit || true"
+
+[actions.install]
+tier = "mutate"
+description = "Install workspace dependencies"
+cmd = "pnpm install"
+
+[actions.prune]
+tier = "destructive"
+description = "Prune unreferenced pnpm store packages"
+cmd = "pnpm store prune"

@@ -1,0 +1,19 @@
+# tapy Community Driver: snyk (snyk://)
+# Category: security
+# Requires: snyk
+# Install:  tapy drivers install snyk
+
+name = "snyk"
+scheme = "snyk://"
+summary = "Snyk dependency, container & IaC vulnerability CLI driver"
+introspect = "snyk --version"
+
+[actions.test]
+tier = "read"
+description = "Scan project dependencies for vulnerabilities"
+cmd = "snyk test || true"
+
+[actions.iac]
+tier = "read"
+description = "Scan IaC configs for security issues"
+cmd = "snyk iac test || true"

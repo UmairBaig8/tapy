@@ -1,0 +1,24 @@
+# tapy Community Driver: aws-sqs (sqs://)
+# Category: streaming
+# Requires: aws
+# Install:  tapy drivers install aws-sqs
+
+name = "aws-sqs"
+scheme = "sqs://"
+summary = "AWS SQS queue depth & purge CLI driver"
+introspect = "aws sqs list-queues"
+
+[actions.queues]
+tier = "read"
+description = "List SQS queue URLs"
+cmd = "aws sqs list-queues"
+
+[actions.stats]
+tier = "read"
+description = "Read message counts for queue URL in target"
+cmd = "aws sqs get-queue-attributes --queue-url \"$TAPY_TARGET\" --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible"
+
+[actions.purge]
+tier = "destructive"
+description = "Purge all messages in SQS queue URL target"
+cmd = "aws sqs purge-queue --queue-url \"$TAPY_TARGET\""

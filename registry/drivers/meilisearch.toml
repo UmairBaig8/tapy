@@ -1,0 +1,24 @@
+# tapy Community Driver: meilisearch (meili://)
+# Category: data
+# Requires: curl
+# Install:  tapy drivers install meilisearch
+
+name = "meilisearch"
+scheme = "meili://"
+summary = "Meilisearch REST API driver for indexes, stats & instant search"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:7700}/health\""
+
+[actions.indexes]
+tier = "read"
+description = "List Meilisearch indexes"
+cmd = "curl -fsSL ${MEILI_MASTER_KEY:+-H \"Authorization: Bearer $MEILI_MASTER_KEY\"} \"http://${TAPY_TARGET:-127.0.0.1:7700}/indexes\""
+
+[actions.stats]
+tier = "read"
+description = "Show Meilisearch stats"
+cmd = "curl -fsSL ${MEILI_MASTER_KEY:+-H \"Authorization: Bearer $MEILI_MASTER_KEY\"} \"http://${TAPY_TARGET:-127.0.0.1:7700}/stats\""
+
+[actions.delete_index]
+tier = "destructive"
+description = "Delete index UID in payload"
+cmd = "curl -fsSL -X DELETE ${MEILI_MASTER_KEY:+-H \"Authorization: Bearer $MEILI_MASTER_KEY\"} \"http://${TAPY_TARGET:-127.0.0.1:7700}/indexes/$TAPY_PAYLOAD\""

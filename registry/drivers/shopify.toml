@@ -1,0 +1,24 @@
+# tapy Community Driver: shopify (shopify://)
+# Category: payments
+# Requires: shopify
+# Install:  tapy drivers install shopify
+
+name = "shopify"
+scheme = "shopify://"
+summary = "Shopify CLI driver for stores, themes & app info"
+introspect = "shopify version"
+
+[actions.app_info]
+tier = "read"
+description = "Show current Shopify app info"
+cmd = "shopify app info"
+
+[actions.themes]
+tier = "read"
+description = "List themes on store in target"
+cmd = "shopify theme list --store \"$TAPY_TARGET\""
+
+[actions.theme_push]
+tier = "mutate"
+description = "Push theme to store in target"
+cmd = "shopify theme push --store \"$TAPY_TARGET\""

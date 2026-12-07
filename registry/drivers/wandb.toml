@@ -1,0 +1,19 @@
+# tapy Community Driver: wandb (wandb://)
+# Category: ai
+# Requires: wandb
+# Install:  tapy drivers install wandb
+
+name = "wandb"
+scheme = "wandb://"
+summary = "Weights & Biases ML experiment tracking CLI driver"
+introspect = "wandb status"
+
+[actions.status]
+tier = "read"
+description = "Show W&B login & project status"
+cmd = "wandb status"
+
+[actions.sync]
+tier = "mutate"
+description = "Sync offline W&B run dir in target"
+cmd = "wandb sync \"$TAPY_TARGET\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: gitleaks (gitleaks://)
+# Category: security
+# Requires: gitleaks
+# Install:  tapy drivers install gitleaks
+
+name = "gitleaks"
+scheme = "gitleaks://"
+summary = "Gitleaks secret & credential leak scanner for Git repos"
+introspect = "gitleaks version"
+
+[actions.detect]
+tier = "read"
+description = "Scan Git repo in target for leaked secrets"
+cmd = "gitleaks detect --source \"${TAPY_TARGET:-.}\" --no-banner"
+
+[actions.protect]
+tier = "read"
+description = "Scan staged git changes before commit"
+cmd = "gitleaks protect --staged --source \"${TAPY_TARGET:-.}\" --no-banner"

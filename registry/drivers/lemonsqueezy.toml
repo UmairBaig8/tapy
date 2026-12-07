@@ -1,0 +1,19 @@
+# tapy Community Driver: lemonsqueezy (lemon://)
+# Category: payments
+# Requires: curl, $LEMONSQUEEZY_API_KEY
+# Install:  tapy drivers install lemonsqueezy
+
+name = "lemonsqueezy"
+scheme = "lemon://"
+summary = "Lemon Squeezy REST API driver for stores, orders & licenses"
+introspect = "test -n \"$LEMONSQUEEZY_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $LEMONSQUEEZY_API_KEY\" -H \"Accept: application/vnd.api+json\" \"https://api.lemonsqueezy.com/v1/stores\" | head -c 500 || echo \"Set LEMONSQUEEZY_API_KEY\""
+
+[actions.stores]
+tier = "read"
+description = "List Lemon Squeezy stores"
+cmd = "curl -fsSL -H \"Authorization: Bearer $LEMONSQUEEZY_API_KEY\" -H \"Accept: application/vnd.api+json\" \"https://api.lemonsqueezy.com/v1/stores\""
+
+[actions.orders]
+tier = "read"
+description = "List recent Lemon Squeezy orders"
+cmd = "curl -fsSL -H \"Authorization: Bearer $LEMONSQUEEZY_API_KEY\" -H \"Accept: application/vnd.api+json\" \"https://api.lemonsqueezy.com/v1/orders?page[size]=15\""

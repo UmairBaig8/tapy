@@ -1,0 +1,19 @@
+# tapy Community Driver: pytest (pytest://)
+# Category: build
+# Requires: pytest
+# Install:  tapy drivers install pytest
+
+name = "pytest"
+scheme = "pytest://"
+summary = "pytest Python test runner & collection driver"
+introspect = "pytest --version"
+
+[actions.collect]
+tier = "read"
+description = "List discovered pytest test cases"
+cmd = "pytest --collect-only -q \"${TAPY_TARGET:-.}\""
+
+[actions.run]
+tier = "read"
+description = "Run pytest on target path/filter"
+cmd = "pytest -q \"${TAPY_TARGET:-.}\" ${TAPY_PAYLOAD:+-k \"$TAPY_PAYLOAD\"}"

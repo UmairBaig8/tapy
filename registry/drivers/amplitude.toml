@@ -1,0 +1,14 @@
+# tapy Community Driver: amplitude (amplitude://)
+# Category: observability
+# Requires: curl, $AMPLITUDE_AUTH
+# Install:  tapy drivers install amplitude
+
+name = "amplitude"
+scheme = "amplitude://"
+summary = "Amplitude Dashboard REST API driver for active user metrics"
+introspect = "test -n \"$AMPLITUDE_AUTH\" && echo \"Amplitude API configured\" || echo \"Set AMPLITUDE_AUTH (api_key:secret_key)\""
+
+[actions.active]
+tier = "read"
+description = "Fetch active user counts (payload: start=YYYYMMDD&end=YYYYMMDD)"
+cmd = "curl -fsSL -u \"$AMPLITUDE_AUTH\" \"https://amplitude.com/api/2/users?${TAPY_PAYLOAD:-start=20261201&end=20261207}\""

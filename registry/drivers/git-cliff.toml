@@ -1,0 +1,19 @@
+# tapy Community Driver: git-cliff (cliff://)
+# Category: code
+# Requires: git-cliff
+# Install:  tapy drivers install git-cliff
+
+name = "git-cliff"
+scheme = "cliff://"
+summary = "git-cliff conventional changelog generator CLI driver"
+introspect = "git-cliff --version"
+
+[actions.preview]
+tier = "read"
+description = "Preview unreleased changelog entries"
+cmd = "git-cliff --unreleased"
+
+[actions.generate]
+tier = "mutate"
+description = "Update CHANGELOG.md from git history"
+cmd = "git-cliff -o CHANGELOG.md"

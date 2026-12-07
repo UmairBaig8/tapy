@@ -1,0 +1,19 @@
+# tapy Community Driver: replicate (replicate://)
+# Category: ai
+# Requires: curl, $REPLICATE_API_TOKEN
+# Install:  tapy drivers install replicate
+
+name = "replicate"
+scheme = "replicate://"
+summary = "Replicate REST API driver for model predictions & deployments"
+introspect = "test -n \"$REPLICATE_API_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $REPLICATE_API_TOKEN\" \"https://api.replicate.com/v1/account\" || echo \"Set REPLICATE_API_TOKEN\""
+
+[actions.predictions]
+tier = "read"
+description = "List recent Replicate predictions"
+cmd = "curl -fsSL -H \"Authorization: Bearer $REPLICATE_API_TOKEN\" \"https://api.replicate.com/v1/predictions\" | head -c 1500"
+
+[actions.cancel]
+tier = "destructive"
+description = "Cancel prediction ID in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $REPLICATE_API_TOKEN\" \"https://api.replicate.com/v1/predictions/$TAPY_TARGET/cancel\""

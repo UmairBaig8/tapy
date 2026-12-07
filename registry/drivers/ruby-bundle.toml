@@ -1,0 +1,24 @@
+# tapy Community Driver: ruby-bundle (bundle://)
+# Category: code
+# Requires: bundle
+# Install:  tapy drivers install ruby-bundle
+
+name = "ruby-bundle"
+scheme = "bundle://"
+summary = "Ruby Bundler gem status & outdated inspection driver"
+introspect = "ruby --version && bundle --version"
+
+[actions.list]
+tier = "read"
+description = "List bundled Ruby gems"
+cmd = "bundle list"
+
+[actions.outdated]
+tier = "read"
+description = "Check outdated Ruby gems"
+cmd = "bundle outdated || true"
+
+[actions.install]
+tier = "mutate"
+description = "Install Gemfile dependencies"
+cmd = "bundle install"

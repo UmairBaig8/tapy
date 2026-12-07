@@ -1,0 +1,24 @@
+# tapy Community Driver: cassandra (cassandra://)
+# Category: data
+# Requires: cqlsh
+# Install:  tapy drivers install cassandra
+
+name = "cassandra"
+scheme = "cassandra://"
+summary = "Apache Cassandra (cqlsh) wide-column DB driver"
+introspect = "cqlsh \"${TAPY_TARGET:-127.0.0.1}\" -e \"DESCRIBE KEYSPACES;\""
+
+[actions.keyspaces]
+tier = "read"
+description = "List Cassandra keyspaces"
+cmd = "cqlsh \"${TAPY_TARGET:-127.0.0.1}\" -e \"DESCRIBE KEYSPACES;\""
+
+[actions.query]
+tier = "read"
+description = "Run CQL query in payload"
+cmd = "cqlsh \"${TAPY_TARGET:-127.0.0.1}\" -e \"$TAPY_PAYLOAD\""
+
+[actions.exec]
+tier = "mutate"
+description = "Execute mutating CQL statement in payload"
+cmd = "cqlsh \"${TAPY_TARGET:-127.0.0.1}\" -e \"$TAPY_PAYLOAD\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: paypal (paypal://)
+# Category: payments
+# Requires: curl, $PAYPAL_ACCESS_TOKEN
+# Install:  tapy drivers install paypal
+
+name = "paypal"
+scheme = "paypal://"
+summary = "PayPal REST API driver for orders & balances"
+introspect = "test -n \"$PAYPAL_ACCESS_TOKEN\" && echo \"PayPal token configured\" || echo \"Set PAYPAL_ACCESS_TOKEN\""
+
+[actions.order]
+tier = "read"
+description = "Inspect PayPal order ID in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $PAYPAL_ACCESS_TOKEN\" \"https://api-m.paypal.com/v2/checkout/orders/$TAPY_TARGET\""
+
+[actions.capture]
+tier = "mutate"
+description = "Capture authorized PayPal order ID in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $PAYPAL_ACCESS_TOKEN\" -H \"Content-Type: application/json\" \"https://api-m.paypal.com/v2/checkout/orders/$TAPY_TARGET/capture\""

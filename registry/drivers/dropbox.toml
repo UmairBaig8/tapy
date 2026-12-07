@@ -1,0 +1,14 @@
+# tapy Community Driver: dropbox (dropbox://)
+# Category: storage
+# Requires: curl, $DROPBOX_TOKEN
+# Install:  tapy drivers install dropbox
+
+name = "dropbox"
+scheme = "dropbox://"
+summary = "Dropbox REST API v2 driver for space usage & folder listings"
+introspect = "test -n \"$DROPBOX_TOKEN\" && curl -fsSL -X POST -H \"Authorization: Bearer $DROPBOX_TOKEN\" \"https://api.dropboxapi.com/2/users/get_space_usage\" || echo \"Set DROPBOX_TOKEN\""
+
+[actions.ls]
+tier = "read"
+description = "List Dropbox folder path in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $DROPBOX_TOKEN\" -H \"Content-Type: application/json\" -d \"{\\\"path\\\":\\\"$TAPY_TARGET\\\",\\\"limit\\\":20}\" \"https://api.dropboxapi.com/2/files/list_folder\""

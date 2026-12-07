@@ -1,0 +1,24 @@
+# tapy Community Driver: cloudflare-pages (cfpages://)
+# Category: cloud
+# Requires: wrangler
+# Install:  tapy drivers install cloudflare-pages
+
+name = "cloudflare-pages"
+scheme = "cfpages://"
+summary = "Cloudflare Pages projects & deployments CLI driver"
+introspect = "wrangler pages project list"
+
+[actions.projects]
+tier = "read"
+description = "List Cloudflare Pages projects"
+cmd = "wrangler pages project list"
+
+[actions.deployments]
+tier = "read"
+description = "List deployments for project in target"
+cmd = "wrangler pages deployment list --project-name \"$TAPY_TARGET\""
+
+[actions.deploy]
+tier = "mutate"
+description = "Deploy directory in payload to project target"
+cmd = "wrangler pages deploy \"${TAPY_PAYLOAD:-dist}\" --project-name \"$TAPY_TARGET\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: pyenv (pyenv://)
+# Category: desktop
+# Requires: pyenv
+# Install:  tapy drivers install pyenv
+
+name = "pyenv"
+scheme = "pyenv://"
+summary = "pyenv Python version manager CLI driver"
+introspect = "pyenv versions"
+
+[actions.versions]
+tier = "read"
+description = "List installed Python versions"
+cmd = "pyenv versions"
+
+[actions.install]
+tier = "mutate"
+description = "Install Python version in target"
+cmd = "pyenv install -s \"$TAPY_TARGET\""

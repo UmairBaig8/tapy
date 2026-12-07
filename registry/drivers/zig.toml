@@ -1,0 +1,19 @@
+# tapy Community Driver: zig (zig://)
+# Category: code
+# Requires: zig
+# Install:  tapy drivers install zig
+
+name = "zig"
+scheme = "zig://"
+summary = "Zig compiler build & test CLI driver"
+introspect = "zig version"
+
+[actions.test]
+tier = "read"
+description = "Run Zig build tests"
+cmd = "zig build test"
+
+[actions.build]
+tier = "mutate"
+description = "Build Zig project"
+cmd = "zig build"

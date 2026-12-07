@@ -1,0 +1,29 @@
+# tapy Community Driver: dvc (dvc://)
+# Category: ai
+# Requires: dvc
+# Install:  tapy drivers install dvc
+
+name = "dvc"
+scheme = "dvc://"
+summary = "DVC (Data Version Control) ML pipeline & dataset CLI driver"
+introspect = "dvc status"
+
+[actions.status]
+tier = "read"
+description = "Show DVC data & pipeline status"
+cmd = "dvc status"
+
+[actions.metrics]
+tier = "read"
+description = "Show tracked ML experiment metrics"
+cmd = "dvc metrics show"
+
+[actions.pull]
+tier = "mutate"
+description = "Pull DVC-tracked data from remote"
+cmd = "dvc pull"
+
+[actions.repro]
+tier = "mutate"
+description = "Reproduce DVC pipeline stages"
+cmd = "dvc repro"

@@ -1,0 +1,14 @@
+# tapy Community Driver: syft (syft://)
+# Category: security
+# Requires: syft
+# Install:  tapy drivers install syft
+
+name = "syft"
+scheme = "syft://"
+summary = "Anchore Syft SBOM generator CLI driver"
+introspect = "syft version"
+
+[actions.sbom]
+tier = "read"
+description = "Generate SPDX/table SBOM for target"
+cmd = "syft \"${TAPY_TARGET:-dir:.}\""

@@ -1,0 +1,24 @@
+# tapy Community Driver: jenkins (jenkins://)
+# Category: code
+# Requires: curl, $JENKINS_URL, $JENKINS_AUTH
+# Install:  tapy drivers install jenkins
+
+name = "jenkins"
+scheme = "jenkins://"
+summary = "Jenkins REST API driver for job status & triggering builds"
+introspect = "test -n \"$JENKINS_URL\" && curl -fsSL -u \"$JENKINS_AUTH\" \"$JENKINS_URL/api/json?tree=jobs[name,color]\" || echo \"Set JENKINS_URL and JENKINS_AUTH\""
+
+[actions.jobs]
+tier = "read"
+description = "List Jenkins jobs and build colors"
+cmd = "curl -fsSL -u \"$JENKINS_AUTH\" \"$JENKINS_URL/api/json?tree=jobs[name,color]\""
+
+[actions.last_build]
+tier = "read"
+description = "Read last build status for job in target"
+cmd = "curl -fsSL -u \"$JENKINS_AUTH\" \"$JENKINS_URL/job/$TAPY_TARGET/lastBuild/api/json\""
+
+[actions.build]
+tier = "mutate"
+description = "Trigger build for job in target"
+cmd = "curl -fsSL -X POST -u \"$JENKINS_AUTH\" \"$JENKINS_URL/job/$TAPY_TARGET/build\""

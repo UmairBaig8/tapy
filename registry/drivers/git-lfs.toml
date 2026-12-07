@@ -1,0 +1,24 @@
+# tapy Community Driver: git-lfs (gitlfs://)
+# Category: code
+# Requires: git-lfs
+# Install:  tapy drivers install git-lfs
+
+name = "git-lfs"
+scheme = "gitlfs://"
+summary = "Git LFS large binary asset status & lock driver"
+introspect = "git lfs version && git lfs ls-files | head -n 20"
+
+[actions.files]
+tier = "read"
+description = "List Git LFS tracked files"
+cmd = "git lfs ls-files"
+
+[actions.locks]
+tier = "read"
+description = "List active Git LFS file locks"
+cmd = "git lfs locks"
+
+[actions.prune]
+tier = "destructive"
+description = "Prune old local Git LFS objects"
+cmd = "git lfs prune"

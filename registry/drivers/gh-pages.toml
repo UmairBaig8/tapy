@@ -1,0 +1,19 @@
+# tapy Community Driver: gh-pages (ghpages://)
+# Category: cloud
+# Requires: gh
+# Install:  tapy drivers install gh-pages
+
+name = "gh-pages"
+scheme = "ghpages://"
+summary = "GitHub Pages deployment status & build info driver (gh api)"
+introspect = "gh api \"repos/${TAPY_TARGET}/pages\" --jq \"{url: .html_url, status: .status, branch: .source.branch}\""
+
+[actions.status]
+tier = "read"
+description = "Show GitHub Pages URL & build status for owner/repo target"
+cmd = "gh api \"repos/$TAPY_TARGET/pages\" --jq \"{url: .html_url, status: .status, branch: .source.branch, path: .source.path}\""
+
+[actions.builds]
+tier = "read"
+description = "List recent GitHub Pages builds for owner/repo target"
+cmd = "gh api \"repos/$TAPY_TARGET/pages/builds\" --jq \".[:8][] | [.status, .created_at, .duration] | @tsv\""

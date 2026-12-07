@@ -1,0 +1,19 @@
+# tapy Community Driver: biome (biome://)
+# Category: build
+# Requires: biome
+# Install:  tapy drivers install biome
+
+name = "biome"
+scheme = "biome://"
+summary = "Biome ultra-fast JS/TS linter & formatter driver"
+introspect = "biome --version"
+
+[actions.check]
+tier = "read"
+description = "Check formatting & lint issues in target"
+cmd = "biome check \"${TAPY_TARGET:-.}\""
+
+[actions.fix]
+tier = "mutate"
+description = "Auto-fix lint & formatting in target"
+cmd = "biome check --write \"${TAPY_TARGET:-.}\""

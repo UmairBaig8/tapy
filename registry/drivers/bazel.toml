@@ -1,0 +1,29 @@
+# tapy Community Driver: bazel (bazel://)
+# Category: build
+# Requires: bazel
+# Install:  tapy drivers install bazel
+
+name = "bazel"
+scheme = "bazel://"
+summary = "Bazel monorepo build & query CLI driver"
+introspect = "bazel version"
+
+[actions.query]
+tier = "read"
+description = "Query Bazel build targets"
+cmd = "bazel query \"${TAPY_TARGET:-//...}\" | head -n 40"
+
+[actions.test]
+tier = "read"
+description = "Run Bazel tests for target"
+cmd = "bazel test \"${TAPY_TARGET:-//...}\""
+
+[actions.build]
+tier = "mutate"
+description = "Build Bazel target"
+cmd = "bazel build \"${TAPY_TARGET:-//...}\""
+
+[actions.clean]
+tier = "destructive"
+description = "Expunge Bazel build cache"
+cmd = "bazel clean --expunge"

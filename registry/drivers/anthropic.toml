@@ -1,0 +1,19 @@
+# tapy Community Driver: anthropic (anthropic://)
+# Category: ai
+# Requires: curl, $ANTHROPIC_API_KEY
+# Install:  tapy drivers install anthropic
+
+name = "anthropic"
+scheme = "anthropic://"
+summary = "Anthropic Messages & Models REST API driver"
+introspect = "test -n \"$ANTHROPIC_API_KEY\" && curl -fsSL -H \"x-api-key: $ANTHROPIC_API_KEY\" -H \"anthropic-version: 2023-06-01\" \"https://api.anthropic.com/v1/models\" | head -c 500 || echo \"Set ANTHROPIC_API_KEY\""
+
+[actions.models]
+tier = "read"
+description = "List available Claude models"
+cmd = "curl -fsSL -H \"x-api-key: $ANTHROPIC_API_KEY\" -H \"anthropic-version: 2023-06-01\" \"https://api.anthropic.com/v1/models\""
+
+[actions.batches]
+tier = "read"
+description = "List Anthropic message batches"
+cmd = "curl -fsSL -H \"x-api-key: $ANTHROPIC_API_KEY\" -H \"anthropic-version: 2023-06-01\" \"https://api.anthropic.com/v1/messages/batches?limit=10\""

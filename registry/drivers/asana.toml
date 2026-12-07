@@ -1,0 +1,24 @@
+# tapy Community Driver: asana (asana://)
+# Category: issues
+# Requires: curl, $ASANA_TOKEN
+# Install:  tapy drivers install asana
+
+name = "asana"
+scheme = "asana://"
+summary = "Asana REST API driver for projects, tasks & completions"
+introspect = "test -n \"$ASANA_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $ASANA_TOKEN\" \"https://app.asana.com/api/1.0/users/me\" || echo \"Set ASANA_TOKEN\""
+
+[actions.projects]
+tier = "read"
+description = "List Asana projects"
+cmd = "curl -fsSL -H \"Authorization: Bearer $ASANA_TOKEN\" \"https://app.asana.com/api/1.0/projects?limit=20\""
+
+[actions.tasks]
+tier = "read"
+description = "List tasks in project GID target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $ASANA_TOKEN\" \"https://app.asana.com/api/1.0/projects/$TAPY_TARGET/tasks?limit=25\""
+
+[actions.complete]
+tier = "mutate"
+description = "Mark task GID in target completed"
+cmd = "curl -fsSL -X PUT -H \"Authorization: Bearer $ASANA_TOKEN\" -H \"Content-Type: application/json\" -d \"{\\\"data\\\":{\\\"completed\\\":true}}\" \"https://app.asana.com/api/1.0/tasks/$TAPY_TARGET\""

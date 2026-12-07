@@ -1,0 +1,19 @@
+# tapy Community Driver: gcp-gke (gke://)
+# Category: infra
+# Requires: gcloud
+# Install:  tapy drivers install gcp-gke
+
+name = "gcp-gke"
+scheme = "gke://"
+summary = "Google Kubernetes Engine (GKE) cluster & credentials driver"
+introspect = "gcloud container clusters list"
+
+[actions.clusters]
+tier = "read"
+description = "List GKE Kubernetes clusters"
+cmd = "gcloud container clusters list"
+
+[actions.node_pools]
+tier = "read"
+description = "List node pools for cluster name in target"
+cmd = "gcloud container node-pools list --cluster \"$TAPY_TARGET\""

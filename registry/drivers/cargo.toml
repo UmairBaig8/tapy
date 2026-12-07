@@ -1,0 +1,29 @@
+# tapy Community Driver: cargo (cargo://)
+# Category: code
+# Requires: cargo
+# Install:  tapy drivers install cargo
+
+name = "cargo"
+scheme = "cargo://"
+summary = "Rust Cargo package, test & clippy CLI driver"
+introspect = "cargo --version && rustc --version"
+
+[actions.check]
+tier = "read"
+description = "Type-check Rust workspace"
+cmd = "cargo check"
+
+[actions.test]
+tier = "read"
+description = "Run Rust unit tests"
+cmd = "cargo test --quiet"
+
+[actions.tree]
+tier = "read"
+description = "Inspect Cargo dependency tree"
+cmd = "cargo tree --depth 2"
+
+[actions.publish]
+tier = "destructive"
+description = "Publish crate to crates.io"
+cmd = "cargo publish"

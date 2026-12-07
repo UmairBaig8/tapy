@@ -1,0 +1,24 @@
+# tapy Community Driver: celery (celery://)
+# Category: streaming
+# Requires: celery
+# Install:  tapy drivers install celery
+
+name = "celery"
+scheme = "celery://"
+summary = "Celery distributed Python task queue inspection driver"
+introspect = "celery -A \"${TAPY_TARGET:-app}\" inspect ping"
+
+[actions.active]
+tier = "read"
+description = "Inspect active Celery tasks"
+cmd = "celery -A \"${TAPY_TARGET:-app}\" inspect active"
+
+[actions.stats]
+tier = "read"
+description = "Inspect Celery worker stats"
+cmd = "celery -A \"${TAPY_TARGET:-app}\" inspect stats"
+
+[actions.purge]
+tier = "destructive"
+description = "Purge all waiting Celery tasks"
+cmd = "celery -A \"${TAPY_TARGET:-app}\" purge -f"

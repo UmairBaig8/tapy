@@ -1,0 +1,19 @@
+# tapy Community Driver: iptables (iptables://)
+# Category: security
+# Requires: iptables
+# Install:  tapy drivers install iptables
+
+name = "iptables"
+scheme = "iptables://"
+summary = "Linux iptables firewall rule listing driver (read-only)"
+introspect = "iptables -L -n --line-numbers | head -n 40"
+
+[actions.list]
+tier = "read"
+description = "List iptables filter rules with line numbers"
+cmd = "iptables -L -n --line-numbers"
+
+[actions.nat]
+tier = "read"
+description = "List iptables NAT rules"
+cmd = "iptables -t nat -L -n --line-numbers"

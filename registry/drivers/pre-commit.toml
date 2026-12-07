@@ -1,0 +1,19 @@
+# tapy Community Driver: pre-commit (precommit://)
+# Category: code
+# Requires: pre-commit
+# Install:  tapy drivers install pre-commit
+
+name = "pre-commit"
+scheme = "precommit://"
+summary = "pre-commit Git hook runner & validation driver"
+introspect = "pre-commit --version"
+
+[actions.validate]
+tier = "read"
+description = "Validate .pre-commit-config.yaml"
+cmd = "pre-commit validate-config"
+
+[actions.run]
+tier = "mutate"
+description = "Run all pre-commit hooks on staged files"
+cmd = "pre-commit run"

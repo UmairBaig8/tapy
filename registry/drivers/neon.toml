@@ -1,0 +1,29 @@
+# tapy Community Driver: neon (neon://)
+# Category: data
+# Requires: neonctl
+# Install:  tapy drivers install neon
+
+name = "neon"
+scheme = "neon://"
+summary = "Neon Serverless Postgres (neonctl) driver for branches & endpoints"
+introspect = "neonctl projects list"
+
+[actions.projects]
+tier = "read"
+description = "List Neon Postgres projects"
+cmd = "neonctl projects list"
+
+[actions.branches]
+tier = "read"
+description = "List branches for project ID in target"
+cmd = "neonctl branches list --project-id \"$TAPY_TARGET\""
+
+[actions.create_branch]
+tier = "mutate"
+description = "Create branch named in payload for project target"
+cmd = "neonctl branches create --project-id \"$TAPY_TARGET\" --name \"$TAPY_PAYLOAD\""
+
+[actions.delete_branch]
+tier = "destructive"
+description = "Delete branch ID in payload for project target"
+cmd = "neonctl branches delete \"$TAPY_PAYLOAD\" --project-id \"$TAPY_TARGET\""

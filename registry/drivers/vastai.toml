@@ -1,0 +1,24 @@
+# tapy Community Driver: vastai (vast://)
+# Category: ai
+# Requires: vastai
+# Install:  tapy drivers install vastai
+
+name = "vastai"
+scheme = "vast://"
+summary = "Vast.ai GPU marketplace CLI driver for instances & offers"
+introspect = "vastai show instances"
+
+[actions.instances]
+tier = "read"
+description = "List active Vast.ai GPU rentals"
+cmd = "vastai show instances"
+
+[actions.search]
+tier = "read"
+description = "Search cheap GPU offers matching payload"
+cmd = "vastai search offers \"${TAPY_PAYLOAD:-num_gpus=1 verified=True}\" | head -n 20"
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy Vast.ai instance ID in target"
+cmd = "vastai destroy instance \"$TAPY_TARGET\""

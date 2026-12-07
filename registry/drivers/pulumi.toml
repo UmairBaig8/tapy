@@ -1,0 +1,34 @@
+# tapy Community Driver: pulumi (pulumi://)
+# Category: infra
+# Requires: pulumi
+# Install:  tapy drivers install pulumi
+
+name = "pulumi"
+scheme = "pulumi://"
+summary = "Pulumi IaC driver for stacks, previews, updates & destroys"
+introspect = "pulumi version && pulumi stack ls"
+
+[actions.stacks]
+tier = "read"
+description = "List Pulumi stacks"
+cmd = "pulumi stack ls"
+
+[actions.preview]
+tier = "read"
+description = "Preview infrastructure diff"
+cmd = "pulumi preview --non-interactive"
+
+[actions.outputs]
+tier = "read"
+description = "Read stack outputs"
+cmd = "pulumi stack output"
+
+[actions.up]
+tier = "mutate"
+description = "Deploy stack updates"
+cmd = "pulumi up --yes --non-interactive"
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy stack resources"
+cmd = "pulumi destroy --yes --non-interactive"

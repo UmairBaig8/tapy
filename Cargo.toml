@@ -10,7 +10,7 @@ homepage = "https://umairbaig8.github.io/tapy/"
 readme = "README.md"
 keywords = ["ai", "agent", "cli", "mcp", "devops"]
 categories = ["command-line-utilities", "development-tools"]
-exclude = ["docs/", ".github/"]
+exclude = ["docs/", ".github/", "registry/"]
 
 [profile.release]
 opt-level = "z"

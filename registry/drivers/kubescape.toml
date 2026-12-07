@@ -1,0 +1,14 @@
+# tapy Community Driver: kubescape (kubescape://)
+# Category: security
+# Requires: kubescape
+# Install:  tapy drivers install kubescape
+
+name = "kubescape"
+scheme = "kubescape://"
+summary = "Kubescape Kubernetes security posture & NSA/MITRE scanner"
+introspect = "kubescape version"
+
+[actions.scan]
+tier = "read"
+description = "Scan Kubernetes cluster or manifests in target"
+cmd = "kubescape scan \"${TAPY_TARGET:-.}\""

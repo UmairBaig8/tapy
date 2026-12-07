@@ -1,0 +1,19 @@
+# tapy Community Driver: playwright (playwright://)
+# Category: build
+# Requires: npx
+# Install:  tapy drivers install playwright
+
+name = "playwright"
+scheme = "playwright://"
+summary = "Playwright E2E test suite runner driver"
+introspect = "npx playwright --version"
+
+[actions.list]
+tier = "read"
+description = "List Playwright test cases"
+cmd = "npx playwright test --list"
+
+[actions.test]
+tier = "read"
+description = "Run Playwright test suite"
+cmd = "npx playwright test ${TAPY_TARGET:+\"$TAPY_TARGET\"}"

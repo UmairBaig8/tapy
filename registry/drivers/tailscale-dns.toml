@@ -1,0 +1,19 @@
+# tapy Community Driver: tailscale-dns (tsdns://)
+# Category: network
+# Requires: tailscale
+# Install:  tapy drivers install tailscale-dns
+
+name = "tailscale-dns"
+scheme = "tsdns://"
+summary = "Tailscale MagicDNS & peer status helper driver"
+introspect = "tailscale dns status"
+
+[actions.status]
+tier = "read"
+description = "Show Tailscale MagicDNS resolver status"
+cmd = "tailscale dns status"
+
+[actions.whois]
+tier = "read"
+description = "Show Tailscale node identity for IP in target"
+cmd = "tailscale whois \"$TAPY_TARGET\""

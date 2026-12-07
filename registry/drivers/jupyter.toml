@@ -1,0 +1,19 @@
+# tapy Community Driver: jupyter (jupyter://)
+# Category: ai
+# Requires: jupyter
+# Install:  tapy drivers install jupyter
+
+name = "jupyter"
+scheme = "jupyter://"
+summary = "Jupyter Lab/Notebook running servers & kernelspec driver"
+introspect = "jupyter server list && jupyter kernelspec list"
+
+[actions.servers]
+tier = "read"
+description = "List running Jupyter notebook servers"
+cmd = "jupyter server list"
+
+[actions.kernels]
+tier = "read"
+description = "List installed Jupyter kernelspecs"
+cmd = "jupyter kernelspec list"

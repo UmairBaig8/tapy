@@ -1,0 +1,19 @@
+# tapy Community Driver: discord (discord://)
+# Category: comms
+# Requires: curl, $DISCORD_BOT_TOKEN
+# Install:  tapy drivers install discord
+
+name = "discord"
+scheme = "discord://"
+summary = "Discord REST/Webhook API driver for channel messages & posts"
+introspect = "test -n \"$DISCORD_BOT_TOKEN\" && curl -fsSL -H \"Authorization: Bot $DISCORD_BOT_TOKEN\" \"https://discord.com/api/v10/users/@me\" || echo \"Set DISCORD_BOT_TOKEN\""
+
+[actions.messages]
+tier = "read"
+description = "Read recent messages in channel ID target"
+cmd = "curl -fsSL -H \"Authorization: Bot $DISCORD_BOT_TOKEN\" \"https://discord.com/api/v10/channels/$TAPY_TARGET/messages?limit=${TAPY_PAYLOAD:-10}\""
+
+[actions.post]
+tier = "mutate"
+description = "Post payload message to channel ID target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bot $DISCORD_BOT_TOKEN\" -H \"Content-Type: application/json\" \"https://discord.com/api/v10/channels/$TAPY_TARGET/messages\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"content\\\":os.environ[\\\"TAPY_PAYLOAD\\\"]}))\")\""

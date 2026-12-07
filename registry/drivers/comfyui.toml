@@ -1,0 +1,24 @@
+# tapy Community Driver: comfyui (comfyui://)
+# Category: ai
+# Requires: curl
+# Install:  tapy drivers install comfyui
+
+name = "comfyui"
+scheme = "comfyui://"
+summary = "ComfyUI local image/video generation queue API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8188}/system_stats\""
+
+[actions.stats]
+tier = "read"
+description = "Show ComfyUI GPU/VRAM & queue stats"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8188}/system_stats\""
+
+[actions.queue]
+tier = "read"
+description = "Inspect running & pending ComfyUI prompts"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8188}/queue\""
+
+[actions.interrupt]
+tier = "mutate"
+description = "Interrupt current ComfyUI generation"
+cmd = "curl -fsSL -X POST \"http://${TAPY_TARGET:-127.0.0.1:8188}/interrupt\""

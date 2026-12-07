@@ -1,0 +1,14 @@
+# tapy Community Driver: launchdarkly (ld://)
+# Category: cloud
+# Requires: curl, $LAUNCHDARKLY_TOKEN
+# Install:  tapy drivers install launchdarkly
+
+name = "launchdarkly"
+scheme = "ld://"
+summary = "LaunchDarkly REST API driver for feature flags & environments"
+introspect = "test -n \"$LAUNCHDARKLY_TOKEN\" && curl -fsSL -H \"Authorization: $LAUNCHDARKLY_TOKEN\" \"https://app.launchdarkly.com/api/v2/projects\" | head -c 500 || echo \"Set LAUNCHDARKLY_TOKEN\""
+
+[actions.flags]
+tier = "read"
+description = "List feature flags for project key in target"
+cmd = "curl -fsSL -H \"Authorization: $LAUNCHDARKLY_TOKEN\" \"https://app.launchdarkly.com/api/v2/flags/$TAPY_TARGET?limit=20\""

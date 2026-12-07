@@ -1,0 +1,24 @@
+# tapy Community Driver: sqlite-fts (sqldiff://)
+# Category: data
+# Requires: sqlite3
+# Install:  tapy drivers install sqlite-fts
+
+name = "sqlite-fts"
+scheme = "sqldiff://"
+summary = "SQLite schema & table-diff inspection driver (sqlite3)"
+introspect = "sqlite3 --version"
+
+[actions.schema]
+tier = "read"
+description = "Dump full SQLite schema for DB file target"
+cmd = "sqlite3 \"$TAPY_TARGET\" \".schema\""
+
+[actions.integrity]
+tier = "read"
+description = "Run PRAGMA integrity_check on DB file target"
+cmd = "sqlite3 \"$TAPY_TARGET\" \"PRAGMA integrity_check;\""
+
+[actions.vacuum]
+tier = "mutate"
+description = "Compact & rebuild SQLite DB file target"
+cmd = "sqlite3 \"$TAPY_TARGET\" \"VACUUM;\""

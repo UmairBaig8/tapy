@@ -1,0 +1,24 @@
+# tapy Community Driver: n8n (n8n://)
+# Category: streaming
+# Requires: curl, $N8N_URL, $N8N_API_KEY
+# Install:  tapy drivers install n8n
+
+name = "n8n"
+scheme = "n8n://"
+summary = "n8n workflow automation REST API driver for workflows & executions"
+introspect = "test -n \"$N8N_URL\" && curl -fsSL -H \"X-N8N-API-KEY: $N8N_API_KEY\" \"$N8N_URL/api/v1/workflows?limit=10\" | head -c 500 || echo \"Set N8N_URL and N8N_API_KEY\""
+
+[actions.workflows]
+tier = "read"
+description = "List n8n workflows"
+cmd = "curl -fsSL -H \"X-N8N-API-KEY: $N8N_API_KEY\" \"$N8N_URL/api/v1/workflows?limit=20\""
+
+[actions.executions]
+tier = "read"
+description = "List recent n8n workflow executions"
+cmd = "curl -fsSL -H \"X-N8N-API-KEY: $N8N_API_KEY\" \"$N8N_URL/api/v1/executions?limit=15\""
+
+[actions.activate]
+tier = "mutate"
+description = "Activate n8n workflow ID in target"
+cmd = "curl -fsSL -X POST -H \"X-N8N-API-KEY: $N8N_API_KEY\" \"$N8N_URL/api/v1/workflows/$TAPY_TARGET/activate\""

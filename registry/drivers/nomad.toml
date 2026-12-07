@@ -1,0 +1,34 @@
+# tapy Community Driver: nomad (nomad://)
+# Category: infra
+# Requires: nomad
+# Install:  tapy drivers install nomad
+
+name = "nomad"
+scheme = "nomad://"
+summary = "HashiCorp Nomad workload orchestrator driver"
+introspect = "nomad status"
+
+[actions.jobs]
+tier = "read"
+description = "List Nomad jobs"
+cmd = "nomad job status"
+
+[actions.nodes]
+tier = "read"
+description = "List Nomad cluster nodes"
+cmd = "nomad node status"
+
+[actions.plan]
+tier = "read"
+description = "Dry-run Nomad job file in payload"
+cmd = "nomad job plan \"$TAPY_PAYLOAD\""
+
+[actions.run]
+tier = "mutate"
+description = "Deploy Nomad job file in payload"
+cmd = "nomad job run \"$TAPY_PAYLOAD\""
+
+[actions.stop]
+tier = "destructive"
+description = "Stop & purge Nomad job in target"
+cmd = "nomad job stop -purge \"$TAPY_TARGET\""

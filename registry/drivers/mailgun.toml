@@ -1,0 +1,19 @@
+# tapy Community Driver: mailgun (mailgun://)
+# Category: comms
+# Requires: curl, $MAILGUN_API_KEY
+# Install:  tapy drivers install mailgun
+
+name = "mailgun"
+scheme = "mailgun://"
+summary = "Mailgun REST API driver for domains, events & email logs"
+introspect = "test -n \"$MAILGUN_API_KEY\" && curl -fsSL -u \"api:$MAILGUN_API_KEY\" \"https://api.mailgun.net/v3/domains\" || echo \"Set MAILGUN_API_KEY\""
+
+[actions.domains]
+tier = "read"
+description = "List Mailgun domains"
+cmd = "curl -fsSL -u \"api:$MAILGUN_API_KEY\" \"https://api.mailgun.net/v3/domains\""
+
+[actions.events]
+tier = "read"
+description = "Read recent email events for domain in target"
+cmd = "curl -fsSL -u \"api:$MAILGUN_API_KEY\" \"https://api.mailgun.net/v3/$TAPY_TARGET/events?limit=15\""

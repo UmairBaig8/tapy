@@ -1,0 +1,24 @@
+# tapy Community Driver: wireguard (wg://)
+# Category: network
+# Requires: wg
+# Install:  tapy drivers install wireguard
+
+name = "wireguard"
+scheme = "wg://"
+summary = "WireGuard VPN interface status & handshake driver"
+introspect = "wg show"
+
+[actions.show]
+tier = "read"
+description = "Show WireGuard interfaces, peers & handshakes"
+cmd = "wg show"
+
+[actions.up]
+tier = "mutate"
+description = "Bring up WireGuard interface in target"
+cmd = "wg-quick up \"$TAPY_TARGET\""
+
+[actions.down]
+tier = "destructive"
+description = "Bring down WireGuard interface in target"
+cmd = "wg-quick down \"$TAPY_TARGET\""

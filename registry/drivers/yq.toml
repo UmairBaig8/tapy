@@ -1,0 +1,14 @@
+# tapy Community Driver: yq (yq://)
+# Category: data
+# Requires: yq
+# Install:  tapy drivers install yq
+
+name = "yq"
+scheme = "yq://"
+summary = "yq YAML/TOML/XML query & inspection driver"
+introspect = "yq --version"
+
+[actions.query]
+tier = "read"
+description = "Run yq expression in payload on YAML file target"
+cmd = "yq \"${TAPY_PAYLOAD:-.}\" \"$TAPY_TARGET\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: vllm (vllm://)
+# Category: ai
+# Requires: curl
+# Install:  tapy drivers install vllm
+
+name = "vllm"
+scheme = "vllm://"
+summary = "vLLM OpenAI-compatible local GPU inference server driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8000}/v1/models\""
+
+[actions.models]
+tier = "read"
+description = "List models served by vLLM endpoint"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8000}/v1/models\""
+
+[actions.metrics]
+tier = "read"
+description = "Read Prometheus metrics from vLLM server"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8000}/metrics\" | head -n 40"

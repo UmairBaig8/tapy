@@ -1,0 +1,24 @@
+# tapy Community Driver: prometheus (prom://)
+# Category: observability
+# Requires: curl
+# Install:  tapy drivers install prometheus
+
+name = "prometheus"
+scheme = "prom://"
+summary = "Prometheus HTTP API driver for PromQL queries, targets & alerts"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9090}/-/ready\""
+
+[actions.query]
+tier = "read"
+description = "Evaluate instant PromQL expression in payload"
+cmd = "curl -fsSL -G \"http://${TAPY_TARGET:-127.0.0.1:9090}/api/v1/query\" --data-urlencode \"query=${TAPY_PAYLOAD:-up}\""
+
+[actions.alerts]
+tier = "read"
+description = "List active Prometheus alerts"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9090}/api/v1/alerts\""
+
+[actions.targets]
+tier = "read"
+description = "List scrape targets & health"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:9090}/api/v1/targets?state=active\""

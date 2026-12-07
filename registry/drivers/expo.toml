@@ -1,0 +1,24 @@
+# tapy Community Driver: expo (expo://)
+# Category: mobile
+# Requires: eas
+# Install:  tapy drivers install expo
+
+name = "expo"
+scheme = "expo://"
+summary = "Expo & EAS CLI driver for builds, updates & project status"
+introspect = "eas whoami && eas project:info"
+
+[actions.builds]
+tier = "read"
+description = "List recent EAS builds"
+cmd = "eas build:list --limit 10"
+
+[actions.updates]
+tier = "read"
+description = "List recent EAS OTA updates"
+cmd = "eas update:list --limit 10"
+
+[actions.build]
+tier = "mutate"
+description = "Start EAS build for platform in target (ios/android/all)"
+cmd = "eas build --platform \"${TAPY_TARGET:-all}\" --non-interactive"

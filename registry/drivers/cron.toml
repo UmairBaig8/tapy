@@ -1,0 +1,14 @@
+# tapy Community Driver: cron (cron://)
+# Category: desktop
+# Requires: crontab
+# Install:  tapy drivers install cron
+
+name = "cron"
+scheme = "cron://"
+summary = "User crontab schedule inspection driver"
+introspect = "crontab -l 2>/dev/null || echo '(empty crontab)'"
+
+[actions.list]
+tier = "read"
+description = "List current user crontab entries"
+cmd = "crontab -l 2>/dev/null || echo '(empty crontab)'"

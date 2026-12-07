@@ -1,33 +1,34 @@
-# tapy Community Driver: Terraform CLI (`tf://`)
-# Install: tapy drivers install terraform
-# Requires: terraform CLI (`brew install hashicorp/tap/terraform`)
+# tapy Community Driver: terraform (tf://)
+# Category: infra
+# Requires: terraform
+# Install:  tapy drivers install terraform
 
 name = "terraform"
 scheme = "tf://"
-summary = "Terraform IaC driver with strict Read/Mutate/Destructive safety gates"
-introspect = 'terraform -chdir="${TAPY_TARGET:-.}" version && terraform -chdir="${TAPY_TARGET:-.}" workspace show'
+summary = "Terraform IaC driver with strict Read/Mutate/Destructive gates"
+introspect = "terraform -chdir=\"${TAPY_TARGET:-.}\" version && terraform -chdir=\"${TAPY_TARGET:-.}\" workspace show"
 
 [actions.validate]
 tier = "read"
-description = "Validate Terraform configuration in target directory"
-cmd = 'terraform -chdir="${TAPY_TARGET:-.}" validate'
+description = "Validate Terraform configuration"
+cmd = "terraform -chdir=\"${TAPY_TARGET:-.}\" validate"
 
 [actions.plan]
 tier = "read"
-description = "Run a read-only Terraform execution plan"
-cmd = 'terraform -chdir="${TAPY_TARGET:-.}" plan -no-color'
+description = "Run read-only Terraform execution plan"
+cmd = "terraform -chdir=\"${TAPY_TARGET:-.}\" plan -no-color"
 
 [actions.state_list]
 tier = "read"
-description = "List resources tracked in Terraform state"
-cmd = 'terraform -chdir="${TAPY_TARGET:-.}" state list'
+description = "List resources in Terraform state"
+cmd = "terraform -chdir=\"${TAPY_TARGET:-.}\" state list"
 
 [actions.apply]
 tier = "mutate"
-description = "Apply Terraform plan (prompts [y/N] via tapy before running)"
-cmd = 'terraform -chdir="${TAPY_TARGET:-.}" apply -auto-approve -no-color'
+description = "Apply Terraform plan (prompts [y/N])"
+cmd = "terraform -chdir=\"${TAPY_TARGET:-.}\" apply -auto-approve -no-color"
 
 [actions.destroy]
 tier = "destructive"
-description = "Destroy all Terraform-managed infrastructure in target dir (requires CONFIRM)"
-cmd = 'terraform -chdir="${TAPY_TARGET:-.}" destroy -auto-approve -no-color'
+description = "Destroy Terraform infrastructure in target dir"
+cmd = "terraform -chdir=\"${TAPY_TARGET:-.}\" destroy -auto-approve -no-color"

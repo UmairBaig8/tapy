@@ -1,0 +1,19 @@
+# tapy Community Driver: honeycomb (honeycomb://)
+# Category: observability
+# Requires: curl, $HONEYCOMB_API_KEY
+# Install:  tapy drivers install honeycomb
+
+name = "honeycomb"
+scheme = "honeycomb://"
+summary = "Honeycomb REST API driver for datasets, boards & SLOs"
+introspect = "test -n \"$HONEYCOMB_API_KEY\" && curl -fsSL -H \"X-Honeycomb-Team: $HONEYCOMB_API_KEY\" \"https://api.honeycomb.io/1/auth\" || echo \"Set HONEYCOMB_API_KEY\""
+
+[actions.datasets]
+tier = "read"
+description = "List Honeycomb datasets"
+cmd = "curl -fsSL -H \"X-Honeycomb-Team: $HONEYCOMB_API_KEY\" \"https://api.honeycomb.io/1/datasets\""
+
+[actions.slos]
+tier = "read"
+description = "List SLOs for dataset slug in target"
+cmd = "curl -fsSL -H \"X-Honeycomb-Team: $HONEYCOMB_API_KEY\" \"https://api.honeycomb.io/1/slos/$TAPY_TARGET\""

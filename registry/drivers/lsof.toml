@@ -1,0 +1,19 @@
+# tapy Community Driver: lsof (ports://)
+# Category: desktop
+# Requires: lsof
+# Install:  tapy drivers install lsof
+
+name = "lsof"
+scheme = "ports://"
+summary = "Listening TCP/UDP ports & open-file inspector (lsof)"
+introspect = "lsof -iTCP -sTCP:LISTEN -nP | head -n 25"
+
+[actions.listening]
+tier = "read"
+description = "List all listening TCP ports & owning PIDs"
+cmd = "lsof -iTCP -sTCP:LISTEN -nP"
+
+[actions.port]
+tier = "read"
+description = "Show process bound to port number in target"
+cmd = "lsof -i \":$TAPY_TARGET\" -nP"

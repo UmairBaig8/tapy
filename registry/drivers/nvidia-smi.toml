@@ -1,0 +1,19 @@
+# tapy Community Driver: nvidia-smi (gpu://)
+# Category: ai
+# Requires: nvidia-smi
+# Install:  tapy drivers install nvidia-smi
+
+name = "nvidia-smi"
+scheme = "gpu://"
+summary = "NVIDIA GPU utilization, VRAM, temperature & process driver"
+introspect = "nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv"
+
+[actions.status]
+tier = "read"
+description = "Show NVIDIA GPU utilization, VRAM & temperature"
+cmd = "nvidia-smi"
+
+[actions.procs]
+tier = "read"
+description = "List running GPU compute processes"
+cmd = "nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv"

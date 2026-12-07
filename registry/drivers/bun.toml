@@ -1,0 +1,24 @@
+# tapy Community Driver: bun (bun://)
+# Category: code
+# Requires: bun
+# Install:  tapy drivers install bun
+
+name = "bun"
+scheme = "bun://"
+summary = "Bun fast JavaScript runtime, test & bundler CLI driver"
+introspect = "bun --version"
+
+[actions.test]
+tier = "read"
+description = "Run Bun test suite"
+cmd = "bun test"
+
+[actions.install]
+tier = "mutate"
+description = "Install packages with Bun"
+cmd = "bun install"
+
+[actions.build]
+tier = "mutate"
+description = "Bundle entrypoint target with Bun"
+cmd = "bun build \"$TAPY_TARGET\" --outdir dist"

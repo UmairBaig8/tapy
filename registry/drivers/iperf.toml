@@ -1,0 +1,14 @@
+# tapy Community Driver: iperf (iperf://)
+# Category: network
+# Requires: iperf3
+# Install:  tapy drivers install iperf
+
+name = "iperf"
+scheme = "iperf://"
+summary = "iperf3 network bandwidth benchmark driver"
+introspect = "iperf3 --version | head -n 2"
+
+[actions.test]
+tier = "read"
+description = "Run 5-second throughput test against server in target"
+cmd = "iperf3 -c \"$TAPY_TARGET\" -t 5"

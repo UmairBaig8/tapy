@@ -1,0 +1,24 @@
+# tapy Community Driver: act (actci://)
+# Category: code
+# Requires: act
+# Install:  tapy drivers install act
+
+name = "act"
+scheme = "actci://"
+summary = "nektos/act local GitHub Actions runner CLI driver"
+introspect = "act --version && act -l"
+
+[actions.list]
+tier = "read"
+description = "List local GitHub Actions workflows & jobs"
+cmd = "act -l"
+
+[actions.dry_run]
+tier = "read"
+description = "Dry-run GitHub Actions workflow locally"
+cmd = "act -n"
+
+[actions.run]
+tier = "mutate"
+description = "Run GitHub Actions job in target locally"
+cmd = "act -j \"$TAPY_TARGET\""

@@ -1,0 +1,19 @@
+# tapy Community Driver: weaviate (weaviate://)
+# Category: data
+# Requires: curl
+# Install:  tapy drivers install weaviate
+
+name = "weaviate"
+scheme = "weaviate://"
+summary = "Weaviate vector database REST API driver for schema & readiness"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/v1/.well-known/ready\""
+
+[actions.schema]
+tier = "read"
+description = "Read Weaviate class schema"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/v1/schema\""
+
+[actions.meta]
+tier = "read"
+description = "Read Weaviate node metadata & modules"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:8080}/v1/meta\""

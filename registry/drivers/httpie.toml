@@ -1,0 +1,19 @@
+# tapy Community Driver: httpie (httpie://)
+# Category: network
+# Requires: http
+# Install:  tapy drivers install httpie
+
+name = "httpie"
+scheme = "httpie://"
+summary = "HTTPie human-friendly HTTP client CLI driver"
+introspect = "http --version"
+
+[actions.get]
+tier = "read"
+description = "Send HTTP GET to URL in target"
+cmd = "http --body GET \"$TAPY_TARGET\""
+
+[actions.headers]
+tier = "read"
+description = "Inspect HTTP response headers for URL target"
+cmd = "http --headers GET \"$TAPY_TARGET\""

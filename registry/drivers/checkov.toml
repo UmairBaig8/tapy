@@ -1,0 +1,14 @@
+# tapy Community Driver: checkov (checkov://)
+# Category: security
+# Requires: checkov
+# Install:  tapy drivers install checkov
+
+name = "checkov"
+scheme = "checkov://"
+summary = "Checkov IaC security scanner for Terraform, K8s & Dockerfiles"
+introspect = "checkov --version"
+
+[actions.scan]
+tier = "read"
+description = "Scan IaC directory in target for misconfigurations"
+cmd = "checkov -d \"${TAPY_TARGET:-.}\" --compact --quiet"

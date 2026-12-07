@@ -1,0 +1,19 @@
+# tapy Community Driver: klipper (klipper://)
+# Category: iot
+# Requires: curl
+# Install:  tapy drivers install klipper
+
+name = "klipper"
+scheme = "klipper://"
+summary = "Klipper Moonraker 3D printer REST API driver"
+introspect = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:7125}/printer/info\""
+
+[actions.info]
+tier = "read"
+description = "Read Klipper printer state & firmware version"
+cmd = "curl -fsSL \"http://${TAPY_TARGET:-127.0.0.1:7125}/printer/info\""
+
+[actions.emergency_stop]
+tier = "destructive"
+description = "Trigger Klipper emergency stop (M112)"
+cmd = "curl -fsSL -X POST \"http://${TAPY_TARGET:-127.0.0.1:7125}/printer/emergency_stop\""

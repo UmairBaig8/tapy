@@ -1,0 +1,24 @@
+# tapy Community Driver: borg (borg://)
+# Category: storage
+# Requires: borg
+# Install:  tapy drivers install borg
+
+name = "borg"
+scheme = "borg://"
+summary = "BorgBackup deduplicating encrypted archive CLI driver"
+introspect = "borg --version"
+
+[actions.list]
+tier = "read"
+description = "List archives in Borg repository target"
+cmd = "borg list \"$TAPY_TARGET\""
+
+[actions.info]
+tier = "read"
+description = "Show archive/repo stats for target"
+cmd = "borg info \"$TAPY_TARGET\""
+
+[actions.delete]
+tier = "destructive"
+description = "Delete Borg archive in target"
+cmd = "borg delete \"$TAPY_TARGET\""

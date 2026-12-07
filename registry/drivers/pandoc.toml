@@ -1,0 +1,14 @@
+# tapy Community Driver: pandoc (pandoc://)
+# Category: media
+# Requires: pandoc
+# Install:  tapy drivers install pandoc
+
+name = "pandoc"
+scheme = "pandoc://"
+summary = "Pandoc universal document converter (Markdown, DOCX, PDF, HTML)"
+introspect = "pandoc --version | head -n 2"
+
+[actions.convert]
+tier = "mutate"
+description = "Convert input file target to output path in payload"
+cmd = "pandoc \"$TAPY_TARGET\" -o \"$TAPY_PAYLOAD\""

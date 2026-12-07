@@ -1,0 +1,14 @@
+# tapy Community Driver: tavily (tavily://)
+# Category: research
+# Requires: curl, $TAVILY_API_KEY
+# Install:  tapy drivers install tavily
+
+name = "tavily"
+scheme = "tavily://"
+summary = "Tavily AI web search REST API driver"
+introspect = "test -n \"$TAVILY_API_KEY\" && echo \"Tavily Search API configured\" || echo \"Set TAVILY_API_KEY\""
+
+[actions.search]
+tier = "read"
+description = "Run web search for query in payload"
+cmd = "curl -fsSL -X POST -H \"Content-Type: application/json\" \"https://api.tavily.com/search\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"api_key\\\":os.environ[\\\"TAVILY_API_KEY\\\"],\\\"query\\\":os.environ[\\\"TAPY_PAYLOAD\\\"],\\\"max_results\\\":5}))\")\""

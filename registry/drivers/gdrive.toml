@@ -1,0 +1,14 @@
+# tapy Community Driver: gdrive (gdrive://)
+# Category: storage
+# Requires: rclone
+# Install:  tapy drivers install gdrive
+
+name = "gdrive"
+scheme = "gdrive://"
+summary = "Google Drive rclone/API quick folder listing driver"
+introspect = "rclone listremotes | grep -i drive || echo 'Configure a Google Drive remote via rclone config'"
+
+[actions.ls]
+tier = "read"
+description = "List files in Google Drive remote path target"
+cmd = "rclone lsf \"${TAPY_TARGET:-gdrive:}\" | head -n 40"

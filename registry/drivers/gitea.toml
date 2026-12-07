@@ -1,0 +1,24 @@
+# tapy Community Driver: gitea (tea://)
+# Category: code
+# Requires: tea
+# Install:  tapy drivers install gitea
+
+name = "gitea"
+scheme = "tea://"
+summary = "Gitea/Forgejo CLI (tea) driver for PRs, issues & releases"
+introspect = "tea logins list"
+
+[actions.prs]
+tier = "read"
+description = "List open pull requests"
+cmd = "tea pulls ls"
+
+[actions.issues]
+tier = "read"
+description = "List open issues"
+cmd = "tea issues ls"
+
+[actions.releases]
+tier = "read"
+description = "List repository releases"
+cmd = "tea releases ls"

@@ -1,0 +1,24 @@
+# tapy Community Driver: upstash (upstash://)
+# Category: streaming
+# Requires: curl, $UPSTASH_REDIS_REST_URL, $UPSTASH_REDIS_REST_TOKEN
+# Install:  tapy drivers install upstash
+
+name = "upstash"
+scheme = "upstash://"
+summary = "Upstash Serverless Redis REST API driver"
+introspect = "test -n \"$UPSTASH_REDIS_REST_URL\" && curl -fsSL -H \"Authorization: Bearer $UPSTASH_REDIS_REST_TOKEN\" \"$UPSTASH_REDIS_REST_URL/ping\" || echo \"Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN\""
+
+[actions.get]
+tier = "read"
+description = "Get key in target from Upstash Redis"
+cmd = "curl -fsSL -H \"Authorization: Bearer $UPSTASH_REDIS_REST_TOKEN\" \"$UPSTASH_REDIS_REST_URL/get/$TAPY_TARGET\""
+
+[actions.set]
+tier = "mutate"
+description = "Set key in target to payload value"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $UPSTASH_REDIS_REST_TOKEN\" \"$UPSTASH_REDIS_REST_URL/set/$TAPY_TARGET/$TAPY_PAYLOAD\""
+
+[actions.del]
+tier = "destructive"
+description = "Delete key in target from Upstash Redis"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $UPSTASH_REDIS_REST_TOKEN\" \"$UPSTASH_REDIS_REST_URL/del/$TAPY_TARGET\""

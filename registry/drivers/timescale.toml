@@ -1,0 +1,19 @@
+# tapy Community Driver: timescale (timescale://)
+# Category: data
+# Requires: psql
+# Install:  tapy drivers install timescale
+
+name = "timescale"
+scheme = "timescale://"
+summary = "TimescaleDB hypertable & compression inspection driver (psql)"
+introspect = "psql \"$TAPY_TARGET\" -c \"SELECT hypertable_name, num_chunks FROM timescaledb_information.hypertables;\""
+
+[actions.hypertables]
+tier = "read"
+description = "List TimescaleDB hypertables & chunks"
+cmd = "psql \"$TAPY_TARGET\" -c \"SELECT hypertable_name, num_chunks, compression_enabled FROM timescaledb_information.hypertables;\""
+
+[actions.jobs]
+tier = "read"
+description = "List TimescaleDB background policy jobs"
+cmd = "psql \"$TAPY_TARGET\" -c \"SELECT job_id, proc_name, schedule_interval FROM timescaledb_information.jobs;\""

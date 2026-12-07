@@ -1,0 +1,14 @@
+# tapy Community Driver: plane (plane://)
+# Category: issues
+# Requires: curl, $PLANE_URL, $PLANE_API_KEY
+# Install:  tapy drivers install plane
+
+name = "plane"
+scheme = "plane://"
+summary = "Plane open-source issue tracker REST API driver"
+introspect = "test -n \"$PLANE_API_KEY\" && echo \"Plane API configured at ${PLANE_URL:-https://api.plane.so}\" || echo \"Set PLANE_API_KEY\""
+
+[actions.projects]
+tier = "read"
+description = "List projects in workspace slug target"
+cmd = "curl -fsSL -H \"X-API-Key: $PLANE_API_KEY\" \"${PLANE_URL:-https://api.plane.so}/api/v1/workspaces/$TAPY_TARGET/projects/\""

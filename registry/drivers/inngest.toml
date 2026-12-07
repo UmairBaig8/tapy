@@ -1,0 +1,19 @@
+# tapy Community Driver: inngest (inngest://)
+# Category: streaming
+# Requires: inngest-cli
+# Install:  tapy drivers install inngest
+
+name = "inngest"
+scheme = "inngest://"
+summary = "Inngest event-driven background jobs CLI driver"
+introspect = "inngest-cli version"
+
+[actions.version]
+tier = "read"
+description = "Show Inngest CLI version"
+cmd = "inngest-cli version"
+
+[actions.dev]
+tier = "mutate"
+description = "Start local Inngest dev server"
+cmd = "inngest-cli dev"

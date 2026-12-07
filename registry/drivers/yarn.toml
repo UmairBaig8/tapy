@@ -1,0 +1,19 @@
+# tapy Community Driver: yarn (yarn://)
+# Category: code
+# Requires: yarn
+# Install:  tapy drivers install yarn
+
+name = "yarn"
+scheme = "yarn://"
+summary = "Yarn package manager CLI driver"
+introspect = "yarn --version"
+
+[actions.info]
+tier = "read"
+description = "Show package info for target"
+cmd = "yarn info \"$TAPY_TARGET\" --json | head -c 1000"
+
+[actions.install]
+tier = "mutate"
+description = "Install dependencies with Yarn"
+cmd = "yarn install"

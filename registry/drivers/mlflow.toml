@@ -1,0 +1,19 @@
+# tapy Community Driver: mlflow (mlflow://)
+# Category: ai
+# Requires: mlflow
+# Install:  tapy drivers install mlflow
+
+name = "mlflow"
+scheme = "mlflow://"
+summary = "MLflow experiment & model registry CLI driver"
+introspect = "mlflow --version"
+
+[actions.experiments]
+tier = "read"
+description = "List MLflow experiments"
+cmd = "mlflow experiments search"
+
+[actions.runs]
+tier = "read"
+description = "List runs for experiment ID target"
+cmd = "mlflow runs list --experiment-id \"${TAPY_TARGET:-0}\""

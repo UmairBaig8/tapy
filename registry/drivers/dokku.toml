@@ -1,0 +1,34 @@
+# tapy Community Driver: dokku (dokku://)
+# Category: cloud
+# Requires: dokku
+# Install:  tapy drivers install dokku
+
+name = "dokku"
+scheme = "dokku://"
+summary = "Dokku CLI/SSH PaaS driver for self-hosted apps, logs & scaling"
+introspect = "dokku version && dokku apps:list"
+
+[actions.apps]
+tier = "read"
+description = "List Dokku apps"
+cmd = "dokku apps:list"
+
+[actions.ps]
+tier = "read"
+description = "Show process report for app in target"
+cmd = "dokku ps:report \"$TAPY_TARGET\""
+
+[actions.logs]
+tier = "read"
+description = "Read recent logs for app in target"
+cmd = "dokku logs \"$TAPY_TARGET\" -n \"${TAPY_PAYLOAD:-60}\""
+
+[actions.restart]
+tier = "mutate"
+description = "Restart app in target"
+cmd = "dokku ps:restart \"$TAPY_TARGET\""
+
+[actions.destroy]
+tier = "destructive"
+description = "Destroy Dokku app in target"
+cmd = "dokku apps:destroy \"$TAPY_TARGET\" --force"

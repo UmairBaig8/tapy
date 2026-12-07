@@ -1,0 +1,24 @@
+# tapy Community Driver: macos-brew-cask (cask://)
+# Category: desktop
+# Requires: brew
+# Install:  tapy drivers install macos-brew-cask
+
+name = "macos-brew-cask"
+scheme = "cask://"
+summary = "Homebrew Cask macOS GUI app update & audit driver"
+introspect = "brew list --cask | wc -l"
+
+[actions.list]
+tier = "read"
+description = "List installed macOS GUI Cask apps"
+cmd = "brew list --cask"
+
+[actions.outdated]
+tier = "read"
+description = "List outdated macOS GUI Cask apps"
+cmd = "brew outdated --cask --greedy"
+
+[actions.upgrade]
+tier = "mutate"
+description = "Upgrade Cask app in target"
+cmd = "brew upgrade --cask \"$TAPY_TARGET\""

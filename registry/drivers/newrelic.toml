@@ -1,0 +1,14 @@
+# tapy Community Driver: newrelic (newrelic://)
+# Category: observability
+# Requires: curl, $NEW_RELIC_API_KEY
+# Install:  tapy drivers install newrelic
+
+name = "newrelic"
+scheme = "newrelic://"
+summary = "New Relic NerdGraph GraphQL API driver for NRQL queries"
+introspect = "test -n \"$NEW_RELIC_API_KEY\" && curl -fsSL -X POST -H \"API-Key: $NEW_RELIC_API_KEY\" -H \"Content-Type: application/json\" -d \"{\\\"query\\\":\\\"{ actor { user { name email } } }\\\"}\" \"https://api.newrelic.com/graphql\" || echo \"Set NEW_RELIC_API_KEY\""
+
+[actions.nrql]
+tier = "read"
+description = "Run NRQL query in payload against account ID target"
+cmd = "curl -fsSL -X POST -H \"API-Key: $NEW_RELIC_API_KEY\" -H \"Content-Type: application/json\" --data-binary \"$(python3 -c \"import json,os; print(json.dumps({\\\"query\\\":\\\"query($a:Int!,$q:Nrql!){ actor { account(id:$a){ nrql(query:$q){ results } } } }\\\",\\\"variables\\\":{\\\"a\\\":int(os.environ[\\\"TAPY_TARGET\\\"]),\\\"q\\\":os.environ[\\\"TAPY_PAYLOAD\\\"]}}))\" )\" \"https://api.newrelic.com/graphql\""

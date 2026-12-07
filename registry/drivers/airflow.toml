@@ -1,0 +1,29 @@
+# tapy Community Driver: airflow (airflow://)
+# Category: streaming
+# Requires: airflow
+# Install:  tapy drivers install airflow
+
+name = "airflow"
+scheme = "airflow://"
+summary = "Apache Airflow CLI driver for DAGs, runs & triggers"
+introspect = "airflow dags list"
+
+[actions.dags]
+tier = "read"
+description = "List Airflow DAGs"
+cmd = "airflow dags list"
+
+[actions.runs]
+tier = "read"
+description = "List recent runs for DAG ID in target"
+cmd = "airflow dags list-runs -d \"$TAPY_TARGET\""
+
+[actions.trigger]
+tier = "mutate"
+description = "Trigger DAG ID in target"
+cmd = "airflow dags trigger \"$TAPY_TARGET\""
+
+[actions.pause]
+tier = "mutate"
+description = "Pause DAG ID in target"
+cmd = "airflow dags pause \"$TAPY_TARGET\""

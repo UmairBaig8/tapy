@@ -1,0 +1,19 @@
+# tapy Community Driver: caldav (ical://)
+# Category: desktop
+# Requires: icalBuddy
+# Install:  tapy drivers install caldav
+
+name = "caldav"
+scheme = "ical://"
+summary = "macOS Calendar & Reminders quick list driver via icalBuddy"
+introspect = "icalBuddy -V"
+
+[actions.today]
+tier = "read"
+description = "List today's calendar events"
+cmd = "icalBuddy eventsToday"
+
+[actions.upcoming]
+tier = "read"
+description = "List events for the next 7 days"
+cmd = "icalBuddy eventsToday+7"

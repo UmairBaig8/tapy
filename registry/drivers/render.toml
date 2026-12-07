@@ -1,0 +1,29 @@
+# tapy Community Driver: render (render://)
+# Category: cloud
+# Requires: curl, $RENDER_API_KEY
+# Install:  tapy drivers install render
+
+name = "render"
+scheme = "render://"
+summary = "Render REST API driver for services, deploys & restarts"
+introspect = "test -n \"$RENDER_API_KEY\" && curl -fsSL -H \"Authorization: Bearer $RENDER_API_KEY\" \"https://api.render.com/v1/services?limit=10\" || echo \"Set RENDER_API_KEY\""
+
+[actions.services]
+tier = "read"
+description = "List Render services"
+cmd = "curl -fsSL -H \"Authorization: Bearer $RENDER_API_KEY\" \"https://api.render.com/v1/services?limit=20\""
+
+[actions.deploys]
+tier = "read"
+description = "List deploys for service ID in target"
+cmd = "curl -fsSL -H \"Authorization: Bearer $RENDER_API_KEY\" \"https://api.render.com/v1/services/$TAPY_TARGET/deploys?limit=10\""
+
+[actions.deploy]
+tier = "mutate"
+description = "Trigger a new deploy for service ID in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $RENDER_API_KEY\" \"https://api.render.com/v1/services/$TAPY_TARGET/deploys\""
+
+[actions.suspend]
+tier = "destructive"
+description = "Suspend service ID in target"
+cmd = "curl -fsSL -X POST -H \"Authorization: Bearer $RENDER_API_KEY\" \"https://api.render.com/v1/services/$TAPY_TARGET/suspend\""

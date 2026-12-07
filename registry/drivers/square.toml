@@ -1,0 +1,19 @@
+# tapy Community Driver: square (square://)
+# Category: payments
+# Requires: curl, $SQUARE_ACCESS_TOKEN
+# Install:  tapy drivers install square
+
+name = "square"
+scheme = "square://"
+summary = "Square REST API driver for locations, catalog & payments"
+introspect = "test -n \"$SQUARE_ACCESS_TOKEN\" && curl -fsSL -H \"Authorization: Bearer $SQUARE_ACCESS_TOKEN\" \"https://connect.squareup.com/v2/locations\" | head -c 500 || echo \"Set SQUARE_ACCESS_TOKEN\""
+
+[actions.locations]
+tier = "read"
+description = "List Square merchant locations"
+cmd = "curl -fsSL -H \"Authorization: Bearer $SQUARE_ACCESS_TOKEN\" \"https://connect.squareup.com/v2/locations\""
+
+[actions.payments]
+tier = "read"
+description = "List recent Square payments"
+cmd = "curl -fsSL -H \"Authorization: Bearer $SQUARE_ACCESS_TOKEN\" \"https://connect.squareup.com/v2/payments?limit=15\""
