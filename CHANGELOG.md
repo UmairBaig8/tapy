@@ -8,7 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.4.0] — 2026-12-07
+
 ### Added
+- **SHA-256 Verified Git Registry for Live Demos & Community TOML Drivers (`src/registry.rs`, `registry/`, `docs/recipes/README.md`):**
+  - **Live Runnable Demos (`tapy demo`):** Added `tapy demo list`, `tapy demo inspect <name>`, `tapy demo <name> [-y]`, and `tapy demo clean` fetching 10 SHA-256 verified live demos (5 safe `/tmp` engineering demos + 5 isolated visible-Chrome `cdp://` stress tests) with zero binary bloat, plus local/offline `TAPY_REGISTRY_URL` override and full recipe playbooks in `docs/recipes/README.md`.
+  - **Community TOML Driver Registry (`tapy drivers search|install|remove|update`):** Ships 10 starter TOML drivers (`stripe://`, `linear://`, `jira://`, `slack://`, `cf://`, `supabase://`, `tf://`, `gcp://`, `sentry://`, `ha://`) verified by pure-Rust SHA-256 and strictly TOML-validated before installing into `~/.tapy/drivers/`.
+  - **10 Studio 1080p Live Demo Videos (`docs/index.html`, `README.md`):** Interactive 2-row showcase separating Core Product Proof (Firewall, Line Undo, SQLite CoW, Web QA, MCP Benchmark) from Zero-Playwright `cdp://` stress tests (Minesweeper CSP, Wordle Entropy, Flappy Bird 60Hz, 2048, Chrome Dino), each with click-to-copy `$ tapy demo <name>` and script links.
+- **Human & AI Numbered Line-by-Line Undo (`src/shadow.rs`, `src/audit.rs`):**
+  - Added interactive numbered line undo (`tapy undo <file> -p`), non-interactive AI/CLI selectors (`--pick N`, `--lines 3,5-7`), `--dir DIR` targeting, and auto-baseline checkpoints on `tapy setup` for clean new folders.
 - **Zero-Setup Automatic Per-Project Shadow Git (`src/shadow.rs`, `src/audit.rs`, `src/drivers/mod.rs`, `src/tap.rs`, `src/server.rs`, `src/overlay.html`):**
   - **Under-the-Hood Auto-Routing (Zero Setup Prompts):** Automatically initializes `~/.tapy/shadows/<project-hash>.git` (`--work-tree=<project_root>`) lazily before mutations inside eligible projects (never touches `$HOME`, `/`, `/tmp`, multi-repo workspaces, or the user's real `.git/`), excluding `.git/`, `node_modules/`, `target/`, `.venv/`, and binary/DB files (which route to 0-byte APFS CoW).
   - **Sees Everything (Manual + Bash + LLM):** Captures automatic shadow checkpoints before `tapy` file/project/CLI mutations AND before tapped agent `Write`/`Edit`/`Bash` tool calls (`tapy tap --hook`), enabling unified `tapy undo --diff`, single-file `tapy undo <file>`, and full-project `tapy undo --checkpoint [sha]`.
