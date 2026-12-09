@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::model::{Confidence, Target, TargetKind};
+use crate::model::{Confidence, Target, TargetKind, TargetScope};
 use crate::sniffers::Sniffer;
 
 const IGNORED_DIRS: &[&str] = &[
@@ -84,6 +84,7 @@ impl Sniffer for FolderSniffer {
                     "Multi-project workspace — run `tapy radar`, `tapy find <q>`, or `tapy bloat`"
                 ),
                 source_sniffer: "folder",
+                scope: TargetScope::Local,
                 confidence: Confidence::High,
                 hints: vec![
                     format!("projects:{child_project_count}"),
@@ -171,6 +172,7 @@ impl Sniffer for FolderSniffer {
                 name: format!("{csv_count} CSV file(s)"),
                 summary: "Tabular data files ready for querying".to_string(),
                 source_sniffer: "folder",
+                scope: TargetScope::Local,
                 confidence: Confidence::Medium,
                 hints: vec!["tabular".into()],
             });
@@ -183,6 +185,7 @@ impl Sniffer for FolderSniffer {
                 name: format!("{log_count} log file(s)"),
                 summary: "Local log files ready for error inspection".to_string(),
                 source_sniffer: "folder",
+                scope: TargetScope::Local,
                 confidence: Confidence::Hint,
                 hints: vec!["logs".into()],
             });
@@ -252,6 +255,7 @@ impl FolderSniffer {
                     name: rel,
                     summary: format!("Local {engine} database ({size_kb} KB)"),
                     source_sniffer: "folder",
+                scope: TargetScope::Local,
                     confidence: Confidence::High,
                     hints: vec![engine.into(), "read-only-default".into()],
                 });
@@ -280,6 +284,7 @@ impl FolderSniffer {
                     name: rel,
                     summary: format!("{kind_label} — endpoints auto-introspectable"),
                     source_sniffer: "folder",
+                scope: TargetScope::Local,
                     confidence: Confidence::High,
                     hints: vec!["schema".into()],
                 });
@@ -306,6 +311,7 @@ impl FolderSniffer {
                     name: format!("{label} ({rel})"),
                     summary: format!("{label} detected via {rel} — inspect deployments & logs"),
                     source_sniffer: "folder",
+                scope: TargetScope::Local,
                     confidence: Confidence::High,
                     hints: vec!["deploy".into(), lower.clone()],
                 });
@@ -327,6 +333,7 @@ impl FolderSniffer {
                     name: rel,
                     summary: "Embedded / Arduino sketch detected".to_string(),
                     source_sniffer: "folder",
+                scope: TargetScope::Local,
                     confidence: Confidence::High,
                     hints,
                 });
@@ -349,6 +356,7 @@ impl FolderSniffer {
                     name: rel,
                     summary: "Container / service stack definition".to_string(),
                     source_sniffer: "folder",
+                scope: TargetScope::Local,
                     confidence: Confidence::Medium,
                     hints: vec!["docker".into()],
                 });
@@ -368,6 +376,7 @@ impl FolderSniffer {
                         name: format!("Rust: {pkg}"),
                         summary: format!("Cargo project at {rel}"),
                         source_sniffer: "folder",
+                scope: TargetScope::Local,
                         confidence: Confidence::High,
                         hints: vec!["cargo".into(), "rust".into()],
                     });
@@ -390,6 +399,7 @@ impl FolderSniffer {
                         name: format!("Node: {pkg}"),
                         summary: format!("JavaScript/TypeScript project at {rel}"),
                         source_sniffer: "folder",
+                scope: TargetScope::Local,
                         confidence: Confidence::High,
                         hints,
                     });
@@ -406,6 +416,7 @@ impl FolderSniffer {
                         name: format!("Python: {rel}"),
                         summary: "Python project environment".to_string(),
                         source_sniffer: "folder",
+                scope: TargetScope::Local,
                         confidence: Confidence::High,
                         hints: vec!["python".into()],
                     });
@@ -421,6 +432,7 @@ impl FolderSniffer {
                         name: format!("Go: {rel}"),
                         summary: "Go module".to_string(),
                         source_sniffer: "folder",
+                scope: TargetScope::Local,
                         confidence: Confidence::High,
                         hints: vec!["go".into()],
                     });
@@ -479,6 +491,7 @@ impl FolderSniffer {
                         name: format!("{key_up} (in {rel})"),
                         summary: format!("Database connection configured ({scheme}://***)"),
                         source_sniffer: "folder",
+                scope: TargetScope::Local,
                         confidence: Confidence::Medium,
                         hints: vec!["env-ref".into(), "secret-redacted".into()],
                     });
@@ -494,6 +507,7 @@ impl FolderSniffer {
                         name: format!("{key_up} (in {rel})"),
                         summary: format!("API endpoint configured ({})", sanitize_url(val_clean)),
                         source_sniffer: "folder",
+                scope: TargetScope::Local,
                         confidence: Confidence::Medium,
                         hints: vec!["env-ref".into()],
                     });

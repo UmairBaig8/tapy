@@ -35,8 +35,8 @@ use memory::{
     load_config, read_global_profile, read_project_notes, read_session_summaries, remember_global,
     remember_note,
 };
-use model::{ContextMap, TargetKind};
-use sniffers::{sniff_all, SniffOptions};
+use model::{ContextMap, TargetKind, TargetScope};
+use sniffers::{sniff_all, ScopeFilter, SniffOptions};
 use workspace::{
     format_bloat_text, format_radar_json, format_radar_text, format_search_text, scan_workspace,
     scan_workspace_cached, search_workspace,
@@ -503,11 +503,37 @@ fn run_sniff(args: &[String]) {
     let mut opts = SniffOptions::default();
     let mut target_dir: Option<PathBuf> = None;
 
-    for arg in args {
+    let mut i = 0;
+    while i < args.len() {
+        let arg = &args[i];
         match arg.as_str() {
             "--json" => mode = OutputMode::Json,
             "--prompt" => mode = OutputMode::Prompt,
             "--all" => opts.show_all = true,
+            "--scope" => {
+                let Some(val) = args.get(i + 1) else {
+                    eprintln!("Missing value for --scope (expected: local | global | all)");
+                    std::process::exit(1);
+                };
+                match ScopeFilter::parse(val) {
+                    Some(sf) => opts.scope = sf,
+                    None => {
+                        eprintln!("Invalid --scope value '{val}' (expected: local | global | all)");
+                        std::process::exit(1);
+                    }
+                }
+                i += 1;
+            }
+            s if s.starts_with("--scope=") => {
+                let val = &s["--scope=".len()..];
+                match ScopeFilter::parse(val) {
+                    Some(sf) => opts.scope = sf,
+                    None => {
+                        eprintln!("Invalid --scope value '{val}' (expected: local | global | all)");
+                        std::process::exit(1);
+                    }
+                }
+            }
             "--folder-only" => {
                 let show_all = opts.show_all;
                 opts = SniffOptions {
@@ -515,8 +541,10 @@ fn run_sniff(args: &[String]) {
                     git: false,
                     ports: false,
                     hardware: false,
+                    mcp: false,
                     app: false,
                     cli: false,
+                    scope: ScopeFilter::Local,
                     show_all,
                 };
             }
@@ -532,6 +560,7 @@ fn run_sniff(args: &[String]) {
                 std::process::exit(1);
             }
         }
+        i += 1;
     }
 
     let root = resolve_cwd(target_dir);
@@ -1262,12 +1291,7 @@ fn print_pretty(ctx: &ContextMap) {
         return;
     }
 
-    let mut cli_names: Vec<&str> = Vec::new();
-    for target in &ctx.targets {
-        if target.kind == TargetKind::Cli {
-            cli_names.push(&target.name);
-            continue;
-        }
+    let print_target = |target: &model::Target| {
         let color = match target.kind {
             TargetKind::Workspace => "\x1b[1;96m",
             TargetKind::Git => "\x1b[1;93m",
@@ -1289,13 +1313,43 @@ fn print_pretty(ctx: &ContextMap) {
             target.name
         );
         println!("        \x1b[2m{} — {}\x1b[0m", target.uri, target.summary);
+    };
+
+    let local_targets: Vec<&model::Target> = ctx
+        .targets
+        .iter()
+        .filter(|t| t.scope == TargetScope::Local && t.kind != TargetKind::Cli)
+        .collect();
+    let global_targets: Vec<&model::Target> = ctx
+        .targets
+        .iter()
+        .filter(|t| t.scope == TargetScope::Global && t.kind != TargetKind::Cli)
+        .collect();
+    let cli_names: Vec<&str> = ctx
+        .targets
+        .iter()
+        .filter(|t| t.kind == TargetKind::Cli)
+        .map(|t| t.name.as_str())
+        .collect();
+
+    if !local_targets.is_empty() {
+        println!("  \x1b[1;36m[LOCAL]\x1b[0m");
+        for target in &local_targets {
+            print_target(target);
+        }
     }
 
-    if !cli_names.is_empty() {
-        println!(
-            "\n  \x1b[2m[CLI] Relevant tools: {}\x1b[0m",
-            cli_names.join(", ")
-        );
+    if !global_targets.is_empty() || !cli_names.is_empty() {
+        if !local_targets.is_empty() {
+            println!();
+        }
+        println!("  \x1b[2;1m[GLOBAL]\x1b[0m");
+        for target in &global_targets {
+            print_target(target);
+        }
+        if !cli_names.is_empty() {
+            println!("  \x1b[2m[CLI] {}\x1b[0m", cli_names.join(", "));
+        }
     }
 
     if ctx.hidden_count > 0 {
@@ -1349,6 +1403,7 @@ USAGE:
 
 SNIFF FLAGS:
   --all                                Show all targets (disable context-relevance filtering)
+  --scope local|global|all             Restrict output to folder-local, machine-global, or both (default: all)
   --folder-only                        Only scan the target folder
   --no-cli / --no-ports / --no-app / --no-git
   --prompt                             Print the compact LLM Context Map

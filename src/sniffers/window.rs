@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use crate::model::{Confidence, Target, TargetKind};
+use crate::model::{Confidence, Target, TargetKind, TargetScope};
 use crate::sniffers::Sniffer;
 
 /// Detects the currently active / frontmost desktop application without triggering
@@ -52,6 +52,7 @@ fn sniff_macos_front_app() -> Option<Target> {
     Some(Target {
         uri: format!("app://{bundle_id}"),
         kind: TargetKind::App,
+        scope: TargetScope::Global,
         name: format!("Active App: {display_name}"),
         summary: format!("Frontmost macOS desktop app ({bundle_id})"),
         source_sniffer: "app",

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::model::{Confidence, Target, TargetKind};
+use crate::model::{Confidence, Target, TargetKind, TargetScope};
 use crate::sniffers::Sniffer;
 
 /// Fast Git repository summary used by both `GitSniffer` and multi-repo `WorkspaceRadar`.
@@ -63,6 +63,7 @@ impl Sniffer for GitSniffer {
         vec![Target {
             uri: format!("git://{}", info.root),
             kind: TargetKind::Git,
+            scope: TargetScope::Local,
             name: format!("Git: {} [{}]", repo_label(&info.root), info.branch),
             summary,
             source_sniffer: "git",

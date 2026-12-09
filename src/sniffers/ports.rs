@@ -4,7 +4,7 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
-use crate::model::{Confidence, Target, TargetKind};
+use crate::model::{Confidence, Target, TargetKind, TargetScope};
 use crate::sniffers::Sniffer;
 
 struct PortSpec {
@@ -56,6 +56,12 @@ impl Sniffer for PortSniffer {
 
                         if spec.probe_http {
                             if let Some(server_hint) = quick_http_head(&mut stream, spec.port) {
+                                // Skip macOS AirPlay Receiver (AirTunes) bound to :5000 by default.
+                                if spec.port == 5000
+                                    && server_hint.to_ascii_lowercase().contains("airtunes")
+                                {
+                                    return None;
+                                }
                                 summary = format!("{summary} ({server_hint})");
                                 hints.push(server_hint);
                             }
@@ -64,6 +70,7 @@ impl Sniffer for PortSniffer {
                         Some(Target {
                             uri: format!("{}://127.0.0.1:{}", spec.scheme, spec.port),
                             kind: spec.kind,
+                            scope: TargetScope::Global,
                             name: format!("{} (:{} )", spec.label, spec.port).replace(" )", ")"),
                             summary,
                             source_sniffer: "ports",

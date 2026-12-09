@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::model::{Confidence, Target, TargetKind};
+use crate::model::{Confidence, Target, TargetKind, TargetScope};
 use crate::sniffers::Sniffer;
 
 /// Detects attached USB/Serial hardware devices (Arduino, ESP32, CH340, CP210x, FTDI, etc.)
@@ -27,6 +27,7 @@ impl Sniffer for HardwareSniffer {
                 targets.push(Target {
                     uri: format!("serial://{dev_path}"),
                     kind: TargetKind::Hardware,
+                    scope: TargetScope::Global,
                     name: format!("{label} ({name})"),
                     summary: format!("Connected serial hardware device at {dev_path}"),
                     source_sniffer: "hardware",

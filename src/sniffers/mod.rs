@@ -11,12 +11,31 @@ use std::thread;
 use std::time::Instant;
 
 use crate::context::{filter_targets_for_context, resolve_context, ContextScope};
-use crate::model::{ContextMap, SnifferReport, Target};
+use crate::model::{ContextMap, SnifferReport, Target, TargetScope};
 
 /// Every discovery source implements this single trait.
 pub trait Sniffer: Sync {
     fn name(&self) -> &'static str;
     fn sniff(&self, root: &Path) -> Vec<Target>;
+}
+
+/// Optional filter to restrict discovery to folder-local or machine-global targets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScopeFilter {
+    All,
+    Local,
+    Global,
+}
+
+impl ScopeFilter {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "all" | "both" => Some(ScopeFilter::All),
+            "local" | "dir" | "folder" => Some(ScopeFilter::Local),
+            "global" | "machine" => Some(ScopeFilter::Global),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -25,8 +44,10 @@ pub struct SniffOptions {
     pub git: bool,
     pub ports: bool,
     pub hardware: bool,
+    pub mcp: bool,
     pub app: bool,
     pub cli: bool,
+    pub scope: ScopeFilter,
     /// When `false` (default), hides unrelated CLIs and nested workspace noise.
     pub show_all: bool,
 }
@@ -38,8 +59,10 @@ impl Default for SniffOptions {
             git: true,
             ports: true,
             hardware: true,
+            mcp: true,
             app: true,
             cli: true,
+            scope: ScopeFilter::All,
             show_all: false,
         }
     }
@@ -65,24 +88,29 @@ pub fn sniff_all(start_dir: &Path, opts: SniffOptions) -> ContextMap {
     let window_sniffer = window::WindowSniffer;
     let cli_sniffer = cli::CliSniffer;
 
+    let include_local = opts.scope != ScopeFilter::Global;
+    let include_global = opts.scope != ScopeFilter::Local;
+
     let mut active: Vec<&(dyn Sniffer + Sync)> = Vec::new();
-    if opts.folder {
+    if opts.folder && include_local {
         active.push(&folder_sniffer);
     }
-    if opts.git && !is_workspace {
+    if opts.git && include_local && !is_workspace {
         active.push(&git_sniffer);
     }
-    if opts.ports {
+    if opts.ports && include_global {
         active.push(&ports_sniffer);
     }
-    if opts.hardware {
+    if opts.hardware && include_global {
         active.push(&hardware_sniffer);
     }
-    active.push(&mcp_sniffer);
-    if opts.app {
+    if opts.mcp {
+        active.push(&mcp_sniffer);
+    }
+    if opts.app && include_global {
         active.push(&window_sniffer);
     }
-    if opts.cli && (!is_workspace || opts.show_all) {
+    if opts.cli && include_global && (!is_workspace || opts.show_all) {
         active.push(&cli_sniffer);
     }
 
@@ -111,7 +139,13 @@ pub fn sniff_all(start_dir: &Path, opts: SniffOptions) -> ContextMap {
 
     let mut reports = Vec::with_capacity(results.len());
     let mut targets = Vec::new();
-    for (report, mut list) in results {
+    for (mut report, mut list) in results {
+        match opts.scope {
+            ScopeFilter::Local => list.retain(|t| t.scope == TargetScope::Local),
+            ScopeFilter::Global => list.retain(|t| t.scope == TargetScope::Global),
+            ScopeFilter::All => {}
+        }
+        report.found = list.len();
         reports.push(report);
         targets.append(&mut list);
     }
@@ -122,10 +156,11 @@ pub fn sniff_all(start_dir: &Path, opts: SniffOptions) -> ContextMap {
         filter_targets_for_context(&resolved, targets)
     };
 
-    // Sort deterministically: highest confidence first, then kind, then name.
+    // Sort deterministically: local before global, highest confidence first, then kind, then name.
     targets.sort_by(|a, b| {
-        b.confidence
-            .cmp(&a.confidence)
+        a.scope
+            .cmp(&b.scope)
+            .then_with(|| b.confidence.cmp(&a.confidence))
             .then_with(|| a.kind.cmp(&b.kind))
             .then_with(|| a.name.cmp(&b.name))
     });

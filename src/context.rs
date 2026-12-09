@@ -521,6 +521,7 @@ mod tests {
         let make_cli = |name: &str| Target {
             uri: format!("cli://{name}"),
             kind: TargetKind::Cli,
+            scope: crate::model::TargetScope::Global,
             name: name.into(),
             summary: String::new(),
             source_sniffer: "cli",

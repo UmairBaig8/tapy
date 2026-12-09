@@ -129,9 +129,10 @@ pub fn run_see(
             git: false,
             ports: false,
             hardware: false,
+            mcp: false,
             app: true,
             cli: false,
-            show_all: false,
+            ..SniffOptions::default()
         },
     );
     let active_app_hint = ctx
@@ -189,9 +190,10 @@ pub fn analyze_screen(
             git: false,
             ports: false,
             hardware: false,
+            mcp: false,
             app: true,
             cli: false,
-            show_all: false,
+            ..SniffOptions::default()
         },
     );
     let active_app_hint = ctx

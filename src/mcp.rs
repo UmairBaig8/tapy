@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use crate::drivers::{ActionRequest, DriverRegistry, SafetyPolicy};
 use crate::json::{parse_json, JsonValue};
 use crate::memory::{format_memory_for_prompt, remember_note};
-use crate::sniffers::{sniff_all, SniffOptions};
+use crate::sniffers::{sniff_all, ScopeFilter, SniffOptions};
 use crate::workspace::{
     format_bloat_text, format_radar_text, format_search_text, scan_workspace,
     scan_workspace_cached, search_workspace,
@@ -114,6 +114,7 @@ fn build_tools_list() -> JsonValue {
             &[
                 ("path", "string", "Optional directory path to sniff (defaults to current working directory)."),
                 ("all", "boolean", "If true, include all targets without context-relevance filtering."),
+                ("scope", "string", "Optional scope filter: 'local', 'global', or 'all' (default 'all')."),
             ],
             &[],
         ),
@@ -194,8 +195,12 @@ fn handle_tool_call(req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue 
         "tapy_sniff" => {
             let dir = resolve_dir(arg_str(args, "path"));
             let show_all = arg_bool(args, "all").unwrap_or(false);
+            let scope = arg_str(args, "scope")
+                .and_then(ScopeFilter::parse)
+                .unwrap_or(ScopeFilter::All);
             let opts = SniffOptions {
                 show_all,
+                scope,
                 ..SniffOptions::default()
             };
             let ctx = sniff_all(&dir, opts);

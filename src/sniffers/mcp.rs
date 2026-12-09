@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::json::parse_json;
 use crate::memory::tapy_home;
-use crate::model::{Confidence, Target, TargetKind};
+use crate::model::{Confidence, Target, TargetKind, TargetScope};
 use crate::sniffers::Sniffer;
 
 #[derive(Debug, Clone)]
@@ -15,6 +15,7 @@ pub struct McpServerConfig {
     pub args: Vec<String>,
     pub env: BTreeMap<String, String>,
     pub source_file: String,
+    pub is_local: bool,
 }
 
 /// Auto-discovers configured stdio MCP servers from project `.mcp.json`,
@@ -39,6 +40,11 @@ impl Sniffer for McpSniffer {
                 Target {
                     uri: format!("mcp://{}", srv.name),
                     kind: TargetKind::Mcp,
+                    scope: if srv.is_local {
+                        TargetScope::Local
+                    } else {
+                        TargetScope::Global
+                    },
                     name: format!("MCP: {}{tap_tag}", srv.name),
                     summary: format!(
                         "External MCP server (`{} {}`) from {}",
@@ -58,23 +64,24 @@ impl Sniffer for McpSniffer {
 
 /// Loads all configured MCP servers (project-local overrides global definitions with the same name).
 pub fn discover_mcp_servers(root: &Path) -> Vec<McpServerConfig> {
-    let mut paths: Vec<PathBuf> = Vec::new();
+    let mut paths: Vec<(PathBuf, bool)> = Vec::new();
     if let Some(home) = env::var_os("HOME").map(PathBuf::from) {
-        paths.push(home.join(".claude.json"));
-        paths.push(home.join(".cursor/mcp.json"));
-        paths.push(home.join(".gemini/antigravity/mcp_config.json"));
+        paths.push((home.join(".claude.json"), false));
+        paths.push((home.join(".cursor/mcp.json"), false));
+        paths.push((home.join(".gemini/antigravity/mcp_config.json"), false));
     }
-    paths.push(tapy_home().join("mcp.json"));
-    paths.push(root.join("mcp.json"));
-    paths.push(root.join(".mcp.json"));
+    paths.push((tapy_home().join("mcp.json"), false));
+    paths.push((root.join("mcp.json"), true));
+    paths.push((root.join(".mcp.json"), true));
 
     let mut by_name: BTreeMap<String, McpServerConfig> = BTreeMap::new();
-    for p in paths {
+    for (p, is_local) in paths {
         if !p.is_file() {
             continue;
         }
         if let Ok(content) = fs::read_to_string(&p) {
-            for cfg in parse_mcp_config_json(&content, &p.display().to_string()) {
+            for mut cfg in parse_mcp_config_json(&content, &p.display().to_string()) {
+                cfg.is_local = is_local;
                 by_name.insert(cfg.name.clone(), cfg);
             }
         }
@@ -120,6 +127,7 @@ pub fn parse_mcp_config_json(raw: &str, source_label: &str) -> Vec<McpServerConf
             args,
             env: env_map,
             source_file: source_label.to_string(),
+            is_local: false,
         });
     }
     out

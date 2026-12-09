@@ -189,6 +189,7 @@ fn resolve_mcp_server(uri: &str) -> Result<McpServerConfig, String> {
             args: tokens.into_iter().skip(1).collect(),
             env: BTreeMap::new(),
             source_file: "ad-hoc".into(),
+            is_local: false,
         });
     }
 

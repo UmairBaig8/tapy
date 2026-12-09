@@ -81,11 +81,28 @@ impl Confidence {
     }
 }
 
+/// Whether a target belongs to the resolved folder/project or is ambient on the machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum TargetScope {
+    Local,
+    Global,
+}
+
+impl TargetScope {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            TargetScope::Local => "local",
+            TargetScope::Global => "global",
+        }
+    }
+}
+
 /// A discovered talkable target in the user's current environment.
 #[derive(Debug, Clone)]
 pub struct Target {
     pub uri: String,
     pub kind: TargetKind,
+    pub scope: TargetScope,
     pub name: String,
     pub summary: String,
     pub source_sniffer: &'static str,
@@ -160,8 +177,7 @@ impl ContextMap {
             out.push_str("No active targets detected nearby.\n");
             return out;
         }
-        out.push_str("Relevant targets to lazily bind:\n");
-        for target in &self.targets {
+        let write_target = |out: &mut String, target: &Target| {
             out.push_str(&format!(
                 "- [{}] {} ({}) — {}",
                 target.kind.as_str(),
@@ -173,6 +189,30 @@ impl ContextMap {
                 out.push_str(&format!(" | hints: {}", target.hints.join(", ")));
             }
             out.push('\n');
+        };
+
+        let local: Vec<&Target> = self
+            .targets
+            .iter()
+            .filter(|t| t.scope == TargetScope::Local)
+            .collect();
+        let global: Vec<&Target> = self
+            .targets
+            .iter()
+            .filter(|t| t.scope == TargetScope::Global)
+            .collect();
+
+        if !local.is_empty() {
+            out.push_str("[LOCAL]\n");
+            for target in local {
+                write_target(&mut out, target);
+            }
+        }
+        if !global.is_empty() {
+            out.push_str("[GLOBAL]\n");
+            for target in global {
+                write_target(&mut out, target);
+            }
         }
         out
     }
@@ -227,9 +267,10 @@ impl ContextMap {
                 .map(|h| format!("\"{}\"", escape_json_str(h)))
                 .collect();
             out.push_str(&format!(
-                "    {{\"uri\": \"{}\", \"kind\": \"{}\", \"name\": \"{}\", \"summary\": \"{}\", \"sniffer\": \"{}\", \"confidence\": \"{}\", \"hints\": [{}]}}{}\n",
+                "    {{\"uri\": \"{}\", \"kind\": \"{}\", \"scope\": \"{}\", \"name\": \"{}\", \"summary\": \"{}\", \"sniffer\": \"{}\", \"confidence\": \"{}\", \"hints\": [{}]}}{}\n",
                 escape_json_str(&t.uri),
                 t.kind.as_str(),
+                t.scope.as_str(),
                 escape_json_str(&t.name),
                 escape_json_str(&t.summary),
                 escape_json_str(t.source_sniffer),
@@ -241,5 +282,79 @@ impl ContextMap {
         out.push_str("  ]\n");
         out.push('}');
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_target(uri: &str, kind: TargetKind, scope: TargetScope, name: &str) -> Target {
+        Target {
+            uri: uri.into(),
+            kind,
+            scope,
+            name: name.into(),
+            summary: format!("{name} summary"),
+            source_sniffer: "test",
+            confidence: Confidence::High,
+            hints: vec![],
+        }
+    }
+
+    #[test]
+    fn prompt_segregates_local_and_global_with_minimal_headers() {
+        let ctx = ContextMap {
+            root: "/tmp/demo".into(),
+            invoked_subdir: None,
+            scope: ContextScope::Project {
+                name: "demo".into(),
+            },
+            stack: vec!["Rust".into()],
+            scripts: vec![],
+            total_elapsed: Duration::from_millis(5),
+            reports: vec![],
+            targets: vec![
+                sample_target("git:///tmp/demo", TargetKind::Git, TargetScope::Local, "Git: demo"),
+                sample_target("postgres://127.0.0.1:5432", TargetKind::Database, TargetScope::Global, "PostgreSQL (:5432)"),
+            ],
+            hidden_count: 0,
+        };
+
+        let prompt = ctx.to_prompt_context();
+        let local_idx = prompt.find("[LOCAL]\n").expect("missing [LOCAL] header");
+        let global_idx = prompt.find("[GLOBAL]\n").expect("missing [GLOBAL] header");
+        assert!(local_idx < global_idx);
+        assert!(prompt[local_idx..global_idx].contains("Git: demo"));
+        assert!(prompt[global_idx..].contains("PostgreSQL (:5432)"));
+        assert!(!prompt.contains("Relevant targets to lazily bind"));
+
+        let json = ctx.to_json();
+        assert!(json.contains("\"scope\": \"local\""));
+        assert!(json.contains("\"scope\": \"global\""));
+    }
+
+    #[test]
+    fn prompt_omits_empty_scope_section() {
+        let ctx = ContextMap {
+            root: "/tmp/empty".into(),
+            invoked_subdir: None,
+            scope: ContextScope::Standalone,
+            stack: vec![],
+            scripts: vec![],
+            total_elapsed: Duration::from_millis(3),
+            reports: vec![],
+            targets: vec![sample_target(
+                "app://com.apple.Terminal",
+                TargetKind::App,
+                TargetScope::Global,
+                "Active App: Terminal",
+            )],
+            hidden_count: 0,
+        };
+
+        let prompt = ctx.to_prompt_context();
+        assert!(!prompt.contains("[LOCAL]"));
+        assert!(prompt.contains("[GLOBAL]\n"));
     }
 }

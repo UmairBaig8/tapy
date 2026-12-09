@@ -1157,7 +1157,7 @@ fn handle_api_context(state: &ServerState, req_path: &str) -> String {
                     hardware: false,
                     app: false,
                     cli: false,
-                    show_all: false,
+                    ..SniffOptions::default()
                 },
             );
             let mut chips =
@@ -1193,7 +1193,7 @@ fn handle_api_context(state: &ServerState, req_path: &str) -> String {
                     hardware: true,
                     app: false,
                     cli: false,
-                    show_all: false,
+                    ..SniffOptions::default()
                 },
             );
             let mut chips = vec![
@@ -1261,7 +1261,7 @@ fn handle_api_context(state: &ServerState, req_path: &str) -> String {
                     hardware: false,
                     app: false,
                     cli: false,
-                    show_all: false,
+                    ..SniffOptions::default()
                 },
             );
             let chips = vec![
@@ -1284,7 +1284,7 @@ fn handle_api_context(state: &ServerState, req_path: &str) -> String {
                     hardware: false,
                     app: false,
                     cli: false,
-                    show_all: false,
+                    ..SniffOptions::default()
                 },
             );
             let chips = vec![
@@ -1303,7 +1303,7 @@ fn handle_api_context(state: &ServerState, req_path: &str) -> String {
                     hardware: false,
                     app: false,
                     cli: false,
-                    show_all: false,
+                    ..SniffOptions::default()
                 },
             );
             let chips = vec![
@@ -1322,7 +1322,7 @@ fn handle_api_context(state: &ServerState, req_path: &str) -> String {
                     hardware: false,
                     app: false,
                     cli: false,
-                    show_all: false,
+                    ..SniffOptions::default()
                 },
             );
             let chips = vec![
@@ -1344,7 +1344,7 @@ fn handle_api_context(state: &ServerState, req_path: &str) -> String {
                     hardware: false,
                     app: false,
                     cli: false,
-                    show_all: false,
+                    ..SniffOptions::default()
                 },
             );
             let mut chips = vec![make_chip(
@@ -1604,6 +1604,7 @@ fn run_dock_agent_turn(
             Target {
                 uri: format!("app://{bundle}"),
                 kind: TargetKind::App,
+                scope: crate::model::TargetScope::Global,
                 name: format!("Active App: {app_name}"),
                 summary: format!("Frontmost macOS desktop app ({bundle})"),
                 source_sniffer: "dock",

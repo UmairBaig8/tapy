@@ -1,7 +1,7 @@
 use std::env;
 use std::path::Path;
 
-use crate::model::{Confidence, Target, TargetKind};
+use crate::model::{Confidence, Target, TargetKind, TargetScope};
 use crate::sniffers::Sniffer;
 
 struct ToolDef {
@@ -44,6 +44,7 @@ impl Sniffer for CliSniffer {
                 targets.push(Target {
                     uri: format!("cli://{}", tool.bin),
                     kind: TargetKind::Cli,
+                    scope: TargetScope::Global,
                     name: tool.bin.to_string(),
                     summary: tool.summary.to_string(),
                     source_sniffer: "cli",
