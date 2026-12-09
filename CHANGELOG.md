@@ -10,6 +10,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.4.2] — 2026-12-10
+
+### Added
+- **Scoped Context Sniffing (`--scope local|global|all`, `src/model.rs`, `src/sniffers/`, `src/main.rs`, `src/mcp.rs`):**
+  - Tagged every discovered target with `TargetScope::Local` (folder/project/git/local `.mcp.json`) vs. `TargetScope::Global` (ambient localhost ports, active macOS app, hardware, global MCPs, CLIs).
+  - Segregated pretty CLI and `--prompt` Context Map outputs into clean `[LOCAL]` and `[GLOBAL]` sections (omitting empty sections) and added `"scope": "local" | "global"` to `--json` output.
+  - Added `--scope local|global|all` CLI flag (and optional `scope` parameter on the `tapy_sniff` MCP tool), plus local-only short-circuiting so `--scope local` / `--folder-only` skip unnecessary global sniffers.
+- **Interactive 3D Sci-Fi Website Upgrades (`docs/index.html`, `docs/boot-loader.webp`, `docs/gate-blocked.webp`, `assets/tapy-boot-loader.blend`):**
+  - Replaced the 2D CSS boot overlay with a Blender-rendered transparent 3D sci-fi Arc-Reactor tap-clamp animation that flies and docks into the navbar logo (`⌘K` replayable) with zero-asset Web Audio SFX.
+  - Added a crimson 3D geodesic containment shield lockdown HUD inside the interactive hero terminal when destructive commands (`rm -rf /`, `DROP TABLE`, `write .env`) are blocked.
+  - Rebuilt the 10-demo showcase (`#demo`) as a unified `.demo-deck` card with an aligned 2×5 pill matrix and high-contrast light/dark active states.
+
+### Fixed
+- **macOS AirPlay False-Positive Filter (`src/sniffers/ports.rs`):** Skips macOS AirPlay Receiver (`AirTunes`) bound to `:5000` so it no longer appears as a local web server during port sniffing.
+
+---
+
 ## [0.4.1] — 2026-12-07
 
 ### Added
