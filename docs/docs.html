@@ -461,17 +461,19 @@ tapy update --check</code></pre>
           <thead><tr><th>Flag</th><th>Behavior</th></tr></thead>
           <tbody>
             <tr><td><code>--all</code></td><td>Disable context-relevance filtering and show every discovered target</td></tr>
-            <tr><td><code>--folder-only</code></td><td>Only scan the target folder (skips ports, apps, MCP, hardware)</td></tr>
+            <tr><td><code>--scope local|global|all</code></td><td>Restrict output to folder-local targets (<code>[LOCAL]</code>), machine-global targets (<code>[GLOBAL]</code>), or both (default: <code>all</code>)</td></tr>
+            <tr><td><code>--folder-only</code></td><td>Only scan the target folder (local scope; skips ports, apps, MCP, hardware)</td></tr>
             <tr><td><code>--no-git</code> / <code>--no-ports</code> / <code>--no-app</code> / <code>--no-cli</code></td><td>Disable specific sniffers for ultra-fast targeted runs</td></tr>
-            <tr><td><code>--prompt</code></td><td>Emit the compact LLM Context Map (ideal for coding agents &amp; scripts)</td></tr>
-            <tr><td><code>--json</code></td><td>Emit structured machine-readable JSON</td></tr>
+            <tr><td><code>--prompt</code></td><td>Emit the compact LLM Context Map segregated into <code>[LOCAL]</code> &amp; <code>[GLOBAL]</code> sections</td></tr>
+            <tr><td><code>--json</code></td><td>Emit structured machine-readable JSON (includes <code>"scope": "local" | "global"</code> per target)</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="code-wrap">
         <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
-        <pre><code>tapy                         # Context-filtered summary in &lt;60ms
+        <pre><code>tapy                         # Context-filtered [LOCAL] &amp; [GLOBAL] summary in &lt;60ms
+tapy --scope local           # Folder-local targets only (skips global ports/apps/CLIs)
 tapy --all                   # Show every local port, MCP server, app &amp; CLI
 tapy ~/WSpace/my-app --json  # Structured JSON context map for another folder
 tapy --prompt                # Compact LLM prompt context block</code></pre>
@@ -755,7 +757,7 @@ cmd = "curl -fsSL -X POST -H 'Content-type: application/json' -d \"{\\\"text\\\"
       <h2>MCP Server, Universal SKILL.md &amp; Runtime Agent Hub</h2>
 
       <h3>Stdio MCP Server (<code>tapy mcp</code>)</h3>
-      <p>Exposes <strong>7 tools</strong> over stdio JSON-RPC to Antigravity, Claude Code, Codex, Cursor, and OpenCode: <code>tapy_sniff</code>, <code>tapy_introspect</code>, <code>tapy_act</code>, <code>tapy_radar</code>, <code>tapy_find</code>, <code>tapy_bloat</code>, and <code>tapy_remember</code>. <strong>Destructive actions are unconditionally blocked over MCP.</strong></p>
+      <p>Exposes <strong>7 tools</strong> over stdio JSON-RPC to Antigravity, Claude Code, Codex, Cursor, and OpenCode: <code>tapy_sniff</code> (supports optional <code>path</code>, <code>all</code>, and <code>scope: "local"|"global"|"all"</code>), <code>tapy_introspect</code>, <code>tapy_act</code>, <code>tapy_radar</code>, <code>tapy_find</code>, <code>tapy_bloat</code>, and <code>tapy_remember</code>. <strong>Destructive actions are unconditionally blocked over MCP.</strong></p>
 
       <div class="code-wrap">
         <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>

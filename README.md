@@ -240,7 +240,7 @@ tapy undo --gc                        # Pack ~/.tapy/shadows/*.git & undo.git vi
 
 | Command | Aliases & Key Flags | What It Does |
 | :--- | :--- | :--- |
-| `tapy [PATH]` | `sniff`, `--all`, `--folder-only`, `--prompt`, `--json`, `--no-{git,ports,app,cli}` | Parallel 7-sniffer context discovery (`~13 ms` warm, `$0` tokens) |
+| `tapy [PATH]` | `sniff`, `--scope local\|global\|all`, `--all`, `--folder-only`, `--prompt`, `--json`, `--no-{git,ports,app,cli}` | Parallel 7-sniffer context discovery with `[LOCAL]`/`[GLOBAL]` segregation (`~13 ms` warm, `$0` tokens) |
 | `tapy "<prompt>"` | `ask`, `--agent NAME`, `--skill NAME`, `-y`, `--non-interactive`, `--dir DIR` | One-shot ReAct agent with lazy driver binding & passive learning |
 | `tapy chat [DIR]` | — | Multi-turn interactive REPL with distilled top-K memory |
 | `tapy setup` | `--status`, `--reset` | Interactive multi-brain 3-lane router wizard & login autostart |

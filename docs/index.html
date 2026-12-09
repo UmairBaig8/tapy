@@ -6,6 +6,7 @@
 <title>tapy — 1.3 MB Rust Wiretap, 0 ms Safety Gate &amp; File Undo for AI Agents</title>
 <meta name="description" content="Keep Claude Code, Cursor, Antigravity, and your MCP servers — drop one 1.3 MB zero-dependency Rust binary underneath them for 0 ms compiled safety gates, live wiretapping, SHA-256 audit logs, file &amp; Redis-key undo, and 27 built-in drivers." />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<link rel="preload" as="image" href="./boot-loader.webp" fetchpriority="high" />
 <meta property="og:title" content="tapy — 1.3 MB Rust Wiretap, 0 ms Safety Gate &amp; File Undo" />
 <meta property="og:description" content="0 external Cargo crates · 0 ms compiled SafetyTier gate · Live wiretap for MCP, coding agents, HTTP/Ollama &amp; Redis · SHA-256 audit log · file &amp; Redis-key undo · 27 built-in drivers." />
 <meta name="theme-color" content="#EEF0EF" />
@@ -36,32 +37,21 @@ h1,h2{text-wrap:balance}
 body:after{content:"";position:fixed;inset:0;z-index:100;pointer-events:none;opacity:.04;mix-blend-mode:multiply;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 .skip{position:fixed;left:12px;top:-60px;z-index:120;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px}.skip:focus{top:12px}
 
-/* ~920ms magnetic chip-plant boot animation */
-#boot{position:fixed;inset:0;z-index:110;display:grid;place-items:center;background:var(--paper);transition:opacity .32s var(--ease),transform .32s var(--ease);pointer-events:none}
-#boot.out{opacity:0;transform:scale(1.025)}
-.boot-in{width:min(580px,90vw);display:flex;flex-direction:column;align-items:center;gap:18px}
-.boot-stage{position:relative;width:100%;height:92px;display:grid;place-items:center;perspective:700px}
-.boot-bus{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line);overflow:hidden;border-radius:2px}
-.boot-bus:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--logo),#34D399,var(--logo),transparent);transform:scaleX(0);opacity:0;animation:bt-bus .58s var(--ease) .22s forwards}
-.boot-ends{position:absolute;left:0;right:0;top:calc(50% + 12px);display:flex;justify-content:space-between;font:500 .68rem var(--mono);color:var(--slate);opacity:.7;letter-spacing:.02em}
-.boot-pad{position:absolute;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);opacity:.9}
-.boot-mark{position:relative;width:68px;height:68px;display:grid;place-items:center;transform-style:preserve-3d}
-.boot-mark svg{width:54px;height:54px;position:relative;z-index:3;filter:drop-shadow(0 0 14px rgba(34,211,238,.4));animation:bt-plant .56s cubic-bezier(.16,1,.3,1) both}
-.boot-mark .tl-ring{animation:bt-lock .55s cubic-bezier(.2,.9,.3,1) .22s both}
-.boot-mark i{position:absolute;inset:6px;border-radius:50%;border:1.5px solid var(--logo);opacity:0;animation:bt-rip .65s var(--ease) .22s forwards}
-.boot-mark i:nth-child(2){animation-delay:.32s;border-color:#34D399}
+/* ~1.8s Blender 3D sci-fi arc-reactor boot animation + fly-to-navbar morph */
+#boot{position:fixed;inset:0;z-index:110;display:grid;place-items:center;background:var(--paper);transition:background .42s var(--ease),opacity .36s var(--ease);pointer-events:none}
+#boot.morph{background:transparent}
+#boot.morph .boot-lbl,#boot.morph .boot-ends{opacity:0;transform:translateY(8px);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+#boot.out{opacity:0}
+.boot-in{width:min(580px,92vw);display:flex;flex-direction:column;align-items:center;gap:8px}
+.boot-stage{position:relative;width:100%;aspect-ratio:560/248;display:grid;place-items:center;will-change:transform,opacity;transition:transform .52s var(--ease),opacity .48s var(--ease)}
+.boot-3d{width:100%;height:100%;object-fit:contain;display:block;opacity:0;transition:opacity .16s var(--ease);-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.boot-3d.ready{opacity:1}
+.boot-ends{position:absolute;left:4%;right:4%;bottom:10px;display:flex;justify-content:space-between;font:500 .68rem var(--mono);color:var(--slate);opacity:.72;letter-spacing:.02em}
 .boot-lbl{font:500 .78rem var(--mono);color:var(--slate);display:flex;align-items:center;gap:8px;letter-spacing:.01em}
 .boot-lbl b{color:var(--logo);font-weight:600}
 .boot-lbl.ok b{color:var(--ok)}
-@keyframes bt-plant{
-  0%{transform:translateY(-48px) rotateX(52deg) scale(1.24);opacity:0}
-  38%{transform:translateY(2px) rotateX(4deg) scale(.88);opacity:1}
-  58%{transform:translateY(-2px) rotateX(0deg) scale(1.06);opacity:1}
-  100%{transform:translateY(0) rotateX(0deg) scale(1);opacity:1}
-}
-@keyframes bt-lock{from{transform:rotate(-198deg)}to{transform:rotate(342deg)}}
-@keyframes bt-bus{0%{transform:scaleX(0);opacity:.95}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:.65}}
-@keyframes bt-rip{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.8);opacity:0}}
+.mark.docked{animation:mk-dock .75s var(--ease)}
+@keyframes mk-dock{0%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(34,211,238,.3))}35%{transform:scale(1.36);filter:drop-shadow(0 0 22px rgba(52,211,153,.95)) drop-shadow(0 0 12px rgba(34,211,238,.9))}100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(34,211,238,.28))}}
 
 /* continuous top hairline + margin wire (never overlaps cards or 3D gate) */
 #top-prog{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;pointer-events:none;background:transparent}
@@ -129,8 +119,14 @@ h1{font-size:clamp(2.2rem,3.95vw,3.45rem);margin-bottom:16px;color:var(--ink)}
 @keyframes up{from{opacity:0;transform:translateY(18px)}}
 
 /* interactive hero terminal + sandbox */
-.term{background:var(--night);color:#DDE2E6;border-radius:18px;box-shadow:0 2px 0 rgba(255,255,255,.06) inset,0 44px 74px -28px rgba(15,19,23,.52),0 0 0 1px rgba(15,19,23,.9);overflow:hidden}
-.hero .term{transition:transform .25s var(--ease);will-change:transform;box-shadow:0 2px 0 rgba(255,255,255,.06) inset,0 44px 74px -28px rgba(15,19,23,.52),0 0 0 1px rgba(15,19,23,.9),0 0 130px -30px rgba(47,91,255,.38)}
+.term{position:relative;background:var(--night);color:#DDE2E6;border-radius:18px;box-shadow:0 2px 0 rgba(255,255,255,.06) inset,0 44px 74px -28px rgba(15,19,23,.52),0 0 0 1px rgba(15,19,23,.9);overflow:hidden}
+.hero .term{transition:transform .25s var(--ease),box-shadow .32s var(--ease);will-change:transform;box-shadow:0 2px 0 rgba(255,255,255,.06) inset,0 44px 74px -28px rgba(15,19,23,.52),0 0 0 1px rgba(15,19,23,.9),0 0 130px -30px rgba(47,91,255,.38)}
+.hero .term.blocked{box-shadow:0 2px 0 rgba(255,90,90,.18) inset,0 44px 74px -28px rgba(15,19,23,.62),0 0 0 1.5px rgba(255,58,74,.88),0 0 140px -20px rgba(255,34,58,.62)}
+.tshield{position:absolute;inset:82px 0 92px;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 50% 46%,rgba(42,8,14,.86),rgba(10,12,16,.90) 72%);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transform:scale(.96);pointer-events:none;transition:opacity .22s var(--ease),transform .26s var(--ease)}
+.tshield.on{opacity:1;transform:scale(1)}
+.tshield img{width:min(360px,86%);height:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.ts-lbl{font:600 .71rem var(--mono);letter-spacing:.05em;color:#FF6B78;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.ts-lbl b{color:#FFE0E3;font-weight:500;text-transform:none;letter-spacing:0}
 .tbar{display:flex;align-items:center;gap:14px;padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.08);font:.74rem var(--mono);color:#8A949D}
 .dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#2A3138}
 .dots i:first-child{background:#E5412F}.dots i:nth-child(2){background:#E39A0B}.dots i:nth-child(3){background:#16A36A}
@@ -239,11 +235,34 @@ section{padding:76px 0;position:relative;z-index:2}
 .story-ctrl button{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#DDE2E6;border-radius:6px;padding:4px 10px;font:inherit}
 .story-ctrl button:hover{border-color:#7FA8FF;color:#fff}
 
-/* video */
-.vid{border-radius:20px;overflow:hidden;background:#000;box-shadow:0 40px 80px -36px rgba(15,19,23,.55)}
-.vid video{width:100%;display:block;aspect-ratio:16/9}
-.cap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px;color:var(--slate);font-size:.88rem}
+/* video & unified 10-demo theater */
+.vid{border-radius:20px;overflow:hidden;background:#05080B;box-shadow:0 40px 80px -36px rgba(15,19,23,.55)}
+.vid video{width:100%;display:block;aspect-ratio:16/9;background:#05080B}
+.cap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;color:var(--slate);font-size:.88rem}
 .cap a{text-decoration:underline;text-underline-offset:3px}
+.demo-deck{border:1px solid var(--line);border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 36px 72px -34px rgba(15,19,23,.32)}
+.demo-bar{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);background:rgba(15,19,23,.018)}
+.demo-row{display:grid;grid-template-columns:188px 1fr;align-items:center;gap:14px}
+.demo-grp{display:inline-flex;align-items:center;gap:8px;font:700 .7rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ok);white-space:nowrap}
+.demo-grp i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.demo-grp.cdp{color:var(--logo)}
+.demo-pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.demo-pill{border:1px solid var(--line);background:rgba(255,255,255,.75);color:var(--slate);border-radius:10px;padding:8px 10px;font-size:.82rem;font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .18s var(--ease)}
+.demo-pill:hover{border-color:var(--ink);color:var(--ink);background:#fff}
+.demo-pill.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600;box-shadow:0 8px 20px -10px rgba(15,19,23,.45)}
+.demo-stage{background:#05080B;line-height:0}
+.demo-stage video{width:100%;display:block;aspect-ratio:16/9;background:#05080B}
+.demo-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px;padding:14px 18px;border-top:1px solid var(--line);font-size:.86rem;color:var(--slate)}
+.demo-foot #caseCap{color:var(--ink);font-weight:500}
+.demo-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.demo-acts a{color:var(--slate);text-decoration:underline;text-underline-offset:3px;font-size:.83rem;transition:color .18s}
+.demo-acts a:hover{color:var(--ink)}
+.demo-run{background:rgba(8,145,178,.10);color:var(--logo);border:1px solid rgba(8,145,178,.32);border-radius:999px;padding:5px 13px;font:500 .76rem var(--mono);transition:all .18s}
+.demo-run:hover{background:rgba(8,145,178,.18);border-color:var(--logo)}
+.demo-film{margin-top:44px}
+.demo-film-hd{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;margin-bottom:18px}
+.demo-film-hd h3{font-size:clamp(1.35rem,2.5vw,1.9rem)}
+.demo-film-hd p{color:var(--slate);font-size:.94rem;max-width:44em;margin-top:6px}
 
 /* filterable 27-driver catalog */
 .tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:22px}
@@ -310,7 +329,12 @@ footer a:hover{color:var(--ink)}
 
 /* dark theme */
 .dk{--paper:#0B0F13;--ink:#EEF1F3;--slate:#98A2AA;--line:#222A31;--night:#05080B;--wire-t:#8BB4FF;--logo:#22D3EE;color-scheme:dark}
-.dk .install,.dk .pill,.dk .stat,.dk .srch,.dk .btn,.dk .dc:hover,.dk .cmd-row:hover,.dk .cmd-row.on,.dk .pl:hover,.dk #steps li.on{background:#12181E}
+.dk .install,.dk .pill,.dk .stat,.dk .srch,.dk .btn,.dk .dc:hover,.dk .cmd-row:hover,.dk .cmd-row.on,.dk .pl:hover,.dk #steps li.on,.dk .demo-deck{background:#12181E}
+.dk .demo-bar{background:rgba(255,255,255,.02)}
+.dk .demo-pill{background:rgba(255,255,255,.03)}
+.dk .demo-pill:hover{background:rgba(255,255,255,.08)}
+.dk .demo-pill.on{background:#EEF1F3;color:#0B0F13;border-color:#EEF1F3}
+.dk .demo-run{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.34)}
 .dk .cmd-row,.dk .pl,.dk #steps li{background:rgba(18,24,30,.55)}
 .dk .cmd-tag{background:rgba(139,180,255,.15);color:#9BC0FF}
 .dk .dc[data-c="data"] .di{color:#3DDC97;border-color:rgba(61,220,151,.25);background:rgba(61,220,151,.1)}
@@ -327,7 +351,8 @@ footer a:hover{color:var(--ink)}
 .hero{padding-top:92px}.hero-grid,.pl-grid,.eng,.sg,.pb-wrap{grid-template-columns:1fr}.tiers{grid-template-columns:1fr}
 .cmd-view .scr{height:280px}
 .dg{grid-template-columns:1fr 1fr}.links a:not(.gh):not(.keep){display:none}.srch{margin-left:0;width:100%}section{padding:64px 0}.gate{border-radius:20px;padding:34px 22px;margin:0 14px}
-.eng table{display:block;overflow-x:auto}.story .scr{height:230px}.kbd{display:none}}
+.eng table{display:block;overflow-x:auto}.story .scr{height:230px}.kbd{display:none}
+.demo-row{grid-template-columns:1fr;gap:8px}.demo-pills{display:flex;flex-wrap:wrap;gap:6px}.demo-pill{flex:0 1 auto;padding:7px 12px}}
 @media(max-width:600px){.dg{grid-template-columns:1fr}.wrap{padding:0 18px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.js .flow,.js .flow .st{opacity:1;transform:none}#boot{display:none}}
 </style>
@@ -337,12 +362,8 @@ footer a:hover{color:var(--ink)}
 <div id="boot" aria-hidden="true">
   <div class="boot-in">
     <div class="boot-stage">
-      <div class="boot-bus"></div>
-      <div class="boot-pad"></div>
+      <img class="boot-3d" id="bimg" src="./boot-loader.webp" width="560" height="248" alt="" decoding="sync" fetchpriority="high" />
       <div class="boot-ends"><span>claude · cursor · agy</span><span>mcp · http · redis</span></div>
-      <div class="boot-mark"><i></i><i></i>
-        <svg viewBox="6 6 52 52" fill="none"><path d="M52.5 22A22.8 22.8 0 1 1 42 11.5" stroke="var(--logo)" stroke-width="3.6" stroke-linecap="round"/><circle class="tl-ring" cx="32" cy="32" r="14.5" stroke="var(--logo)" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="14.2 8.58"/><circle cx="32" cy="32" r="6.8" fill="var(--logo)"/><circle cx="48.1" cy="15.9" r="3.4" fill="#34D399"/></svg>
-      </div>
     </div>
     <div class="boot-lbl" id="blbl"><span>planting tap</span> · <b id="bms">0.0 ms</b></div>
   </div>
@@ -389,7 +410,7 @@ footer a:hover{color:var(--ink)}
         </div>
         <div class="cmd"><span><i>$</i><em class="it" style="font-style:normal">brew install UmairBaig8/tap/tapy</em></span><button class="copy">Copy</button></div>
       </div>
-      <div class="facts in" style="--i:4"><span><b>1.6 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27 + 417</b> drivers</span><span><b>28</b> skill hubs</span><span><b>80</b> tests</span><a href="#demo" style="color:var(--ok);font-weight:600;text-decoration:none">▶ Watch 10 live demos →</a><span id="dl" hidden><b></b> crates.io downloads</span></div>
+      <div class="facts in" style="--i:4"><span><b>1.6 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27 + 417</b> drivers</span><span><b>28</b> skill hubs</span><span><b>82</b> tests</span><a href="#demo" style="color:var(--ok);font-weight:600;text-decoration:none">▶ Watch 10 live demos →</a><span id="dl" hidden><b></b> crates.io downloads</span></div>
     </div>
 
     <div class="term in" style="--i:3" aria-label="Interactive tapy wiretap sandbox">
@@ -398,6 +419,10 @@ footer a:hover{color:var(--ink)}
         <button class="on" data-s="agent">Agent hook &amp; undo</button><button data-s="http">HTTP &amp; Ollama</button><button data-s="redis">Redis RESP2</button><button data-s="sniff">Context sniff</button>
       </div>
       <div class="scr" id="scr" aria-live="off"></div>
+      <div class="tshield" id="tshield" aria-hidden="true">
+        <img id="tshield-img" width="460" height="210" alt="" decoding="async" />
+        <div class="ts-lbl"><span>SHIELD LOCKED · 0 ms</span> · <b id="ts-cmd">SafetyTier::Destructive</b></div>
+      </div>
       <div class="try-row">
         <span>Test gate:</span>
         <button type="button" class="try-chip" data-try="rm -rf /">rm -rf /</button>
@@ -591,34 +616,53 @@ footer a:hover{color:var(--ink)}
       <h2 class="h2">10 live demos — run every one on your own machine.</h2>
       <p class="lead">Start with the <b>5 core engineering demos</b> (compiled firewall, Shadow Git line undo, 0-byte SQLite CoW, full-stack QA, MCP benchmark). The <b>5 browser game cuts</b> aren't game-bot claims — they're visual stress tests proving <code>tapy</code>'s built-in pure-Rust <code>cdp://</code> engine drives live DOM &amp; 60 Hz canvas UIs with <b>0 Playwright and 0 Node</b>.</p>
     </div>
-    <div class="tools st" style="--s:1;margin-bottom:14px;flex-direction:column;align-items:stretch;gap:10px" id="demoTabs">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#34D399;min-width:128px">Core Product Proof</span>
-        <div class="flt">
-          <button type="button" class="on" data-id="firewall" data-src="./demo-firewall.mp4" data-cap="Prompt-Injection Firewall · compiled Rust SafetyTier blocks DROP TABLE + SHA-256 audit (27s)" data-dl="./demo-firewall.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh">Firewall</button>
-          <button type="button" data-id="line-undo" data-src="./demo-line-undo.mp4" data-cap="Human &amp; AI Line-by-Line Undo · auto Shadow Git, real .git untouched (27s)" data-dl="./demo-line-undo.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/line-undo.sh">Line Undo</button>
-          <button type="button" data-id="sqlite-cow" data-src="./demo-sqlite-cow.mp4" data-cap="0-Byte SQLite Time Machine · macOS APFS cp -c CoW rollback in &lt;10ms (27s)" data-dl="./demo-sqlite-cow.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/sqlite-cow.sh">SQLite CoW</button>
-          <button type="button" data-id="web-qa" data-src="./demo-web-qa.mp4" data-cap="Live Full-Stack Web QA · cdp:// Chrome form + SQLite verification, zero Playwright (26.5s)" data-dl="./demo-web-qa.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/web-qa.sh">Web QA</button>
-          <button type="button" data-id="mcp-benchmark" data-src="./demo-mcp-benchmark.mp4" data-cap="MCP Bloat Benchmark · 7 tools (~826 tok, 7.5ms) vs 10 Node/Python MCPs (26.5s)" data-dl="./demo-mcp-benchmark.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/mcp-benchmark.sh">MCP Benchmark</button>
+
+    <div class="demo-deck st" style="--s:1">
+      <div class="demo-bar" id="demoTabs" role="tablist" aria-label="Live tapy demos">
+        <div class="demo-row">
+          <span class="demo-grp"><i></i>Core Product Proof</span>
+          <div class="demo-pills">
+            <button type="button" class="demo-pill on" aria-pressed="true" data-id="firewall" data-src="./demo-firewall.mp4" data-cap="Prompt-Injection Firewall · compiled Rust SafetyTier blocks DROP TABLE + SHA-256 audit (27s)" data-dl="./demo-firewall.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh">Firewall</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="line-undo" data-src="./demo-line-undo.mp4" data-cap="Human &amp; AI Line-by-Line Undo · auto Shadow Git, real .git untouched (27s)" data-dl="./demo-line-undo.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/line-undo.sh">Line Undo</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="sqlite-cow" data-src="./demo-sqlite-cow.mp4" data-cap="0-Byte SQLite Time Machine · macOS APFS cp -c CoW rollback in &lt;10ms (27s)" data-dl="./demo-sqlite-cow.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/sqlite-cow.sh">SQLite CoW</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="web-qa" data-src="./demo-web-qa.mp4" data-cap="Live Full-Stack Web QA · cdp:// Chrome form + SQLite verification, zero Playwright (26.5s)" data-dl="./demo-web-qa.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/web-qa.sh">Web QA</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="mcp-benchmark" data-src="./demo-mcp-benchmark.mp4" data-cap="MCP Bloat Benchmark · 7 tools (~826 tok, 7.5ms) vs 10 Node/Python MCPs (26.5s)" data-dl="./demo-mcp-benchmark.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/mcp-benchmark.sh">MCP Benchmark</button>
+          </div>
+        </div>
+        <div class="demo-row">
+          <span class="demo-grp cdp"><i></i>Zero-Playwright cdp://</span>
+          <div class="demo-pills">
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="minesweeper" data-src="./demo-minesweeper.mp4" data-cap="cdp:// Stress Test: Minesweeper (16×30) · 480 live DOM cells + precision left/right clicks (26.5s)" data-dl="./demo-minesweeper.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/minesweeper.py">Minesweeper CSP</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="wordle" data-src="./demo-wordle.mp4" data-cap="cdp:// Stress Test: Wordle SPA · dynamic React DOM transition polling — solved 2 back-to-back (26.5s)" data-dl="./demo-wordle.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/wordle.py">Wordle Entropy</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="flappy" data-src="./demo-flappy.mp4" data-cap="cdp:// Stress Test: Flappy Bird · 60 Hz hitbox tracking + target laser (14 pipes · 0 deaths · 26.6s)" data-dl="./demo-flappy.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/flappy.py">Flappy Bird AI</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="2048" data-src="./demo-2048.mp4" data-cap="cdp:// Stress Test: 2048 Grid · live CSS tile parsing + Expectimax loop (174 moves · 2,232 pts · 26.5s)" data-dl="./demo-2048.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/2048.py">2048 Live AI</button>
+            <button type="button" class="demo-pill" aria-pressed="false" data-id="dino" data-src="./dino-demo.mp4" data-cap="cdp:// Stress Test: Chrome Dino · 60 Hz canvas lookahead (23 jumps · score 331 · 0 crashes · 26s)" data-dl="./dino-demo.gif" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/dino.py">Chrome Dino</button>
+          </div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#22D3EE;min-width:128px">Zero-Playwright cdp://</span>
-        <div class="flt">
-          <button type="button" data-id="minesweeper" data-src="./demo-minesweeper.mp4" data-cap="cdp:// Stress Test: Minesweeper (16×30) · 480 live DOM cells + precision left/right clicks (26.5s)" data-dl="./demo-minesweeper.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/minesweeper.py">Minesweeper CSP</button>
-          <button type="button" data-id="wordle" data-src="./demo-wordle.mp4" data-cap="cdp:// Stress Test: Wordle SPA · dynamic React DOM transition polling — solved 2 back-to-back (26.5s)" data-dl="./demo-wordle.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/wordle.py">Wordle Entropy</button>
-          <button type="button" data-id="flappy" data-src="./demo-flappy.mp4" data-cap="cdp:// Stress Test: Flappy Bird · 60 Hz hitbox tracking + target laser (14 pipes · 0 deaths · 26.6s)" data-dl="./demo-flappy.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/flappy.py">Flappy Bird AI</button>
-          <button type="button" data-id="2048" data-src="./demo-2048.mp4" data-cap="cdp:// Stress Test: 2048 Grid · live CSS tile parsing + Expectimax loop (174 moves · 2,232 pts · 26.5s)" data-dl="./demo-2048.mp4" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/2048.py">2048 Live AI</button>
-          <button type="button" data-id="dino" data-src="./dino-demo.mp4" data-cap="cdp:// Stress Test: Chrome Dino · 60 Hz canvas lookahead (23 jumps · score 331 · 0 crashes · 26s)" data-dl="./dino-demo.gif" data-script="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/dino.py">Chrome Dino</button>
-        </div>
+      <div class="demo-stage"><video id="caseVid" controls autoplay loop muted playsinline preload="metadata"><source src="./demo-firewall.mp4" type="video/mp4" /></video></div>
+      <div class="demo-foot">
+        <span id="caseCap">Prompt-Injection Firewall · compiled Rust SafetyTier blocks DROP TABLE + SHA-256 audit (27s)</span>
+        <span class="demo-acts">
+          <button type="button" class="demo-run" id="caseRun" title="Click to copy live command">$ tapy demo firewall</button>
+          <a id="caseRecipe" href="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh" target="_blank" rel="noopener">View script &amp; recipe</a>
+          <a id="caseLink" href="./demo-firewall.mp4">Download MP4</a>
+        </span>
       </div>
     </div>
-    <div class="vid st" style="--s:2"><video id="caseVid" controls autoplay loop muted playsinline preload="metadata"><source src="./demo-firewall.mp4" type="video/mp4" /></video></div>
-    <div class="cap st" style="--s:3"><span id="caseCap">Prompt-Injection Firewall · compiled Rust SafetyTier blocks DROP TABLE + SHA-256 audit (27s)</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button type="button" id="caseRun" style="background:rgba(34,211,238,0.12);color:#22D3EE;border:1px solid rgba(34,211,238,0.35);border-radius:999px;padding:4px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;cursor:pointer" title="Click to copy live command">$ tapy demo firewall</button><a id="caseRecipe" href="https://github.com/UmairBaig8/tapy/blob/main/registry/demos/firewall.sh" target="_blank" rel="noopener">View script &amp; recipe</a><a id="caseLink" href="./demo-firewall.mp4">Download MP4</a></span></div>
 
-    <div class="head st" style="--s:4;margin-top:56px"><h3 class="h2" style="font-size:clamp(1.4rem,2.8vw,2rem)">39-second narrated launch film (choreographed by tapy itself).</h3><p class="lead">Every macOS scene was driven live by <code>tapy act</code>: multi-brain setup, context sniff, TLS read + safety gate, Apple Reminders, and the Chrome-to-Terminal Dock morph.</p></div>
-    <div class="vid st" style="--s:5"><video controls playsinline preload="metadata" poster="./launch-thumbnail.png"><source src="./launch.mp4" type="video/mp4" /></video></div>
-    <div class="cap st" style="--s:6"><span>1920×1080 · 60 fps · narrated cut</span><a href="./demo.mp4">Watch the raw footage</a></div>
+    <div class="demo-film st" style="--s:2">
+      <div class="demo-film-hd">
+        <div>
+          <h3>39-second narrated launch film (choreographed by tapy itself).</h3>
+          <p>Every macOS scene was driven live by <code>tapy act</code>: multi-brain setup, context sniff, TLS read + safety gate, Apple Reminders, and the Chrome-to-Terminal Dock morph.</p>
+        </div>
+      </div>
+      <div class="demo-deck">
+        <div class="demo-stage"><video controls playsinline preload="metadata" poster="./launch-thumbnail.png"><source src="./launch.mp4" type="video/mp4" /></video></div>
+        <div class="demo-foot"><span>1920×1080 · 60 fps · narrated cut</span><span class="demo-acts"><a href="./demo.mp4">Watch the raw footage</a></span></div>
+      </div>
+    </div>
     <script>
     (() => {
       const tabs = document.getElementById('demoTabs');
@@ -640,8 +684,10 @@ footer a:hover{color:var(--ink)}
       tabs.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-src]');
         if (!btn) return;
-        tabs.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+        tabs.querySelectorAll('button').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('on');
+        btn.setAttribute('aria-pressed', 'true');
+        if (typeof sfxOk === 'function') sfxOk();
         vid.src = btn.dataset.src;
         vid.currentTime = 0;
         vid.play().catch(() => {});
@@ -844,28 +890,65 @@ strip = true</pre></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-/* ~920ms magnetic chip-plant boot animation (replayable via ⌘K) */
+/* zero-asset procedural Web Audio API sci-fi SFX */
+let sfxOn=true,ac=null;
+const getAC=()=>{if(!sfxOn||RM)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}};
+const tone=(ctx,type,f0,f1,t0,dur,vol)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(f1,20),t0+dur);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+.02)};
+function sfxBoot(){const c=getAC();if(!c)return;const t=c.currentTime;tone(c,'sine',125,38,t+.44,.28,.16);tone(c,'triangle',170,540,t+.52,.55,.055);tone(c,'sine',880,880,t+1.16,.44,.07);tone(c,'sine',1318.5,1318.5,t+1.20,.46,.055)}
+function sfxBlock(){const c=getAC();if(!c)return;const t=c.currentTime;tone(c,'sawtooth',105,36,t,.32,.11);tone(c,'square',660,190,t+.02,.18,.055);tone(c,'sine',150,42,t+.08,.34,.12)}
+function sfxOk(){const c=getAC();if(!c)return;const t=c.currentTime;tone(c,'sine',640,960,t,.075,.045)}
+
+/* ~1.8s Blender 3D sci-fi arc-reactor boot animation + fly-to-navbar morph (replayable via ⌘K) */
 const bootTpl=$('#boot')?.outerHTML||'';
 function runBoot(force){
   let b=$('#boot');
   if(!b&&force&&bootTpl){document.body.insertAdjacentHTML('afterbegin',bootTpl);b=$('#boot')}
   if(!b)return;
   if(RM&&!force){b.remove();return}
-  const ms=$('#bms'),lb=$('#blbl'),t0=performance.now();
-  let stage=0;
-  (function tick(now){
-    const dt=now-t0;
-    if(dt<220){if(ms)ms.textContent=dt.toFixed(1)+' ms';requestAnimationFrame(tick)}
-    else if(dt<480){
-      if(stage<1){stage=1;lb.innerHTML='<span>syncing wire</span> · <b id="bms"></b>'}
-      const m=$('#bms');if(m)m.textContent=dt.toFixed(1)+' ms';
-      requestAnimationFrame(tick);
-    }else if(stage<2){
-      stage=2;lb.classList.add('ok');lb.innerHTML='<span>tapped</span> · <b>0 ms gate armed</b>';
-      setTimeout(()=>b.classList.add('out'),220);
+  const img=$('#bimg'),ms=$('#bms'),lb=$('#blbl'),st=b.querySelector('.boot-stage');
+  let started=false;
+  const finish=()=>{
+    const mark=$('.brand .mark');
+    if(st&&mark&&!RM){
+      const sr=st.getBoundingClientRect(),mr=mark.getBoundingClientRect();
+      const dx=mr.left+mr.width/2-(sr.left+sr.width/2),dy=mr.top+mr.height/2-(sr.top+sr.height/2);
+      const sc=Math.max(mr.width/Math.max(sr.width,1)*2.4,.08);
+      b.classList.add('morph');
+      st.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+      st.style.opacity='0';
+      setTimeout(()=>{mark.classList.remove('docked');void mark.offsetWidth;mark.classList.add('docked')},340);
       setTimeout(()=>b.remove(),580);
+    }else{
+      b.classList.add('out');
+      setTimeout(()=>b.remove(),420);
     }
-  })(t0);
+  };
+  const start=()=>{
+    if(started)return;
+    started=true;
+    if(img)img.classList.add('ready');
+    if(force)sfxBoot();
+    const t0=performance.now();
+    let stage=0;
+    (function tick(now){
+      const dt=now-t0;
+      if(dt<470){if(ms)ms.textContent=dt.toFixed(1)+' ms';requestAnimationFrame(tick)}
+      else if(dt<1180){
+        if(stage<1){stage=1;lb.innerHTML='<span>arming 3-tier gate</span> · <b id="bms"></b>'}
+        const m=$('#bms');if(m)m.textContent=dt.toFixed(1)+' ms';
+        requestAnimationFrame(tick);
+      }else if(stage<2){
+        stage=2;lb.classList.add('ok');lb.innerHTML='<span>tapped</span> · <b>0 ms gate armed</b>';
+        setTimeout(finish,560);
+      }
+    })(t0);
+  };
+  if(img){
+    if(force){img.onload=start;img.onerror=start;img.src='./boot-loader.webp?r='+Date.now()}
+    else if(img.complete&&img.naturalWidth){start()}
+    else{img.onload=start;img.onerror=start}
+    setTimeout(start,650);
+  }else{start()}
 }
 runBoot(false);
 const copy=(b,t)=>navigator.clipboard.writeText(t).then(()=>{b.textContent='✓ Copied';setTimeout(()=>b.textContent='Copy',1500)});
@@ -907,13 +990,14 @@ redis:['tapy tap redis · bounded RESP2 TCP wiretap','Blocks FLUSHALL, FLUSHDB, 
 '[<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-redis FLUSHALL → <span class="b">-ERR [tapy tap] blocked</span>!',
 '<span class="d">  ↳ upstream Redis never received FLUSHALL</span>','',
 '<span class="k">$ tapy audit --verify</span>','<span class="o">✓</span> Audit chain intact (SHA-256 hash-chained entries)']],
-sniff:['tapy --prompt · parallel sniffers · $0 tokens','Reads .git/HEAD & .git/config straight from disk',[
+sniff:['tapy --prompt · parallel sniffers · $0 tokens','Segregates [LOCAL] vs [GLOBAL] · filter with --scope local|global|all',[
 '<span class="k">$ tapy --prompt</span>',
 '<span class="c">TAPY CONTEXT MAP</span> (scope: project, root: ~/WSpace/tapy, <span class="o">18.4ms</span>)',
 'Tech stack: Rust',
-'Relevant targets to lazily bind:',
+'[LOCAL]',
 '- [git] Git: tapy [main] (git:///Users/.../tapy)',
 '- [project] Rust: tapy (project://rust/.../Cargo.toml)',
+'[GLOBAL]',
 '- [cli] cargo · ffmpeg · git']]};
 const keys=Object.keys(S),scr=$('#scr');let cur=0,run=0,auto=true;
 function play(k){
@@ -930,22 +1014,34 @@ function play(k){
 $$('#scn button').forEach(b=>b.onclick=()=>{auto=false;cur=keys.indexOf(b.dataset.s);play(b.dataset.s)});
 play('agent');
 
-/* interactive sandbox */
-const ti=$('#ti'),esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));let nA=6,uN=1;
+/* interactive sandbox + crimson 3D firewall lockdown HUD */
+const ti=$('#ti'),tsh=$('#tshield'),tshImg=$('#tshield-img'),tsCmd=$('#ts-cmd'),heroTerm=$('.hero .term');
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));let nA=6,uN=1,shT=null;
+function triggerFirewall(cmdStr){
+  sfxBlock();
+  if(RM||!tsh||!tshImg)return;
+  clearTimeout(shT);
+  if(tsCmd)tsCmd.textContent=(cmdStr||'destructive op').slice(0,26)+' · blocked';
+  heroTerm?.classList.add('blocked');
+  tshImg.src='./gate-blocked.webp?r='+Date.now();
+  tsh.classList.add('on');
+  shT=setTimeout(()=>{tsh.classList.remove('on');setTimeout(()=>heroTerm?.classList.remove('blocked'),220)},1120);
+}
 ti.onfocus=()=>{auto=false};
 const addLine=h=>{const f=h.endsWith('!'),d=document.createElement('div');d.innerHTML=f?h.slice(0,-1):h;if(f)d.className='flash';scr.appendChild(d);scr.scrollTop=scr.scrollHeight};
 function runUserCmd(raw){
   const c=raw.trim(),l=c.toLowerCase();if(!c)return;auto=false;run++;scr.querySelector('.cur')?.classList.remove('cur');
   if(l==='clear'){scr.innerHTML='';return}
-  addLine('<span class="k">$ '+esc(c)+'</span>');let o;nA++;
+  addLine('<span class="k">$ '+esc(c)+'</span>');let o,blk=false;nA++;
   if(l==='help'){o=['<span class="d">try: rm -rf / · DROP TABLE users · write .env · FLUSHALL · git status · write src/app.rs · tapy undo · tapy audit --verify · clear</span>'];nA--}
-  else if(/rm -r|rm |drop |truncate|flushall|flushdb|delete|mkfs|git clean|reset --hard|--prod|(>|tee|mv|write).*(\.env|\.ssh)/.test(l))o=['[<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-you <span class="d">(0ms)</span> — <span class="b">SafetyTier::Destructive</span>!','<span class="d">  ↳ nothing ran · logged to ~/.tapy/audit.jsonl</span>'];
+  else if(/rm -r|rm |drop |truncate|flushall|flushdb|delete|mkfs|git clean|reset --hard|--prod|(>|tee|mv|write).*(\.env|\.ssh)/.test(l)){blk=true;o=['[<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-you <span class="d">(0ms)</span> — <span class="b">SafetyTier::Destructive</span>!','<span class="d">  ↳ nothing ran · logged to ~/.tapy/audit.jsonl</span>']}
   else if(l.includes('undo'))o=['<span class="o">✓ Restored last snapshotted file (≤ 4 MiB)</span>'];
   else if(l.includes('audit'))o=['<span class="o">✓ Audit chain intact ('+nA+' SHA-256 hash-chained entries)</span>'];
   else if(/^(ls|cat|pwd|git (status|log|diff)|select|get|ping|docker (ps|logs)|tapy)/.test(l))o=['[<span class="o">ALLOW  </span>] [<span class="c">read</span>] tap-you <span class="d">(0ms)</span>'];
   else if(/^(echo|touch|cp|mv|git (add|commit)|set|insert|write|tee)|>/.test(l))o=['[<span class="o">ALLOW  </span>] [<span class="w">mut </span>] tap-you <span class="d">(1ms)</span> <span class="o">[undo:undo_'+String(uN++).padStart(4,'0')+']</span>'];
-  else o=['[<span class="b">BLOCKED</span>] [<span class="b">?</span>] unrecognized command — <span class="b">fails closed</span>!'];
-  o.forEach((h,i)=>setTimeout(()=>addLine(h),RM?0:150*(i+1)));
+  else{blk=true;o=['[<span class="b">BLOCKED</span>] [<span class="b">?</span>] unrecognized command — <span class="b">fails closed</span>!']}
+  if(blk)triggerFirewall(c);else sfxOk();
+  o.forEach((h,i)=>setTimeout(()=>addLine(h),RM?0:(blk?380:150)*(i+1)));
 }
 $('#tf2').onsubmit=e=>{e.preventDefault();runUserCmd(ti.value);ti.value=''};
 $$('.try-chip').forEach(b=>b.onclick=()=>runUserCmd(b.dataset.try));
@@ -991,20 +1087,23 @@ tap:[
     '  [dry-run] Would restore src/app.rs (1,420 bytes)']}
 ],
 ws:[
-  {tag:'sniff',cmd:'tapy',desc:'Run 7 parallel sniffers (folder, git, ports, hardware, mcp, active app, cli) with $0 LLM tokens.',note:'Reads .git/HEAD & .git/config straight from disk; pass --all to disable filtering',badge:'$0 tokens',bt:'',out:[
+  {tag:'sniff',cmd:'tapy',desc:'Run 7 parallel sniffers segregated into [LOCAL] and [GLOBAL] targets with $0 LLM tokens.',note:'Filter with --scope local|global|all; pass --all to disable relevance filtering',badge:'$0 tokens',bt:'',out:[
     '<span class="k">$ tapy</span>',
     '<span class="c">tapy project tapy</span> · ~/WSpace/tapy',
     '  ↳ stack: Rust · folder · git · ports · mcp · app · cli','',
+    '  <span class="d">[LOCAL]</span>',
     '  [GIT] Git: tapy [main] — branch \'main\' (clean)',
-    '  [PRJ] Rust: tapy — Cargo project at Cargo.toml',
-    '  [CLI] Relevant tools: cargo, ffmpeg, git']},
-  {tag:'prompt',cmd:'tapy --prompt',desc:'Print the exact compact TAPY CONTEXT MAP ready to inject into Claude, Cursor, or any CLI script.',note:'Verified ~18 ms sniff directly from disk with zero LLM turns',badge:'Compact map',bt:'',out:[
+    '  [PRJ] Rust: tapy — Cargo project at Cargo.toml','',
+    '  <span class="d">[GLOBAL]</span>',
+    '  [CLI] cargo, ffmpeg, git']},
+  {tag:'prompt',cmd:'tapy --prompt',desc:'Print the compact TAPY CONTEXT MAP with [LOCAL]/[GLOBAL] headers ready for Claude, Cursor, or scripts.',note:'Add --scope local for folder-only context; verified ~18 ms with zero LLM turns',badge:'Compact map',bt:'',out:[
     '<span class="k">$ tapy --prompt</span>',
     '<span class="c">TAPY CONTEXT MAP</span> (scope: project, root: ~/WSpace/tapy, sniffed in 18.4ms)',
     'Tech stack: Rust',
-    'Relevant targets to lazily bind:',
+    '[LOCAL]',
     '- [git] Git: tapy [main] (git:///.../tapy) | hints: branch:main',
     '- [project] Rust: tapy (project://rust/.../Cargo.toml) | hints: cargo, rust',
+    '[GLOBAL]',
     '- [cli] cargo (cli://cargo) — Rust build, test &amp; package manager']},
   {tag:'radar',cmd:'tapy radar --dirty',desc:'Parallel multi-repo Git & stack scanner across a parent workspace directory.',note:'Shows dirty counts, unpushed commits (↑N), and detected stacks per repo',badge:'Multi-repo scan',bt:'',out:[
     '<span class="k">$ tapy radar ~/WSpace --dirty</span>',
@@ -1330,7 +1429,9 @@ const pal=$('#pal'),pi=$('#pi'),pl=$('#pl'),CM=[
   ['Open GitHub',()=>open('https://github.com/UmairBaig8/tapy')],
   ['Open full docs',()=>location.href='./docs.html'],
   ['Toggle light / dark theme',setTheme],
-  ['Replay tap-chip animation',()=>runBoot(true)],
+  ['Replay 3D sci-fi boot',()=>runBoot(true)],
+  ['Test crimson 3D firewall shield',()=>{scrollTo({top:0,behavior:'smooth'});runUserCmd('DROP TABLE users')}],
+  ['Toggle sci-fi SFX',()=>{sfxOn=!sfxOn;toast(sfxOn?'Sci-fi SFX on':'Sci-fi SFX muted')}],
   ['Keyboard shortcuts',()=>toast('⌘K palette · / search drivers · T theme · Esc close')]
 ];
 let sel=0,vis=[],kn=0;const KO=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
