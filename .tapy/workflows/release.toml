@@ -1,0 +1,63 @@
+# Dogfooding tapy to verify & gate tapy's own releases ($0 tokens!)
+# Preview:  tapy run release --dry-run
+# Run:      tapy run release -y
+# Diagnose: tapy run release -y --diagnose
+
+name = "release"
+description = "End-to-end zero-token pre-release gate for tapy (zero deps, tests, release build, JS syntax, MCP & discovery smoke)"
+checkpoint = true
+rollback_on_fail = false
+
+[[steps]]
+id = "zero-deps"
+uri = "file://{{root}}/Cargo.toml"
+action = "head"
+payload = "30"
+assert_not_contains = "[dependencies]"
+
+[[steps]]
+id = "git-status"
+uri = "git://."
+action = "status"
+assert_not_contains = "CONFLICT"
+
+[[steps]]
+id = "unit-tests"
+uri = "cli://cargo"
+action = "run"
+payload = "test --quiet"
+assert_contains = "0 failed"
+
+[[steps]]
+id = "release-build"
+uri = "cli://cargo"
+action = "run"
+payload = "build --release --quiet"
+
+[[steps]]
+id = "binary-size"
+uri = "cli://ls"
+action = "run"
+payload = "-lh target/release/tapy"
+assert_contains = "target/release/tapy"
+
+[[steps]]
+id = "site-js-check"
+uri = "cli://sh"
+action = "run"
+payload = "-c 'python3 -c \"import re,subprocess,tempfile; s=re.findall(chr(60)+\\\"script\\\"+chr(62)+\\\"(.*?)\\\"+chr(60)+\\\"/script\\\"+chr(62),open(\\\"docs/index.html\\\").read(),re.S); [subprocess.run([\\\"node\\\",\\\"--check\\\",(lambda p:(open(p,\\\"w\\\").write(x),p)[1])(tempfile.mktemp(\\\".js\\\"))],check=True) for x in s]; print(f\\\"OK: {len(s)} JS blocks validated\\\")\"'"
+assert_contains = "OK:"
+
+[[steps]]
+id = "discover-smoke"
+uri = "cli://sh"
+action = "run"
+payload = "-c './target/release/tapy discover --json'"
+assert_contains = "cargo:test"
+
+[[steps]]
+id = "mcp-smoke"
+uri = "cli://sh"
+action = "run"
+payload = "-c 'TAPY_BIN=./target/release/tapy sh registry/demos/mcp-benchmark.sh'"
+assert_contains = "Exposed MCP tools: 11"

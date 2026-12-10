@@ -1,6 +1,6 @@
 [package]
 name = "tapy"
-version = "0.4.2"
+version = "0.5.0"
 edition = "2021"
 authors = ["Umair Baig <https://github.com/UmairBaig8>", "Antigravity (agy)"]
 description = "Universal zero-config sidecar agent — tap into anything and talk to it"

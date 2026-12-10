@@ -643,6 +643,25 @@ fn expand_relative_uri(raw_uri: &str, root: &Path) -> String {
     }
 }
 
+/// Strips ANSI CSI color/escape sequences so workflow assertions match colorized CLI outputs cleanly.
+fn strip_ansi(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\x1b' && chars.peek() == Some(&'[') {
+            chars.next();
+            for c in chars.by_ref() {
+                if ('@'..='~').contains(&c) {
+                    break;
+                }
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 /// Executes a parsed workflow deterministically ($0 LLM tokens unless `--diagnose` triggers on failure).
 pub fn execute_workflow(
     spec: &WorkflowSpec,
@@ -788,7 +807,10 @@ pub fn execute_workflow_in(
                 };
                 if step_ok {
                     if let Some(ref needle) = assert_contains {
-                        if !ar.output.contains(needle.as_str()) {
+                        let plain = strip_ansi(&ar.output);
+                        if !ar.output.contains(needle.as_str())
+                            && !plain.contains(needle.as_str())
+                        {
                             step_ok = false;
                             err_msg = Some(format!(
                                 "assertion failed: output did not contain '{needle}'"
@@ -798,7 +820,10 @@ pub fn execute_workflow_in(
                 }
                 if step_ok {
                     if let Some(ref forbidden) = assert_not_contains {
-                        if ar.output.contains(forbidden.as_str()) {
+                        let plain = strip_ansi(&ar.output);
+                        if ar.output.contains(forbidden.as_str())
+                            || plain.contains(forbidden.as_str())
+                        {
                             step_ok = false;
                             err_msg = Some(format!(
                                 "assertion failed: output unexpectedly contained '{forbidden}'"

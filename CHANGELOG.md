@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.5.0] — 2026-12-11
+
 ### Added
 - **Universal 4-Kind Offline Task Discovery (`tapy discover`, `src/taskfiles/`):**
   - Modular pure-Rust `std` discovery engine (`mod.rs`, `conventions.rs`, `explicit.rs`) classifying project tasks honestly into `Explicit`, `Native`, `Ci`, and `Convention` with `ready` / `needs-config` / `preview-only` readiness states and explicit `diagnostics`. Declared tasks always sort first and never get shadowed by inferred conventions.
