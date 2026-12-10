@@ -1,0 +1,32 @@
+# Verify all live tapy release channels in one $0-token command!
+# Run with: tapy run release-status -y
+
+name = "release-status"
+description = "Check live release status across GitHub Actions, GitHub Releases, crates.io, and Git tags"
+checkpoint = false
+rollback_on_fail = false
+
+[[steps]]
+id = "git-tags"
+uri = "cli://sh"
+action = "run"
+payload = "-c 'git tag --sort=-v:refname | head -n 5'"
+assert_contains = "v0."
+
+[[steps]]
+id = "github-actions"
+uri = "gh://UmairBaig8/tapy"
+action = "runs"
+
+[[steps]]
+id = "github-release"
+uri = "cli://gh"
+action = "run"
+payload = "release view --repo UmairBaig8/tapy --json tagName,url,publishedAt"
+continue_on_error = true
+
+[[steps]]
+id = "crates-io"
+uri = "https://index.crates.io"
+action = "GET /ta/py/tapy"
+assert_contains = "\"name\":\"tapy\""
