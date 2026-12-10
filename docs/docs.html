@@ -351,13 +351,14 @@
     <div class="side-group">
       <div class="side-title">Start</div>
       <a class="side-link active" href="#install">Installation &amp; Updating</a>
-      <a class="side-link" href="#cli-reference">Complete CLI Reference (25)</a>
+      <a class="side-link" href="#cli-reference">Complete CLI Reference (31)</a>
       <a class="side-link" href="#sniff">Context Sniffing (tapy)</a>
       <a class="side-link" href="#agent">Natural Language &amp; Chat</a>
     </div>
 
     <div class="side-group">
       <div class="side-title">Core Superpowers</div>
+      <a class="side-link" href="#workflows">Workflows, Discover &amp; Import</a>
       <a class="side-link" href="#tap-audit-undo">Universal Wiretap, Audit &amp; Undo</a>
       <a class="side-link" href="#brains">Multi-Brain Setup &amp; Routing</a>
       <a class="side-link" href="#dock">macOS Menu Bar &amp; Dock HUD</a>
@@ -384,8 +385,8 @@
     <!-- ── 1. INSTALL ──────────────────────────────────────── -->
     <section class="doc-section" id="install">
       <div class="kicker">Getting Started</div>
-      <h1>tapy v0.3.0 Documentation</h1>
-      <p>Complete reference for every command, flag, built-in driver, custom TOML schema, multi-brain routing option, macOS Dock control, MCP tool, and environment variable in <strong>tapy</strong> — a ~1.2 MB pure-Rust (<code>0</code> external crates) universal sidecar agent.</p>
+      <h1>tapy Documentation</h1>
+      <p>Complete reference for every command, flag, built-in driver, custom TOML schema, deterministic workflow compiler, multi-brain routing option, macOS Dock control, MCP tool/resource, and environment variable in <strong>tapy</strong> — a pure-Rust (<code>0</code> external crates) universal sidecar agent.</p>
 
       <h3>Install (Choose Any Channel)</h3>
       <div class="code-wrap">
@@ -408,7 +409,7 @@ tapy update --check</code></pre>
     <!-- ── 2. COMPLETE CLI REFERENCE ───────────────────────── -->
     <section class="doc-section" id="cli-reference">
       <div class="kicker">Command Reference</div>
-      <h2>All 25 CLI Commands &amp; Aliases</h2>
+      <h2>All 31 CLI Commands &amp; Aliases</h2>
       <p>Every subcommand supported by <code>tapy</code> (run <code>tapy --help</code> anytime for the condensed CLI summary).</p>
 
       <div class="table-box">
@@ -423,7 +424,10 @@ tapy update --check</code></pre>
             <tr><td><code>tapy setup</code></td><td>—</td><td>Interactive multi-brain router wizard, status check &amp; login autostart</td></tr>
             <tr><td><code>tapy dock</code></td><td><code>ui</code></td><td>macOS Menu Bar icon + frosted-glass App-Aware floating HUD (<code>⌘⇧T</code> / <code>⌥Space</code>)</td></tr>
             <tr><td><code>tapy inspect &lt;uri|name&gt;</code></td><td>—</td><td>Lazily bind any driver and introspect its live schema &amp; actions</td></tr>
-            <tr><td><code>tapy act &lt;uri|name&gt; &lt;act&gt; [body]</code></td><td>—</td><td>Execute a driver action directly through the 3-tier safety gate</td></tr>
+            <tr><td><code>tapy act &lt;uri|name&gt; &lt;act&gt; [body]</code></td><td>—</td><td>Execute (or <code>--dry-run</code> preview) a driver action through the unified 3-tier safety gate &amp; policy engine</td></tr>
+            <tr><td><code>tapy discover [DIR]</code></td><td>—</td><td>Zero-token offline discovery across declared tasks, static <code>.http</code>/<code>.rest</code> files, CI previews &amp; 11 build conventions (<code>--json</code>, <code>--explain</code>)</td></tr>
+            <tr><td><code>tapy import &lt;src&gt; [name]</code></td><td>—</td><td>Universal workflow compiler: deterministic <code>$0</code>-token import first, security-hardened AI fallback with SHA-256 drift fingerprinting (<code>--dry-run</code>, <code>--no-ai</code>, <code>--refresh</code>)</td></tr>
+            <tr><td><code>tapy run [name|task]</code></td><td><code>workflow</code></td><td>Deterministic <code>$0</code>-token workflow &amp; discovered-task runner (<code>--list</code>, <code>--init</code>, <code>--create</code>, <code>--dry-run</code>, <code>--rollback-on-fail</code>, <code>--diagnose</code>, <code>--var K=V</code>, <code>--json</code>)</td></tr>
             <tr><td><code>tapy watch &lt;target&gt; [act]</code></td><td>—</td><td>Continuous reactive polling ($0 tokens while unchanged; AI wakes on diff)</td></tr>
             <tr><td><code>tapy tap [target]</code></td><td>—</td><td>Universal wiretap &amp; safety firewall (MCP, coding agents, HTTP/Ollama, Redis, Docker, K8s, CLI, TCP &amp; all drivers)</td></tr>
             <tr><td><code>tapy audit</code></td><td>—</td><td>Tamper-evident SHA-256 hash-chained action ledger (<code>--blocked</code>, <code>--mutations</code>, <code>--verify</code>, <code>--live</code>)</td></tr>
@@ -441,7 +445,7 @@ tapy update --check</code></pre>
             <tr><td><code>tapy find &lt;query&gt;</code></td><td>—</td><td>Cached (~2ms) cross-project keyword search across stacks &amp; READMEs</td></tr>
             <tr><td><code>tapy bloat [DIR]</code></td><td>—</td><td>Rank reclaimable <code>node_modules</code>, <code>target</code>, <code>.venv</code>, build caches</td></tr>
             <tr><td><code>tapy clean &lt;rel_cache&gt;</code></td><td>—</td><td>Allowlisted build-cache removal (always requires typing <code>CONFIRM</code>)</td></tr>
-            <tr><td><code>tapy mcp</code></td><td>—</td><td>Stdio JSON-RPC MCP server exposing 7 safe tools (destructive blocked)</td></tr>
+            <tr><td><code>tapy mcp</code></td><td>—</td><td>Stdio JSON-RPC MCP server exposing 11 tools + 3 live resources (destructive always blocked)</td></tr>
             <tr><td><code>tapy skill</code></td><td>—</td><td>Print <code>SKILL.md</code>, <code>--mcp-config</code> JSON, or <code>--install DIR</code></td></tr>
             <tr><td><code>tapy hub</code></td><td>—</td><td>Browse 28 curated agent/skill hubs &amp; manage installed Git catalogs (<code>search|add|list|match|update|remove</code>)</td></tr>
             <tr><td><code>tapy update</code></td><td><code>upgrade</code></td><td>SHA-256 verified self-updater from GitHub Releases (<code>--check</code> dry run)</td></tr>
@@ -484,11 +488,11 @@ tapy --prompt                # Compact LLM prompt context block</code></pre>
     <section class="doc-section" id="agent">
       <div class="kicker">Natural Language Sidecar</div>
       <h2>One-Shot Ask &amp; Interactive Chat</h2>
-      <p>Pass any natural-language request directly to <code>tapy "..."</code> (or <code>tapy ask "..."</code>), or start a persistent REPL with <code>tapy chat [DIR]</code>. The ReAct loop automatically routes to the best brain for the intent, injects only relevant distilled memories (~150 tok cap), prevents duplicate tool loops, and passively learns reusable facts at zero extra LLM cost.</p>
+      <p>Pass any natural-language request directly to <code>tapy "..."</code> (or <code>tapy ask "..."</code>), or start a persistent REPL with <code>tapy chat [DIR]</code>. The ReAct loop supports <strong>parallel read-only tool batching</strong> (executing multi-target reads concurrently via <code>std::thread::scope</code>), routes to the best brain for the intent, injects only relevant distilled memories (~150 tok cap), prevents duplicate tool loops, can author workflows via <code>create_workflow</code>, and passively learns reusable facts at zero extra LLM cost.</p>
 
       <div class="code-wrap">
         <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
-        <pre><code># Cross-target natural language queries
+        <pre><code># Cross-target natural language queries (reads execute in parallel!)
 tapy "compare my git diff with docker://api logs and check postgres://localhost/app"
 tapy "check aws://cost this month and list any firing aws://alarms"
 tapy "what is on apple://calendar today and check my reminders?"
@@ -501,9 +505,44 @@ tapy --non-interactive "audit k8s://prod pods and recent warning events"
 tapy --agent rust-pro "review src/server.rs for concurrency edge cases"
 tapy --skill postgres-tuning "check slow queries in postgres://localhost/app"
 
-# Multi-turn REPL
+# Multi-turn REPL (inline slash commands: /checkpoint, /diff, /undo, /audit, /run, /targets, /resniff)
 tapy chat
 tapy chat ~/WSpace/backend</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 4B. UNIVERSAL WORKFLOWS, DISCOVER & IMPORT ──────── -->
+    <section class="doc-section" id="workflows">
+      <div class="kicker">Zero-Token Universal Workflow Compiler</div>
+      <h2>Discover, Compile &amp; Run Workflows (<code>discover</code> / <code>import</code> / <code>run</code>)</h2>
+      <p>Discover existing tasks in any project at <strong>$0 tokens</strong>, compile unfamiliar configs once into fingerprinted <code>.tapy/workflows/*.toml</code> files, and run deterministically through <code>tapy</code>'s unified safety gate, audit ledger, and automatic Shadow Git rollback.</p>
+
+      <h3>4-Kind Bounded Offline Discovery (<code>tapy discover</code>)</h3>
+      <ul>
+        <li><strong>Declared Explicit (<code>[explicit]</code>):</strong> <code>.vscode/tasks.json</code> (JSONC + <code>dependsOn</code>), <code>.zed/tasks.json</code>, <code>Makefile</code>, <code>justfile</code>, <code>package.json</code>, <code>turbo.json</code> (<code>turbo run</code>), <code>nx.json</code> + depth-2 <code>project.json</code>, <code>deno.json(c)</code>, <code>Taskfile.yml</code>, <code>mise.toml</code> + <code>mise-tasks/</code>, <code>composer.json</code>, <code>Procfile</code>, <code>scripts/*.{sh,ps1,bat,cmd}</code>, <code>.cargo/config.toml</code> aliases, <code>CMakePresets.json</code>, <code>pyproject.toml</code> (<code>poe</code>/<code>pdm</code>/<code>hatch</code>/<code>rye</code>).</li>
+        <li><strong>Native HTTP (<code>[native]</code>):</strong> Static subset of <code>*.http</code> / <code>*.rest</code> files (root, <code>http/</code>, <code>requests/</code>) mapped directly to <code>tapy</code>'s built-in <code>http://</code> driver with <code>required_vars</code> detection.</li>
+        <li><strong>CI Previews (<code>[ci]</code>):</strong> <code>.github/workflows/*.yml</code> and <code>.gitlab-ci.yml</code> tagged <code>[preview-only]</code> with explicit counts of skipped <code>uses:</code>, <code>matrix:</code>, <code>include:</code>, and <code>extends:</code> directives.</li>
+        <li><strong>Ecosystem Conventions (<code>[convention]</code>):</strong> Rust (<code>Cargo.toml</code>), Go (<code>go.mod</code>), Maven (<code>pom.xml</code> / <code>./mvnw</code>), Gradle (<code>build.gradle(.kts)</code> / <code>./gradlew</code>), .NET (<code>*.sln</code>/<code>*.csproj</code>), Python (<code>uv</code>/<code>pytest</code>), CMake, Flutter/Dart, Swift, Elixir, Docker/Compose. Declared tasks always sort first and never get shadowed by inferred conventions.</li>
+      </ul>
+
+      <div class="code-wrap">
+        <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
+        <pre><code># 1. Discover project tasks ($0 tokens · offline)
+tapy discover                                  # Grouped: Workflows -> Declared -> CI -> Conventions
+tapy discover --explain                        # Show source files, readiness &amp; diagnostics
+tapy discover --json                           # Machine-readable JSON for coding agents
+
+# 2. Run any discovered task or .tapy/workflows/*.toml deterministically ($0 tokens)
+tapy run vscode:build --dry-run                # Preview driver, SafetyTier, policy &amp; undo strategy
+tapy run cargo:test -y --diagnose              # $0 tokens on pass; AI diagnoses ONLY on failure
+tapy run deploy-check --rollback-on-fail       # Auto Shadow Git checkpoint + rollback on failure
+tapy run --init deploy-check                   # Scaffold a starter .tapy/workflows/deploy-check.toml
+tapy run --create "check git, tests &amp; api"     # AI workflow builder (sniffs real project targets)
+
+# 3. Universal Compiler: deterministic first ($0), redacted AI fallback for arbitrary configs
+tapy import gha:ci --dry-run                   # Deterministic compile with [import] SHA-256 hash
+tapy import ./Jenkinsfile --dry-run            # AI fallback: redacts secrets, checks command grounding
+tapy import ci --refresh                       # Recompile when stale-source drift warning fires</code></pre>
       </div>
     </section>
 
@@ -757,7 +796,13 @@ cmd = "curl -fsSL -X POST -H 'Content-type: application/json' -d \"{\\\"text\\\"
       <h2>MCP Server, Universal SKILL.md &amp; Runtime Agent Hub</h2>
 
       <h3>Stdio MCP Server (<code>tapy mcp</code>)</h3>
-      <p>Exposes <strong>7 tools</strong> over stdio JSON-RPC to Antigravity, Claude Code, Codex, Cursor, and OpenCode: <code>tapy_sniff</code> (supports optional <code>path</code>, <code>all</code>, and <code>scope: "local"|"global"|"all"</code>), <code>tapy_introspect</code>, <code>tapy_act</code>, <code>tapy_radar</code>, <code>tapy_find</code>, <code>tapy_bloat</code>, and <code>tapy_remember</code>. <strong>Destructive actions are unconditionally blocked over MCP.</strong></p>
+      <p>Exposes <strong>11 compact tools + 3 live MCP resources</strong> over stdio JSON-RPC to Antigravity, Claude Code, Codex, Cursor, and OpenCode:</p>
+      <ul>
+        <li><strong>Core Target Tools (7):</strong> <code>tapy_sniff</code> (<code>path</code>, <code>all</code>, <code>scope: "local"|"global"|"all"</code>), <code>tapy_introspect</code>, <code>tapy_act</code> (supports <code>dry_run: true</code>), <code>tapy_radar</code>, <code>tapy_find</code>, <code>tapy_bloat</code>, <code>tapy_remember</code>.</li>
+        <li><strong>Agent Workflow &amp; Safety-Net Tools (4):</strong> <code>tapy_checkpoint</code> (Shadow Git snapshots &amp; status), <code>tapy_undo</code> (<code>list</code>, <code>diff</code>, numbered <code>lines</code>, and <code>approve_mutate</code>-gated surgical rollback), <code>tapy_audit</code> (filtered ledger + SHA-256 chain verify), and <code>tapy_run</code> (list discovered tasks/workflows, validated <code>save_toml</code> creation, dry-run, or execute with optional <code>rollback_on_fail</code>).</li>
+        <li><strong>Live MCP Resources (<code>resources/list</code> &amp; <code>resources/read</code>):</strong> <code>tapy://context</code>, <code>tapy://memory</code>, and <code>tapy://audit/recent</code>.</li>
+      </ul>
+      <p><strong>Destructive actions are unconditionally blocked over MCP</strong>, and both <code>~/.tapy/policy.toml</code> and repo-local <code>.tapy.toml</code> are enforced uniformly.</p>
 
       <div class="code-wrap">
         <div class="code-head"><span>bash</span><button class="copy-mini">Copy</button></div>
@@ -822,7 +867,7 @@ auto_approve_mutate = false             # Auto-approve MUTATE tier actions (neve
         <li><span class="tier-m">MUTATE ([y/N]):</span> Prompts for explicit confirmation unless <code>-y</code> / <code>--yes</code> is passed; blocked when <code>--non-interactive</code> is set.</li>
         <li><span class="tier-d">DESTRUCTIVE (CONFIRM):</span> Requires typing exact <code>CONFIRM</code> interactively; <strong>unconditionally blocked</strong> over <code>tapy mcp</code> and the loopback Dock HTTP bridge.</li>
       </ul>
-      <p>Additional runtime hardening includes SQLite <code>-readonly</code> mode, PostgreSQL <code>default_transaction_read_only=on</code>, automatic redaction of <code>.env</code> / Postgres / Docker / Git credentials, and a loopback-only Dock server guarded by a per-session 128-bit <code>/dev/urandom</code> <code>X-Tapy-Token</code> + strict <code>Origin</code> / <code>Sec-Fetch-Site</code> checks.</p>
+      <p>Additional runtime hardening includes unified enforcement of <code>~/.tapy/policy.toml</code> (Read-Only Lock <code>block_mutate = true</code>, <code>protected_paths</code> checked on both URI &amp; payload, <code>block_tools</code>, <code>block_patterns</code>) plus strictly monotonic (stricter-only) repo-local <code>.tapy.toml</code> layering across CLI, Agent, MCP, Workflows, and Wiretaps; SQLite <code>-readonly</code> mode and PostgreSQL <code>default_transaction_read_only=on</code>; secret-file blocking, pre-AI redaction, prompt-injection fencing, and command-grounding checks in <code>tapy import</code>; and a loopback-only Dock server guarded by a per-session 128-bit <code>/dev/urandom</code> <code>X-Tapy-Token</code> + strict <code>Origin</code> / <code>Sec-Fetch-Site</code> checks.</p>
     </section>
   </main>
 </div>

@@ -1,11 +1,24 @@
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use crate::drivers::{ActionRequest, DriverRegistry, SafetyPolicy};
+use crate::audit::{
+    apply_undo_snapshot_in, diff_undo_snapshot_in, list_undo_snapshots_in, read_audit_entries,
+    verify_audit_chain_in,
+};
+use crate::context::resolve_context;
+use crate::drivers::{truncate, ActionRequest, DriverRegistry, SafetyPolicy};
 use crate::json::{parse_json, JsonValue};
-use crate::memory::{format_memory_for_prompt, remember_note};
+use crate::memory::{format_memory_for_prompt, remember_note, tapy_home};
+use crate::shadow::{
+    create_checkpoint_in, format_file_changes_list, list_file_changes_in, partial_undo_file_in,
+    restore_shadow_in, shadow_diff_in, shadow_log_in, shadow_status_in,
+};
 use crate::sniffers::{sniff_all, ScopeFilter, SniffOptions};
+use crate::workflow::{
+    execute_workflow_in, list_workflows, parse_workflow_toml, resolve_any_workflow,
+    save_workflow_toml_in, WorkflowRunOptions,
+};
 use crate::workspace::{
     format_bloat_text, format_radar_text, format_search_text, scan_workspace,
     scan_workspace_cached, search_workspace,
@@ -40,6 +53,11 @@ pub fn run_mcp_server() -> Result<(), String> {
 
 /// Pure message handler (easily unit-testable without spawning stdio pipes).
 pub fn handle_mcp_message(raw_line: &str) -> Option<JsonValue> {
+    handle_mcp_message_in(&tapy_home(), raw_line)
+}
+
+/// Hermetic message handler allowing tests to isolate `TAPY_HOME` cleanly.
+pub fn handle_mcp_message_in(home: &Path, raw_line: &str) -> Option<JsonValue> {
     let msg = match parse_json(raw_line) {
         Ok(v) => v,
         Err(e) => {
@@ -75,7 +93,9 @@ pub fn handle_mcp_message(raw_line: &str) -> Option<JsonValue> {
         }
         "ping" => json_result(req_id, JsonValue::Object(BTreeMap::new())),
         "tools/list" => json_result(req_id, build_tools_list()),
-        "tools/call" => handle_tool_call(req_id, params),
+        "tools/call" => handle_tool_call(home, req_id, params),
+        "resources/list" => json_result(req_id, build_resources_list()),
+        "resources/read" => handle_resource_read(home, req_id, params),
         other => json_error(req_id, -32601, &format!("Method not found: {other}")),
     };
 
@@ -86,8 +106,13 @@ fn build_initialize_result(protocol_version: &str) -> JsonValue {
     let mut tools_cap = BTreeMap::new();
     tools_cap.insert("listChanged".into(), JsonValue::Bool(false));
 
+    let mut resources_cap = BTreeMap::new();
+    resources_cap.insert("subscribe".into(), JsonValue::Bool(false));
+    resources_cap.insert("listChanged".into(), JsonValue::Bool(false));
+
     let mut caps = BTreeMap::new();
     caps.insert("tools".into(), JsonValue::Object(tools_cap));
+    caps.insert("resources".into(), JsonValue::Object(resources_cap));
 
     let mut info = BTreeMap::new();
     info.insert("name".into(), JsonValue::String(SERVER_NAME.to_string()));
@@ -106,38 +131,172 @@ fn build_initialize_result(protocol_version: &str) -> JsonValue {
     JsonValue::Object(res)
 }
 
+fn build_resources_list() -> JsonValue {
+    let make_res = |uri: &str, name: &str, desc: &str| {
+        let mut obj = BTreeMap::new();
+        obj.insert("uri".into(), JsonValue::String(uri.to_string()));
+        obj.insert("name".into(), JsonValue::String(name.to_string()));
+        obj.insert("description".into(), JsonValue::String(desc.to_string()));
+        obj.insert("mimeType".into(), JsonValue::String("text/plain".into()));
+        JsonValue::Object(obj)
+    };
+    let resources = vec![
+        make_res(
+            "tapy://context",
+            "Live Context Map",
+            "Auto-sniffed project root, stack, scripts, targets, and distilled project memory.",
+        ),
+        make_res(
+            "tapy://memory",
+            "Distilled Memory",
+            "Global user preferences and per-project distilled memory facts.",
+        ),
+        make_res(
+            "tapy://audit/recent",
+            "Recent Audit Ledger",
+            "Last 25 SHA-256 hash-chained audit entries plus chain integrity status.",
+        ),
+    ];
+    let mut out = BTreeMap::new();
+    out.insert("resources".into(), JsonValue::Array(resources));
+    JsonValue::Object(out)
+}
+
+fn handle_resource_read(home: &Path, req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue {
+    let Some(uri) = params.and_then(|p| p.get_str("uri")) else {
+        return json_error(req_id, -32602, "Missing required parameter 'uri'");
+    };
+
+    let cwd = resolve_dir(None);
+    let content: Result<String, String> = match uri {
+        "tapy://context" => {
+            let ctx = sniff_all(&cwd, SniffOptions::default());
+            let mut out = ctx.to_prompt_context();
+            let mem = format_memory_for_prompt(Path::new(&ctx.root));
+            if !mem.is_empty() {
+                out.push('\n');
+                out.push_str(&mem);
+            }
+            Ok(out)
+        }
+        "tapy://memory" => {
+            let root = resolve_context(&cwd).root;
+            let mem = format_memory_for_prompt(&root);
+            if mem.is_empty() {
+                Ok("(no distilled memory saved yet)".into())
+            } else {
+                Ok(mem)
+            }
+        }
+        "tapy://audit/recent" => Ok(format_audit_summary(home, 25, false, false, None, true)),
+        other => Err(format!("Unknown tapy MCP resource URI '{other}'")),
+    };
+
+    match content {
+        Ok(text) => {
+            let mut item = BTreeMap::new();
+            item.insert("uri".into(), JsonValue::String(uri.to_string()));
+            item.insert("mimeType".into(), JsonValue::String("text/plain".into()));
+            item.insert("text".into(), JsonValue::String(text));
+
+            let mut res = BTreeMap::new();
+            res.insert(
+                "contents".into(),
+                JsonValue::Array(vec![JsonValue::Object(item)]),
+            );
+            json_result(req_id, JsonValue::Object(res))
+        }
+        Err(err) => json_error(req_id, -32602, &err),
+    }
+}
+
 fn build_tools_list() -> JsonValue {
     let tools = vec![
         tool_schema(
             "tapy_sniff",
-            "Auto-resolve the true project/workspace root, detect unified tech stack & scripts, and return context-relevant talkable targets (Git, SQLite, HTTP/OpenAPI, CLIs, hardware, active app).",
+            "Auto-resolve project/workspace root, detect stack & scripts, and return context-relevant talkable targets.",
             &[
-                ("path", "string", "Optional directory path to sniff (defaults to current working directory)."),
-                ("all", "boolean", "If true, include all targets without context-relevance filtering."),
-                ("scope", "string", "Optional scope filter: 'local', 'global', or 'all' (default 'all')."),
+                ("path", "string", "Optional directory path to sniff (defaults to cwd)."),
+                ("all", "boolean", "If true, include all targets without relevance filtering."),
+                ("scope", "string", "Optional scope filter: 'local', 'global', or 'all'."),
             ],
             &[],
         ),
         tool_schema(
             "tapy_introspect",
-            "Lazily bind a TargetDriver (workspace, git, sqlite, http, cli, project) to inspect schemas, endpoints, git status, files, or CLI --help.",
+            "Lazily bind any driver (workspace, git, sqlite, postgres, redis, docker, k8s, http, cdp, cli, project, custom) to inspect live schemas/capabilities.",
             &[
-                ("target", "string", "Target URI (e.g. db://sqlite:///..., git:///..., http://127.0.0.1:8000, cli://git) or fuzzy target name."),
-                ("dir", "string", "Optional working directory used to resolve fuzzy target names."),
+                ("target", "string", "Target URI (e.g. db://sqlite:///..., git:///..., http://127.0.0.1:8000) or fuzzy target name."),
+                ("dir", "string", "Optional working directory used to resolve fuzzy names."),
             ],
             &["target"],
         ),
         tool_schema(
             "tapy_act",
-            "Execute an action on a target through tapy's 3-tier safety gate. Read actions run automatically; Mutate actions require approve_mutate=true; Destructive actions are always blocked over MCP.",
+            "Execute or dry-run a driver action through tapy's 3-tier safety gate and unified policy. Destructive actions are always blocked over MCP.",
             &[
                 ("target", "string", "Target URI or fuzzy name."),
-                ("action", "string", "Driver action (e.g. query, GET /health, diff, status, read, list, run, find, dirty, bloat)."),
+                ("action", "string", "Driver action (e.g. query, GET /health, diff, status, read, list, run)."),
                 ("payload", "string", "Optional SQL query, JSON body, CLI args, file path, or search query."),
                 ("dir", "string", "Optional working directory."),
-                ("approve_mutate", "boolean", "Must be explicitly true to execute state-mutating actions."),
+                ("approve_mutate", "boolean", "Must be true to execute state-mutating actions."),
+                ("dry_run", "boolean", "If true, preview driver, safety tier, policy verdict, and undo strategy without executing."),
             ],
             &["target", "action"],
+        ),
+        tool_schema(
+            "tapy_checkpoint",
+            "Create a Shadow Git checkpoint (real .git untouched) before risky edits, or inspect existing checkpoints.",
+            &[
+                ("message", "string", "Optional label for the checkpoint (e.g. 'before auth refactor')."),
+                ("dir", "string", "Optional project directory."),
+                ("status", "boolean", "If true, inspect Shadow Git status & recent checkpoints instead of creating one."),
+            ],
+            &[],
+        ),
+        tool_schema(
+            "tapy_undo",
+            "Inspect diffs, numbered changed lines, or surgically roll back files/projects via Shadow Git or native CoW/driver snapshots.",
+            &[
+                ("mode", "string", "'list' (default), 'diff', 'lines' (numbered line changes for file), or 'restore'."),
+                ("file", "string", "Optional file path for diff, numbered lines, or single-file / partial line undo."),
+                ("pick", "string", "1-based change indices to undo (e.g. '1,3', '1-3', 'all') with mode='restore'."),
+                ("lines", "string", "Current line numbers to undo (e.g. '5,10-13') with mode='restore'."),
+                ("rev", "string", "Optional Shadow Git checkpoint SHA/rev (default HEAD)."),
+                ("id", "string", "Optional native undo snapshot ID from mode='list'."),
+                ("dir", "string", "Optional project directory."),
+                ("dry_run", "boolean", "Preview undo without modifying files."),
+                ("approve_mutate", "boolean", "Must be true to execute mode='restore' when dry_run is false."),
+            ],
+            &[],
+        ),
+        tool_schema(
+            "tapy_audit",
+            "Inspect recent SHA-256 hash-chained audit entries, filter blocked/mutating calls, or verify ledger integrity.",
+            &[
+                ("last", "number", "Max recent entries to show (default 20, max 100)."),
+                ("blocked_only", "boolean", "If true, show only blocked/cancelled actions."),
+                ("mutations_only", "boolean", "If true, show only mutate/destructive actions."),
+                ("source", "string", "Filter by source (cli, mcp, hook, http, redis, workflow, undo)."),
+                ("verify", "boolean", "If true, verify SHA-256 hash-chain integrity across audit.jsonl."),
+            ],
+            &[],
+        ),
+        tool_schema(
+            "tapy_run",
+            "List, create (validated), dry-run, or execute deterministic zero-token workflows (.tapy/workflows/*.toml) AND auto-discovered project tasks (.vscode/tasks.json, Makefile, justfile, package.json, deno.json, Taskfile.yml, pyproject.toml, .github/workflows/*.yml, Procfile).",
+            &[
+                ("workflow", "string", "Workflow name/path or project task ID (e.g. 'deploy-check', 'vscode:build', 'make:test', 'pkg:build', 'gha:ci'). Omit or set list=true to list all."),
+                ("save_toml", "string", "Optional workflow TOML to validate, preview, and save into .tapy/workflows/<workflow>.toml (requires approve_mutate=true unless dry_run=true)."),
+                ("global", "boolean", "When saving a workflow via save_toml, save under ~/.tapy/workflows/ instead of project-local."),
+                ("dir", "string", "Optional project directory."),
+                ("vars", "string", "Optional comma-separated KEY=VAL overrides (e.g. 'env=staging,port=8080')."),
+                ("dry_run", "boolean", "Preview all workflow steps, tiers, and policy checks without executing (or validate save_toml without writing)."),
+                ("rollback_on_fail", "boolean", "Auto-restore Shadow Git checkpoint if any step fails."),
+                ("approve_mutate", "boolean", "Must be true to save a workflow or execute mutating workflow steps."),
+                ("list", "boolean", "If true, list discovered tapy workflows AND native project tasks."),
+            ],
+            &[],
         ),
         tool_schema(
             "tapy_radar",
@@ -150,7 +309,7 @@ fn build_tools_list() -> JsonValue {
         ),
         tool_schema(
             "tapy_find",
-            "Fast cross-project search across project names, stacks, manifests, scripts, DBs, and READMEs in a workspace.",
+            "Fast cross-project search across project names, stacks, manifests, scripts, DBs, and READMEs.",
             &[
                 ("query", "string", "Space-separated search terms (e.g. 'tauri sqlite')."),
                 ("dir", "string", "Workspace root directory path."),
@@ -159,7 +318,7 @@ fn build_tools_list() -> JsonValue {
         ),
         tool_schema(
             "tapy_bloat",
-            "Measure and rank reclaimable build/dependency cache directories (node_modules, target, .venv, dist, etc.) across a workspace.",
+            "Measure and rank reclaimable build/dependency cache directories (node_modules, target, .venv, dist) across a workspace.",
             &[
                 ("dir", "string", "Workspace root directory path."),
                 ("top", "number", "Maximum number of top cache folders to show (default 15)."),
@@ -182,7 +341,7 @@ fn build_tools_list() -> JsonValue {
     JsonValue::Object(obj)
 }
 
-fn handle_tool_call(req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue {
+fn handle_tool_call(home: &Path, req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue {
     let Some(p) = params else {
         return json_error(req_id, -32602, "Missing params for tools/call");
     };
@@ -205,7 +364,7 @@ fn handle_tool_call(req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue 
             };
             let ctx = sniff_all(&dir, opts);
             let mut out = ctx.to_prompt_context();
-            let mem = format_memory_for_prompt(std::path::Path::new(&ctx.root));
+            let mem = format_memory_for_prompt(Path::new(&ctx.root));
             if !mem.is_empty() {
                 out.push('\n');
                 out.push_str(&mem);
@@ -231,6 +390,7 @@ fn handle_tool_call(req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue 
                 let payload = arg_str(args, "payload").unwrap_or("").to_string();
                 let dir = resolve_dir(arg_str(args, "dir"));
                 let approve_mutate = arg_bool(args, "approve_mutate").unwrap_or(false);
+                let dry_run = arg_bool(args, "dry_run").unwrap_or(false);
 
                 let ctx = sniff_all(&dir, SniffOptions::default());
                 let uri = ctx.resolve_uri(target);
@@ -246,16 +406,45 @@ fn handle_tool_call(req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue 
                     non_interactive: true,
                 };
                 let registry = DriverRegistry::default();
-                registry.execute(&req, policy).and_then(|res| {
-                    let formatted = format!("[tier:{} ok:{}]\n{}", res.tier, res.ok, res.output);
-                    if res.ok {
-                        Ok(formatted)
-                    } else {
-                        Err(formatted)
-                    }
-                })
+                if dry_run {
+                    registry.preview(&req, policy, Some(&dir)).map(|prev| {
+                        format!(
+                            "[dry-run allowed:{} tier:{}]\n{}",
+                            prev.policy_allowed,
+                            prev.effective_tier,
+                            prev.format_text()
+                        )
+                    })
+                } else {
+                    registry.execute_in(&req, policy, Some(&dir)).and_then(|res| {
+                        let formatted = format!("[tier:{} ok:{}]\n{}", res.tier, res.ok, res.output);
+                        if res.ok {
+                            Ok(formatted)
+                        } else {
+                            Err(formatted)
+                        }
+                    })
+                }
             }
         }
+        "tapy_checkpoint" => handle_mcp_checkpoint(home, args),
+        "tapy_undo" => handle_mcp_undo(home, args),
+        "tapy_audit" => {
+            let last = arg_usize(args, "last").unwrap_or(20).clamp(1, 100);
+            let blocked_only = arg_bool(args, "blocked_only").unwrap_or(false);
+            let mutations_only = arg_bool(args, "mutations_only").unwrap_or(false);
+            let source = arg_str(args, "source");
+            let verify = arg_bool(args, "verify").unwrap_or(false);
+            Ok(format_audit_summary(
+                home,
+                last,
+                blocked_only,
+                mutations_only,
+                source,
+                verify,
+            ))
+        }
+        "tapy_run" => handle_mcp_run(home, args),
         "tapy_radar" => {
             let dir = resolve_dir(arg_str(args, "dir"));
             let dirty_only = arg_bool(args, "dirty_only").unwrap_or(false);
@@ -280,9 +469,14 @@ fn handle_tool_call(req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue 
         "tapy_remember" => match arg_str(args, "note") {
             Some(note) if !note.trim().is_empty() => {
                 let dir = resolve_dir(arg_str(args, "dir"));
-                let resolved = crate::context::resolve_context(&dir);
-                remember_note(&resolved.root, note)
-                    .map(|p| format!("Saved memory note for {} ({})", resolved.root.display(), p.display()))
+                let resolved = resolve_context(&dir);
+                remember_note(&resolved.root, note).map(|p| {
+                    format!(
+                        "Saved memory note for {} ({})",
+                        resolved.root.display(),
+                        p.display()
+                    )
+                })
             }
             _ => Err("Missing required argument 'note'".to_string()),
         },
@@ -306,6 +500,395 @@ fn handle_tool_call(req_id: JsonValue, params: Option<&JsonValue>) -> JsonValue 
     result.insert("isError".into(), JsonValue::Bool(is_error));
 
     json_result(req_id, JsonValue::Object(result))
+}
+
+fn handle_mcp_checkpoint(home: &Path, args: Option<&JsonValue>) -> Result<String, String> {
+    let dir = resolve_dir(arg_str(args, "dir"));
+    let status_only = arg_bool(args, "status").unwrap_or(false);
+    let root = resolve_context(&dir).root;
+
+    if status_only {
+        let st = shadow_status_in(home, &root)?;
+        let mut out = format!(
+            "Shadow Git for {}: active={} disabled={} checkpoints={} dirty={}\n",
+            st.root.display(),
+            st.active,
+            st.disabled,
+            st.commits.len(),
+            st.dirty_files.len()
+        );
+        if !st.dirty_files.is_empty() {
+            out.push_str("Dirty files:\n");
+            for f in st.dirty_files.iter().take(25) {
+                out.push_str(&format!("  {f}\n"));
+            }
+        }
+        if !st.commits.is_empty() {
+            out.push_str("Recent checkpoints:\n");
+            for c in st.commits.iter().take(10) {
+                out.push_str(&format!("  {}  {}\n", c.short_sha, c.message));
+            }
+        }
+        return Ok(out);
+    }
+
+    let msg = arg_str(args, "message")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("mcp checkpoint");
+
+    match create_checkpoint_in(home, &root, msg, "mcp")? {
+        Some(commit) => Ok(format!(
+            "Saved Shadow Git checkpoint {} for {} (\"{}\"). Real .git untouched.",
+            commit.short_sha,
+            root.display(),
+            commit.message
+        )),
+        None => {
+            let recent = shadow_log_in(home, &root, 1);
+            let head = recent
+                .first()
+                .map(|c| format!("{} (\"{}\")", c.short_sha, c.message))
+                .unwrap_or_else(|| "HEAD".into());
+            Ok(format!(
+                "No changes since latest checkpoint {head} in {}.",
+                root.display()
+            ))
+        }
+    }
+}
+
+fn handle_mcp_undo(home: &Path, args: Option<&JsonValue>) -> Result<String, String> {
+    let dir = resolve_dir(arg_str(args, "dir"));
+    let root = resolve_context(&dir).root;
+    let mode = arg_str(args, "mode")
+        .unwrap_or("list")
+        .trim()
+        .to_ascii_lowercase();
+    let file_arg = arg_str(args, "file").map(str::trim).filter(|s| !s.is_empty());
+    let pick_spec = arg_str(args, "pick").map(str::trim).filter(|s| !s.is_empty());
+    let lines_spec = arg_str(args, "lines").map(str::trim).filter(|s| !s.is_empty());
+    let rev = arg_str(args, "rev").map(str::trim).filter(|s| !s.is_empty());
+    let snap_id = arg_str(args, "id").map(str::trim).filter(|s| !s.is_empty());
+    let dry_run = arg_bool(args, "dry_run").unwrap_or(false);
+    let approve_mutate = arg_bool(args, "approve_mutate").unwrap_or(false);
+
+    let file_path = file_arg.map(|f| {
+        let p = PathBuf::from(f);
+        if p.is_absolute() { p } else { root.join(p) }
+    });
+
+    match mode.as_str() {
+        "list" => {
+            let mut out = String::new();
+            let commits = shadow_log_in(home, &root, 10);
+            out.push_str(&format!(
+                "Shadow Git checkpoints for {} ({}):\n",
+                root.display(),
+                commits.len()
+            ));
+            if commits.is_empty() {
+                out.push_str("  (none yet — call tapy_checkpoint before editing)\n");
+            } else {
+                for c in &commits {
+                    out.push_str(&format!("  {}  {}\n", c.short_sha, c.message));
+                }
+            }
+            let snaps = list_undo_snapshots_in(home);
+            out.push_str(&format!("\nNative undo snapshots ({}):\n", snaps.len()));
+            if snaps.is_empty() {
+                out.push_str("  (none recorded)\n");
+            } else {
+                for s in snaps.iter().take(15) {
+                    out.push_str(&format!(
+                        "  {}  [{}]  {}  ({})\n",
+                        s.id, s.storage, s.label, s.source
+                    ));
+                }
+            }
+            Ok(out)
+        }
+        "diff" => {
+            if let Some(id) = snap_id {
+                let snaps = list_undo_snapshots_in(home);
+                let snap = snaps
+                    .iter()
+                    .find(|s| s.id == id || s.id.starts_with(id))
+                    .ok_or_else(|| format!("Undo snapshot '{id}' not found."))?;
+                return diff_undo_snapshot_in(home, snap);
+            }
+            let diff = shadow_diff_in(home, &root, rev, file_path.as_deref())?;
+            if diff.trim().is_empty() {
+                Ok("No changes since checkpoint.".into())
+            } else {
+                Ok(truncate(&diff, 8000))
+            }
+        }
+        "lines" => {
+            let Some(ref fp) = file_path else {
+                return Err("mode='lines' requires argument 'file'.".into());
+            };
+            let (_, short_sha, items) = list_file_changes_in(home, &root, rev, fp)?;
+            if items.is_empty() {
+                Ok(format!(
+                    "No line changes in {} since checkpoint {short_sha}.",
+                    file_arg.unwrap_or("")
+                ))
+            } else {
+                Ok(format_file_changes_list(
+                    file_arg.unwrap_or(""),
+                    &short_sha,
+                    &items,
+                ))
+            }
+        }
+        "restore" => {
+            if !dry_run && !approve_mutate {
+                return Err(
+                    "Blocked MUTATE undo restore over MCP: pass approve_mutate=true (or dry_run=true to preview)."
+                        .into(),
+                );
+            }
+            // Enforce Read-Only Lock (`block_mutate = true`) before mutating files!
+            if !dry_run {
+                let tap_pol = crate::tap::load_effective_policy(Some(&root));
+                if tap_pol.block_mutate {
+                    return Err(
+                        "Blocked undo restore by Read-Only Lock (block_mutate = true in policy.toml)."
+                            .into(),
+                    );
+                }
+            }
+
+            if let Some(id) = snap_id {
+                let snaps = list_undo_snapshots_in(home);
+                let snap = snaps
+                    .iter()
+                    .find(|s| s.id == id || s.id.starts_with(id))
+                    .ok_or_else(|| format!("Undo snapshot '{id}' not found."))?;
+                return apply_undo_snapshot_in(home, snap, dry_run);
+            }
+
+            if pick_spec.is_some() || lines_spec.is_some() {
+                let Some(ref fp) = file_path else {
+                    return Err(
+                        "Partial line undo ('pick' or 'lines') requires argument 'file'.".into(),
+                    );
+                };
+                return partial_undo_file_in(
+                    home,
+                    &root,
+                    rev,
+                    fp,
+                    pick_spec,
+                    lines_spec,
+                    dry_run,
+                );
+            }
+
+            restore_shadow_in(home, &root, rev, file_path.as_deref(), dry_run)
+        }
+        other => Err(format!(
+            "Invalid undo mode '{other}'. Use: list | diff | lines | restore."
+        )),
+    }
+}
+
+fn handle_mcp_run(home: &Path, args: Option<&JsonValue>) -> Result<String, String> {
+    let dir = resolve_dir(arg_str(args, "dir"));
+    let list_only = arg_bool(args, "list").unwrap_or(false);
+    let wf_arg = arg_str(args, "workflow")
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let save_toml = arg_str(args, "save_toml")
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let dry_run = arg_bool(args, "dry_run").unwrap_or(false);
+    let approve_mutate = arg_bool(args, "approve_mutate").unwrap_or(false);
+
+    if let Some(raw_toml) = save_toml {
+        let spec = parse_workflow_toml(raw_toml, None)?;
+        let wf_name = wf_arg.unwrap_or(&spec.name);
+        let global = arg_bool(args, "global").unwrap_or(false);
+        let preview_opts = WorkflowRunOptions {
+            dry_run: true,
+            source_tag: "mcp-workflow".into(),
+            ..WorkflowRunOptions::default()
+        };
+        let preview_policy = SafetyPolicy {
+            auto_approve_mutate: approve_mutate,
+            allow_destructive: false,
+            non_interactive: true,
+        };
+        let preview = execute_workflow_in(home, &spec, &dir, preview_policy, &preview_opts)?;
+
+        if dry_run {
+            return Ok(format!(
+                "[dry-run] Workflow '{wf_name}' TOML is valid ({} step(s)).\n\n{}",
+                spec.steps.len(),
+                preview.format_text()
+            ));
+        }
+        if !approve_mutate {
+            return Err(
+                "Blocked MUTATE workflow save over MCP: pass approve_mutate=true (or dry_run=true to validate & preview)."
+                    .into(),
+            );
+        }
+        let (saved_path, _) = save_workflow_toml_in(home, &dir, wf_name, raw_toml, global)?;
+        return Ok(format!(
+            "Saved validated workflow to {}.\n\n{}",
+            saved_path.display(),
+            preview.format_text()
+        ));
+    }
+
+    if list_only || wf_arg.is_none() {
+        let items = list_workflows(&dir);
+        let ext_tasks = crate::taskfiles::discover_external_tasks(&dir);
+        if items.is_empty() && ext_tasks.is_empty() {
+            return Ok(
+                "No workflows or project task files found. Create one with `tapy run --init <name>` or `tapy_run(save_toml=...)`."
+                    .into(),
+            );
+        }
+        let mut out = format!(
+            "Discovered {} workflow(s) + {} auto-discovered project task(s):\n",
+            items.len(),
+            ext_tasks.len()
+        );
+        for (name, desc, path, scope) in items {
+            out.push_str(&format!(
+                "  [{scope}] {name} — {}\n",
+                if desc.is_empty() {
+                    path.display().to_string()
+                } else {
+                    desc
+                }
+            ));
+        }
+        for t in ext_tasks.iter().take(40) {
+            let diag = if t.diagnostics.is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", t.diagnostics[0])
+            };
+            out.push_str(&format!(
+                "  [{}|{}] {} — {}{}\n",
+                t.kind.as_str(),
+                t.readiness.as_str(),
+                t.qualified,
+                truncate(&t.description, 88),
+                diag
+            ));
+        }
+        return Ok(out);
+    }
+
+    let spec = resolve_any_workflow(wf_arg.unwrap(), &dir)?;
+
+    let mut opts = WorkflowRunOptions {
+        dry_run: arg_bool(args, "dry_run").unwrap_or(false),
+        rollback_on_fail: arg_bool(args, "rollback_on_fail").unwrap_or(false),
+        diagnose_on_fail: false,
+        json_output: false,
+        var_overrides: BTreeMap::new(),
+        source_tag: "mcp-workflow".into(),
+    };
+    if let Some(vars_str) = arg_str(args, "vars") {
+        for pair in vars_str.split(',') {
+            let trimmed = pair.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Some((k, v)) = trimmed.split_once('=') {
+                opts.var_overrides
+                    .insert(k.trim().to_string(), v.trim().to_string());
+            }
+        }
+    }
+
+    let policy = SafetyPolicy {
+        auto_approve_mutate: arg_bool(args, "approve_mutate").unwrap_or(false),
+        allow_destructive: false,
+        non_interactive: true,
+    };
+
+    let report = execute_workflow_in(home, &spec, &dir, policy, &opts)?;
+    let text = report.format_text();
+    if report.ok {
+        Ok(text)
+    } else {
+        Err(text)
+    }
+}
+
+fn format_audit_summary(
+    home: &Path,
+    last: usize,
+    blocked_only: bool,
+    mutations_only: bool,
+    source_filter: Option<&str>,
+    verify: bool,
+) -> String {
+    let mut out = String::new();
+    if verify {
+        match verify_audit_chain_in(home) {
+            Ok(n) => out.push_str(&format!(
+                "Audit SHA-256 chain: VERIFIED ({n} entries intact)\n"
+            )),
+            Err((line, msg)) => out.push_str(&format!(
+                "Audit SHA-256 chain: TAMPER/ERROR at entry #{line}: {msg}\n"
+            )),
+        }
+    }
+    let entries = read_audit_entries();
+    let filtered: Vec<_> = entries
+        .into_iter()
+        .filter(|e| {
+            if blocked_only && e.decision != "blocked" && e.decision != "cancelled" {
+                return false;
+            }
+            if mutations_only && e.tier == "read" {
+                return false;
+            }
+            if let Some(src) = source_filter {
+                if !src.is_empty() && !e.source.eq_ignore_ascii_case(src) {
+                    return false;
+                }
+            }
+            true
+        })
+        .collect();
+
+    let start = filtered.len().saturating_sub(last);
+    let slice = &filtered[start..];
+    out.push_str(&format!(
+        "Audit entries (showing {} of {} matching):\n",
+        slice.len(),
+        filtered.len()
+    ));
+    if slice.is_empty() {
+        out.push_str("  (none)\n");
+    } else {
+        for e in slice {
+            let reason = if e.reason.is_empty() {
+                String::new()
+            } else {
+                format!(" · {}", e.reason)
+            };
+            let undo = e
+                .undo_id
+                .as_deref()
+                .map(|u| format!(" [undo:{u}]"))
+                .unwrap_or_default();
+            out.push_str(&format!(
+                "  [{}] [{}] [{}] {} -> {} ({}ms){}{}\n",
+                e.decision, e.source, e.tier, e.target, e.action, e.duration_ms, undo, reason
+            ));
+        }
+    }
+    out
 }
 
 fn resolve_dir(opt: Option<&str>) -> PathBuf {
@@ -400,10 +983,22 @@ fn json_error(id: JsonValue, code: i64, message: &str) -> JsonValue {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn unique_tmp_dir(label: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let p = std::env::temp_dir().join(format!("tapy_mcp_{label}_{nanos}"));
+        fs::create_dir_all(&p).unwrap();
+        p
+    }
 
     #[test]
-    fn handles_initialize_notifications_tools_list_and_blocks_destructive_act() {
-        // 1. initialize
+    fn handles_initialize_resources_tools_list_dry_run_and_blocks_destructive_act() {
+        // 1. initialize advertises tools + resources capabilities
         let init_resp = handle_mcp_message(
             r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}"#,
         )
@@ -412,13 +1007,18 @@ mod tests {
             init_resp.get("result").and_then(|r| r.get_str("protocolVersion")),
             Some("2025-03-26")
         );
+        assert!(init_resp
+            .get("result")
+            .and_then(|r| r.get("capabilities"))
+            .and_then(|c| c.get("resources"))
+            .is_some());
 
         // 2. notification (no id -> None)
         let notif_resp =
             handle_mcp_message(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
         assert!(notif_resp.is_none());
 
-        // 3. tools/list
+        // 3. tools/list returns all 11 tools including checkpoint, undo, audit, run
         let list_resp = handle_mcp_message(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
             .expect("tools/list should respond");
         let tools = list_resp
@@ -426,14 +1026,170 @@ mod tests {
             .and_then(|r| r.get("tools"))
             .and_then(|t| t.as_array())
             .expect("should return tools array");
-        assert_eq!(tools.len(), 7);
+        assert_eq!(tools.len(), 11);
+        let names: Vec<&str> = tools.iter().filter_map(|t| t.get_str("name")).collect();
+        for expected in ["tapy_checkpoint", "tapy_undo", "tapy_audit", "tapy_run"] {
+            assert!(names.contains(&expected), "missing MCP tool {expected}");
+        }
 
-        // 4. destructive SQL action is ALWAYS blocked over MCP
+        // 4. resources/list and resources/read work
+        let res_list = handle_mcp_message(r#"{"jsonrpc":"2.0","id":3,"method":"resources/list"}"#)
+            .expect("resources/list should respond");
+        let resources = res_list
+            .get("result")
+            .and_then(|r| r.get("resources"))
+            .and_then(|r| r.as_array())
+            .expect("should return resources array");
+        assert_eq!(resources.len(), 3);
+
+        let res_read = handle_mcp_message(
+            r#"{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"tapy://memory"}}"#,
+        )
+        .expect("resources/read should respond");
+        assert!(res_read
+            .get("result")
+            .and_then(|r| r.get("contents"))
+            .and_then(|c| c.as_array())
+            .map(|a| !a.is_empty())
+            .unwrap_or(false));
+
+        // 5. dry_run preview on tapy_act succeeds without executing
+        let dry_resp = handle_mcp_message(
+            r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"tapy_act","arguments":{"target":"db://sqlite:///tmp/fake.db","action":"query","payload":"DROP TABLE users","dry_run":true}}}"#,
+        )
+        .expect("dry_run should respond");
+        let dry_text = dry_resp
+            .get("result")
+            .and_then(|r| r.get("content"))
+            .and_then(|c| c.as_array())
+            .and_then(|a| a.first())
+            .and_then(|b| b.get_str("text"))
+            .unwrap_or("");
+        assert!(dry_text.contains("[dry-run allowed:false"));
+
+        // 6. destructive SQL action is ALWAYS blocked over MCP
         let act_resp = handle_mcp_message(
-            r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"tapy_act","arguments":{"target":"db://sqlite:///tmp/fake.db","action":"query","payload":"DROP TABLE users","approve_mutate":true}}}"#,
+            r#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"tapy_act","arguments":{"target":"db://sqlite:///tmp/fake.db","action":"query","payload":"DROP TABLE users","approve_mutate":true}}}"#,
         )
         .expect("tools/call should respond");
         let res = act_resp.get("result").unwrap();
         assert_eq!(res.get("isError"), Some(&JsonValue::Bool(true)));
+    }
+
+    #[test]
+    fn mcp_checkpoint_undo_gating_and_workflow_run_work_end_to_end() {
+        let home = unique_tmp_dir("home");
+        let proj = unique_tmp_dir("proj");
+        fs::write(proj.join("Cargo.toml"), "[package]\nname = \"mcpdemo\"\n").unwrap();
+        let file = proj.join("app.txt");
+        fs::write(&file, "line1\nline2\nline3\n").unwrap();
+
+        let proj_str = proj.display().to_string().replace('\\', "\\\\");
+        let file_str = file.display().to_string().replace('\\', "\\\\");
+
+        // 1. Create Shadow Git checkpoint via MCP
+        let cp_req = format!(
+            r#"{{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{{"name":"tapy_checkpoint","arguments":{{"dir":"{proj_str}","message":"before edit"}}}}}}"#
+        );
+        let cp_resp = handle_mcp_message_in(&home, &cp_req).unwrap();
+        assert_eq!(
+            cp_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+
+        // 2. Edit file
+        fs::write(&file, "line1\nline2_bad\nline3\nline4_good\n").unwrap();
+
+        // 3. List numbered line changes via MCP tapy_undo(mode="lines")
+        let lines_req = format!(
+            r#"{{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{{"name":"tapy_undo","arguments":{{"dir":"{proj_str}","mode":"lines","file":"app.txt"}}}}}}"#
+        );
+        let lines_resp = handle_mcp_message_in(&home, &lines_req).unwrap();
+        assert_eq!(
+            lines_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+
+        // 4. Restore without approve_mutate MUST be blocked
+        let blocked_undo = format!(
+            r#"{{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{{"name":"tapy_undo","arguments":{{"dir":"{proj_str}","mode":"restore","file":"app.txt","pick":"1"}}}}}}"#
+        );
+        let blocked_resp = handle_mcp_message_in(&home, &blocked_undo).unwrap();
+        assert_eq!(
+            blocked_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(true))
+        );
+
+        // 5. Surgical line undo with approve_mutate=true reverts ONLY item 1 (keeps line4_good)
+        let ok_undo = format!(
+            r#"{{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{{"name":"tapy_undo","arguments":{{"dir":"{proj_str}","mode":"restore","file":"app.txt","pick":"1","approve_mutate":true}}}}}}"#
+        );
+        let ok_resp = handle_mcp_message_in(&home, &ok_undo).unwrap();
+        assert_eq!(
+            ok_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+        let after = fs::read_to_string(&file).unwrap();
+        assert!(after.contains("line2\n"), "line2 should be restored");
+        assert!(after.contains("line4_good"), "line4_good should be kept");
+
+        // 6. Create & run a deterministic zero-token workflow via MCP tapy_run (save_toml)
+        let wf_toml = format!(
+            "name = \\\"smoke\\\"\\n[[steps]]\\nid = \\\"read\\\"\\nuri = \\\"file://{file_str}\\\"\\naction = \\\"head\\\"\\npayload = \\\"10\\\"\\nassert_contains = \\\"line4_good\\\"\\n"
+        );
+        // 6a. Validate via dry_run without writing
+        let save_dry_req = format!(
+            r#"{{"jsonrpc":"2.0","id":140,"method":"tools/call","params":{{"name":"tapy_run","arguments":{{"dir":"{proj_str}","workflow":"smoke","save_toml":"{wf_toml}","dry_run":true}}}}}}"#
+        );
+        let save_dry_resp = handle_mcp_message_in(&home, &save_dry_req).unwrap();
+        assert_eq!(
+            save_dry_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+        assert!(!proj.join(".tapy/workflows/smoke.toml").exists());
+
+        // 6b. Saving without approve_mutate MUST be blocked
+        let save_blocked_req = format!(
+            r#"{{"jsonrpc":"2.0","id":141,"method":"tools/call","params":{{"name":"tapy_run","arguments":{{"dir":"{proj_str}","workflow":"smoke","save_toml":"{wf_toml}"}}}}}}"#
+        );
+        let save_blocked_resp = handle_mcp_message_in(&home, &save_blocked_req).unwrap();
+        assert_eq!(
+            save_blocked_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(true))
+        );
+
+        // 6c. Saving with approve_mutate=true writes validated TOML, then run it
+        let save_ok_req = format!(
+            r#"{{"jsonrpc":"2.0","id":142,"method":"tools/call","params":{{"name":"tapy_run","arguments":{{"dir":"{proj_str}","workflow":"smoke","save_toml":"{wf_toml}","approve_mutate":true}}}}}}"#
+        );
+        let save_ok_resp = handle_mcp_message_in(&home, &save_ok_req).unwrap();
+        assert_eq!(
+            save_ok_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+        assert!(proj.join(".tapy/workflows/smoke.toml").is_file());
+
+        let run_req = format!(
+            r#"{{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{{"name":"tapy_run","arguments":{{"dir":"{proj_str}","workflow":"smoke"}}}}}}"#
+        );
+        let run_resp = handle_mcp_message_in(&home, &run_req).unwrap();
+        assert_eq!(
+            run_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+
+        // 7. Audit tool responds cleanly against isolated home
+        let audit_resp = handle_mcp_message_in(
+            &home,
+            r#"{"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"tapy_audit","arguments":{"last":5,"verify":true}}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            audit_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+
+        let _ = fs::remove_dir_all(&home);
+        let _ = fs::remove_dir_all(&proj);
     }
 }

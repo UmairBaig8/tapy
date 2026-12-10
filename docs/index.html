@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>tapy — 1.3 MB Rust Wiretap, 0 ms Safety Gate &amp; File Undo for AI Agents</title>
-<meta name="description" content="Keep Claude Code, Cursor, Antigravity, and your MCP servers — drop one 1.3 MB zero-dependency Rust binary underneath them for 0 ms compiled safety gates, live wiretapping, SHA-256 audit logs, file &amp; Redis-key undo, and 27 built-in drivers." />
+<title>tapy — 1.8 MB Rust Wiretap, 0 ms Safety Gate &amp; Universal Workflow Compiler</title>
+<meta name="description" content="Keep Claude Code, Cursor, Antigravity, and your MCP servers — drop one 1.8 MB zero-dependency Rust binary underneath them for 0 ms compiled safety gates, live wiretapping, SHA-256 audit logs, Shadow Git line undo, zero-token task discovery &amp; workflows, and 27 built-in drivers." />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preload" as="image" href="./boot-loader.webp" fetchpriority="high" />
-<meta property="og:title" content="tapy — 1.3 MB Rust Wiretap, 0 ms Safety Gate &amp; File Undo" />
+<meta property="og:title" content="tapy — 1.8 MB Rust Wiretap, 0 ms Safety Gate &amp; Workflow Compiler" />
 <meta property="og:description" content="0 external Cargo crates · 0 ms compiled SafetyTier gate · Live wiretap for MCP, coding agents, HTTP/Ollama &amp; Redis · SHA-256 audit log · file &amp; Redis-key undo · 27 built-in drivers." />
 <meta name="theme-color" content="#EEF0EF" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://umairbaig8.github.io/tapy/" />
 <meta property="og:image" content="https://umairbaig8.github.io/tapy/og-card.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="tapy — 1.3 MB Rust Wiretap, 0 ms Safety Gate &amp; File Undo" />
+<meta name="twitter:title" content="tapy — 1.8 MB Rust Wiretap, 0 ms Safety Gate &amp; Workflow Compiler" />
 <meta name="twitter:description" content="Put a 0 ms compiled Rust safety gate, live wiretap, SHA-256 audit log, and file undo under every AI agent and MCP server." />
 <meta name="twitter:image" content="https://umairbaig8.github.io/tapy/og-card.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -201,6 +201,25 @@ section{padding:76px 0;position:relative;z-index:2}
 .tier .t{font:.73rem var(--mono);color:var(--tc);font-weight:600}
 .tier p{color:#A3AEB7;font-size:.87rem;line-height:1.5}.tier code{background:rgba(255,255,255,.1);color:#E8EBEE}
 
+/* universal workflow compiler & 4-kind discovery showcase */
+.wf-pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.wf-step{position:relative;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.68);display:flex;flex-direction:column;gap:5px}
+.wf-step .wn{font:600 .69rem var(--mono);color:var(--wire-t);letter-spacing:.05em;text-transform:uppercase}
+.wf-step b{font-size:.95rem;color:var(--ink)}
+.wf-step span{font-size:.82rem;color:var(--slate);line-height:1.45}
+.wf-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.wf-card{position:relative;padding:20px 22px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.65);display:flex;flex-direction:column;gap:10px;transition:border-color .22s,background .22s,transform .22s var(--ease)}
+.wf-card:hover{background:#fff;border-color:rgba(47,91,255,.45);transform:translateY(-2px)}
+.wf-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wf-hd h3{font-size:1.06rem;line-height:1.25}
+.wf-pill{flex:none;font:600 .68rem var(--mono);padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ok)}
+.wf-pill.cfg{color:#C97A00}.wf-pill.prev{color:var(--wire-t)}
+.wf-card p{font-size:.87rem;color:var(--slate);line-height:1.55}
+.wf-card code{font-size:.81em;background:rgba(15,19,23,.07);padding:1px 6px;border-radius:5px;color:var(--ink)}
+.wf-bar{margin-top:16px;padding:14px 18px;border-radius:14px;background:var(--night);color:#C9D2DA;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;font:.78rem var(--mono)}
+.wf-bar b{color:#fff}
+.wf-bar span{color:#3DDC97}
+
 /* command-wise playbook */
 .pb-wrap{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;align-items:start;margin-top:20px}
 .cmd-list{display:flex;flex-direction:column;gap:8px}
@@ -329,7 +348,10 @@ footer a:hover{color:var(--ink)}
 
 /* dark theme */
 .dk{--paper:#0B0F13;--ink:#EEF1F3;--slate:#98A2AA;--line:#222A31;--night:#05080B;--wire-t:#8BB4FF;--logo:#22D3EE;color-scheme:dark}
-.dk .install,.dk .pill,.dk .stat,.dk .srch,.dk .btn,.dk .dc:hover,.dk .cmd-row:hover,.dk .cmd-row.on,.dk .pl:hover,.dk #steps li.on,.dk .demo-deck{background:#12181E}
+.dk .install,.dk .pill,.dk .stat,.dk .srch,.dk .btn,.dk .dc:hover,.dk .cmd-row:hover,.dk .cmd-row.on,.dk .pl:hover,.dk .wf-card:hover,.dk #steps li.on,.dk .demo-deck{background:#12181E}
+.dk .wf-step,.dk .wf-card{background:rgba(18,24,30,.55)}
+.dk .wf-card code{background:rgba(255,255,255,.09)}
+.dk .wf-pill.cfg{color:#FBBF24}
 .dk .demo-bar{background:rgba(255,255,255,.02)}
 .dk .demo-pill{background:rgba(255,255,255,.03)}
 .dk .demo-pill:hover{background:rgba(255,255,255,.08)}
@@ -348,7 +370,7 @@ footer a:hover{color:var(--ink)}
 .dk .links a:hover,.dk .links a.act{background:rgba(255,255,255,.08)}
 
 @media(max-width:960px){
-.hero{padding-top:92px}.hero-grid,.pl-grid,.eng,.sg,.pb-wrap{grid-template-columns:1fr}.tiers{grid-template-columns:1fr}
+.hero{padding-top:92px}.hero-grid,.pl-grid,.wf-grid,.wf-pipe,.eng,.sg,.pb-wrap{grid-template-columns:1fr}.tiers{grid-template-columns:1fr}
 .cmd-view .scr{height:280px}
 .dg{grid-template-columns:1fr 1fr}.links a:not(.gh):not(.keep){display:none}.srch{margin-left:0;width:100%}section{padding:64px 0}.gate{border-radius:20px;padding:34px 22px;margin:0 14px}
 .eng table{display:block;overflow-x:auto}.story .scr{height:230px}.kbd{display:none}
@@ -389,7 +411,7 @@ footer a:hover{color:var(--ink)}
 <nav id="nav">
   <a class="brand" href="#top"><svg class="mark" viewBox="6 6 52 52" fill="none" aria-hidden="true"><path class="tl-arc" d="M52.5 22A22.8 22.8 0 1 1 42 11.5" stroke="var(--logo)" stroke-width="3.8" stroke-linecap="round"/><circle class="tl-ring" cx="32" cy="32" r="14.5" stroke="var(--logo)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="14.2 8.58"/><circle class="tl-core" cx="32" cy="32" r="6.8" fill="var(--logo)"/><circle class="tl-dot" cx="48.1" cy="15.9" r="3.5" fill="#34D399"/></svg>tapy</a>
   <div class="links">
-    <a href="#why">Why tapy</a><a href="#how">How it works</a><a href="#commands">Commands</a><a href="#demo">Demos</a><a href="#drivers">Drivers</a><a href="#registry">Registry</a><a href="./docs.html" class="keep">Docs</a>
+    <a href="#why">Why tapy</a><a href="#how">How it works</a><a href="#workflows">Workflows</a><a href="#commands">Commands</a><a href="#demo">Demos</a><a href="#drivers">Drivers</a><a href="#registry">Registry</a><a href="./docs.html" class="keep">Docs</a>
     <button class="thb" id="thb" title="Toggle theme (T)" aria-label="Toggle light and dark theme">◐</button>
     <button class="kbd" id="kb" aria-label="Open command palette">⌘K</button>
     <a class="gh" href="https://github.com/UmairBaig8/tapy">GitHub<span id="stars"></span></a>
@@ -401,7 +423,7 @@ footer a:hover{color:var(--ink)}
     <div>
       <div class="pill in" style="--i:0"><span class="live"></span>Pure Rust std · 0 external crates · MIT<a id="rel" href="https://github.com/UmairBaig8/tapy/releases" style="display:none"></a></div>
       <h1 class="in" style="--i:1">Keep your AI agents. Put a wiretap underneath them.</h1>
-      <p class="sub in" style="--i:2">Claude Code, Cursor, Antigravity and your MCP servers run with <b>no live traffic view, prompt-only guardrails and no rollback</b>. One 1.6 MB Rust binary blocks destructive calls in 0 ms, signs a SHA-256 audit log, and gives you Shadow Git line-by-line undo + 0-byte SQLite CoW rollback.</p>
+      <p class="sub in" style="--i:2">Claude Code, Cursor, Antigravity and your MCP servers run with <b>no live traffic view, prompt-only guardrails and no rollback</b>. One 1.8 MB Rust binary blocks destructive calls in 0 ms, signs a SHA-256 audit log, gives you Shadow Git line-by-line undo + 0-byte SQLite CoW rollback, and compiles existing project tasks into $0-token workflows.</p>
       <div class="install in" style="--i:3">
         <div class="tabs" role="tablist"><i class="ind"></i>
           <button class="tab on" data-cmd="brew install UmairBaig8/tap/tapy">Homebrew</button>
@@ -410,13 +432,13 @@ footer a:hover{color:var(--ink)}
         </div>
         <div class="cmd"><span><i>$</i><em class="it" style="font-style:normal">brew install UmairBaig8/tap/tapy</em></span><button class="copy">Copy</button></div>
       </div>
-      <div class="facts in" style="--i:4"><span><b>1.6 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27 + 417</b> drivers</span><span><b>28</b> skill hubs</span><span><b>82</b> tests</span><a href="#demo" style="color:var(--ok);font-weight:600;text-decoration:none">▶ Watch 10 live demos →</a><span id="dl" hidden><b></b> crates.io downloads</span></div>
+      <div class="facts in" style="--i:4"><span><b>1.8 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27 + 417</b> drivers</span><span><b>11</b> MCP tools + <b>3</b> resources</span><span><b>96</b> tests</span><a href="#demo" style="color:var(--ok);font-weight:600;text-decoration:none">▶ Watch 10 live demos →</a><span id="dl" hidden><b></b> crates.io downloads</span></div>
     </div>
 
     <div class="term in" style="--i:3" aria-label="Interactive tapy wiretap sandbox">
       <div class="tbar"><div class="dots"><i></i><i></i><i></i></div><em id="tt">tapy tap --live</em></div>
       <div class="scn" id="scn">
-        <button class="on" data-s="agent">Agent hook &amp; undo</button><button data-s="http">HTTP &amp; Ollama</button><button data-s="redis">Redis RESP2</button><button data-s="sniff">Context sniff</button>
+        <button class="on" data-s="agent">Agent hook &amp; undo</button><button data-s="wf">Workflows ($0)</button><button data-s="http">HTTP &amp; Ollama</button><button data-s="redis">Redis RESP2</button><button data-s="sniff">Context sniff</button>
       </div>
       <div class="scr" id="scr" aria-live="off"></div>
       <div class="tshield" id="tshield" aria-hidden="true">
@@ -486,8 +508,8 @@ footer a:hover{color:var(--ink)}
       </article>
 
       <article class="pl st" style="--s:3">
-        <div class="pl-top"><h3>1.3 MB binary, 0 crates, $0 idle</h3><span class="stat">Pure Rust std</span></div>
-        <svg class="viz" viewBox="0 0 460 112" role="img" aria-label="Size comparison showing 200 plus MB Node or Python agent stacks versus 1.3 MB tapy binary">
+        <div class="pl-top"><h3>1.8 MB binary, 0 crates, $0 idle</h3><span class="stat">Pure Rust std</span></div>
+        <svg class="viz" viewBox="0 0 460 112" role="img" aria-label="Size comparison showing 200 plus MB Node or Python agent stacks versus 1.8 MB tapy binary">
           <text x="18" y="30" fill="#9AA5AF" font-size="10">Typical Node / Python stack</text>
           <rect x="18" y="37" width="340" height="16" rx="5" fill="#1F2832"/>
           <rect x="18" y="37" width="320" height="16" rx="5" fill="rgba(255,107,90,.35)" stroke="rgba(255,107,90,.55)"/>
@@ -496,7 +518,7 @@ footer a:hover{color:var(--ink)}
           <text x="18" y="76" fill="#E6ECF1" font-size="10" font-weight="600">tapy (0 Cargo crates · LTO stripped)</text>
           <rect x="18" y="83" width="340" height="16" rx="5" fill="#1F2832"/>
           <rect x="18" y="83" width="12" height="16" rx="5" fill="#3DDC97"/>
-          <text x="40" y="95" fill="#3DDC97" font-size="10" font-weight="600">1.3 MB · $0 idle watch · ~18 ms --prompt</text>
+          <text x="40" y="95" fill="#3DDC97" font-size="10" font-weight="600">1.8 MB · $0 idle watch · ~18 ms --prompt</text>
         </svg>
         <p><b>Zero dependency tree</b>: hand-rolled JSON, RESP2, MQTT 3.1.1, CDP WebSocket &amp; SHA-256 in pure Rust <code>std</code>.</p>
       </article>
@@ -562,6 +584,46 @@ footer a:hover{color:var(--ink)}
   </div>
 </section>
 
+<section id="workflows" class="flow">
+  <div class="wrap">
+    <div class="head st" style="--s:0">
+      <h2 class="h2">Discover anything. Compile once. Run at $0 tokens.</h2>
+      <p class="lead">Stop rewriting your existing <code>.vscode/tasks.json</code>, <code>Makefile</code>, <code>package.json</code>, <code>.http</code> files, or CI configs. <code>tapy discover</code> finds them offline, <code>tapy import</code> compiles unknown files once with SHA-256 provenance, and <code>tapy run</code> executes deterministically through the unified safety gate &amp; Shadow Git rollback.</p>
+    </div>
+
+    <div class="wf-pipe st" style="--s:1">
+      <div class="wf-step"><span class="wn">01 · Discover ($0)</span><b>4-Kind Offline Scan</b><span>Bounded root &amp; shallow workspace probes — zero recursive walks, zero network calls.</span></div>
+      <div class="wf-step"><span class="wn">02 · Compile Once</span><b>Deterministic → AI</b><span>Known formats import locally at $0. Arbitrary files (Jenkinsfile, CircleCI, Postman) redact secrets &amp; check grounding.</span></div>
+      <div class="wf-step"><span class="wn">03 · Fingerprint</span><b>SHA-256 Drift Guard</b><span>Every compiled <code>.tapy/workflows/*.toml</code> stores its source hash and warns when stale (<code>--refresh</code>).</span></div>
+      <div class="wf-step"><span class="wn">04 · Execute ($0)</span><b>Safe + Rollback</b><span>Pipe <code>{{prev}}</code> across 27+ drivers, assert outputs, auto-rollback on fail, and wake AI only with <code>--diagnose</code>.</span></div>
+    </div>
+
+    <div class="wf-grid st" style="--s:2">
+      <article class="wf-card">
+        <div class="wf-hd"><h3>Explicit Runners &amp; IDE Tasks</h3><span class="wf-pill">[explicit · ready]</span></div>
+        <p>Auto-discovers <code>.vscode/tasks.json</code> (JSONC + <code>dependsOn</code>), <code>.zed/tasks.json</code>, <code>Makefile</code>, <code>justfile</code>, <code>package.json</code>, <code>turbo.json</code>, <code>nx.json</code> / <code>project.json</code>, <code>deno.json(c)</code>, <code>Taskfile.yml</code>, <code>mise.toml</code>, <code>composer.json</code>, <code>Procfile</code>, <code>CMakePresets.json</code>, <code>.cargo/config.toml</code>, <code>pyproject.toml</code> (poe/pdm/hatch) &amp; <code>scripts/*.{sh,ps1,bat,cmd}</code>.</p>
+      </article>
+      <article class="wf-card">
+        <div class="wf-hd"><h3>Native HTTP Request Files</h3><span class="wf-pill cfg">[native · needs-config]</span></div>
+        <p>Extracts static <code>*.http</code> and <code>*.rest</code> requests (root, <code>http/</code>, <code>requests/</code>) directly into <code>tapy</code>'s built-in <code>http://</code> driver — detecting <code>{{vars}}</code> as required runtime variables (<code>--var</code>) and flagging JS script handlers honestly instead of silently dropping them.</p>
+      </article>
+      <article class="wf-card">
+        <div class="wf-hd"><h3>11 Ecosystem Build Conventions</h3><span class="wf-pill">[convention · ready]</span></div>
+        <p>Taskfile-free repos still work out of the box: Rust (<code>Cargo.toml</code>), Go (<code>go.mod</code>), Maven (<code>pom.xml</code> / <code>./mvnw</code>), Gradle (<code>./gradlew</code>), .NET (<code>*.sln</code>/<code>*.csproj</code>), Python (<code>uv</code>/<code>pytest</code>), CMake, Flutter/Dart, Swift, Elixir &amp; Docker/Compose. Declared tasks always take precedence.</p>
+      </article>
+      <article class="wf-card">
+        <div class="wf-hd"><h3>Honest CI Local Previews</h3><span class="wf-pill prev">[ci · preview-only]</span></div>
+        <p>Extracts local <code>run:</code> and <code>script:</code> steps from <code>.github/workflows/*.yml</code> and <code>.gitlab-ci.yml</code> while explicitly tagging <code>[preview-only]</code> and reporting skipped <code>uses:</code>, <code>matrix:</code>, <code>include:</code>, or <code>extends:</code> directives.</p>
+      </article>
+    </div>
+
+    <div class="wf-bar st" style="--s:3">
+      <div><b>Unified Policy + MCP v2:</b> <code>~/.tapy/policy.toml</code> + strictly monotonic repo <code>.tapy.toml</code> enforced across CLI, Agent, Workflows &amp; <b>11 MCP tools + 3 live resources</b>.</div>
+      <span>tapy discover · tapy import · tapy run</span>
+    </div>
+  </div>
+</section>
+
 <section id="commands" class="flow">
   <div class="wrap">
     <div class="head st" style="--s:0">
@@ -570,6 +632,7 @@ footer a:hover{color:var(--ink)}
     </div>
     <div class="flt st" id="cflt" style="--s:1"><i class="ind"></i>
       <button class="on" data-g="tap">Wiretap &amp; Undo</button>
+      <button data-g="wf">Workflows &amp; Compiler</button>
       <button data-g="ws">Sniff &amp; Workspace</button>
       <button data-g="data">Databases &amp; Cloud</button>
       <button data-g="ai">AI &amp; Watch</button>
@@ -709,7 +772,7 @@ footer a:hover{color:var(--ink)}
 
 <section id="drivers" class="flow">
   <div class="wrap">
-    <div class="head st" style="--s:0"><h2 class="h2">27 built-in + 417 Git TOML drivers. Same URI everywhere.</h2><p class="lead">Core 27 drivers are compiled in for offline millisecond-1 reliability. Need Stripe, Linear, Terraform, Supabase, GCP, Ollama, Sentry, or 400+ more? Install SHA-256 verified TOML drivers on demand with <code>tapy drivers install &lt;name&gt;</code> — binary stays 1.6 MB forever.</p></div>
+    <div class="head st" style="--s:0"><h2 class="h2">27 built-in + 417 Git TOML drivers. Same URI everywhere.</h2><p class="lead">Core 27 drivers are compiled in for offline millisecond-1 reliability. Need Stripe, Linear, Terraform, Supabase, GCP, Ollama, Sentry, or 400+ more? Install SHA-256 verified TOML drivers on demand with <code>tapy drivers install &lt;name&gt;</code> — binary stays ~1.8 MB.</p></div>
     <div class="tools st" style="--s:1">
       <div class="flt" id="flt"><i class="ind"></i><button class="on" data-c="all">All (27)</button><button data-c="data">Data</button><button data-c="infra">Infra &amp; cloud</button><button data-c="code">Code</button><button data-c="os">macOS, web &amp; IoT</button></div>
       <input class="srch" id="q" type="search" placeholder="Search built-in drivers (/)" aria-label="Search built-in drivers" />
@@ -835,12 +898,12 @@ footer a:hover{color:var(--ink)}
 
 <section id="engineering" class="flow">
   <div class="wrap">
-    <div class="head st" style="--s:0"><h2 class="h2">Zero external Cargo dependencies.</h2><p class="lead">Hand-rolled RFC 8259 JSON parser, Redis RESP2 client, MQTT 3.1.1 codec, Chrome CDP WebSocket client, and FIPS 180-4 SHA-256 — 1.6 MB stripped release binary, 80 unit tests passing in 0.4 s.</p></div>
+    <div class="head st" style="--s:0"><h2 class="h2">Zero external Cargo dependencies.</h2><p class="lead">Hand-rolled RFC 8259 JSON/JSONC parser, 4-kind task discovery engine, Redis RESP2 client, MQTT 3.1.1 codec, Chrome CDP WebSocket client, and FIPS 180-4 SHA-256 — 1.8 MB stripped release binary, 96 unit tests passing in 0.6 s.</p></div>
     <div class="eng st" style="--s:1">
       <div class="cp"><div><span>Cargo.toml</span><span class="o">0 crates</span></div>
 <pre>[package]
 name = "tapy"
-version = "0.3.0"
+version = "0.4.2"
 edition = "2021"
 license = "MIT"
 
@@ -855,12 +918,12 @@ strip = true</pre></div>
       <table>
         <thead><tr><th></th><th>tapy</th><th>Typical agent / MCP stack</th></tr></thead>
         <tbody>
-          <tr><td>Binary footprint</td><td>1.3 MB stripped, 0 Cargo crates</td><td>Python venv or 200+ MB node_modules</td></tr>
-          <tr><td>Destructive ops</td><td>Compiled SafetyTier enum, 0 ms block</td><td>System prompt instructions</td></tr>
-          <tr><td>Existing agents</td><td>Wraps Claude, Cursor, Gemini, AGY, MCP</td><td>Asks you to switch workflows</td></tr>
-          <tr><td>Audit &amp; undo</td><td>SHA-256 chain + file (≤ 4 MiB) &amp; Redis undo</td><td>No unified log, no pre-snapshot</td></tr>
-          <tr><td>Context sniff</td><td>Parallel disk sniff, $0 LLM tokens</td><td>Multiple paid LLM tool turns</td></tr>
-          <tr><td>Memory recall</td><td>Distilled profile + project notes</td><td>Full raw chat history dumps</td></tr>
+          <tr><td>Binary footprint</td><td>1.8 MB stripped, 0 Cargo crates</td><td>Python venv or 200+ MB node_modules</td></tr>
+          <tr><td>Destructive ops</td><td>Unified SafetyTier + policy.toml + .tapy.toml, 0 ms block</td><td>System prompt instructions</td></tr>
+          <tr><td>Existing agents</td><td>Wraps Claude, Cursor, Gemini, AGY, MCP (11 tools + 3 resources)</td><td>Asks you to switch workflows</td></tr>
+          <tr><td>Audit &amp; undo</td><td>SHA-256 chain + Shadow Git line undo + 0-byte APFS CoW + Redis/Git/K8s</td><td>No unified log, no pre-snapshot</td></tr>
+          <tr><td>Workflows &amp; tasks</td><td>4-kind offline discovery + compile-once SHA-256 TOML ($0/run)</td><td>Re-interpreted by LLM every turn</td></tr>
+          <tr><td>Context &amp; memory</td><td>Parallel disk sniff ($0) + distilled ~150-tok top-K recall</td><td>Multiple paid turns &amp; raw history dumps</td></tr>
         </tbody>
       </table>
     </div>
@@ -977,6 +1040,14 @@ agent:['tapy tap --live · coding agent hook + file undo','Verified live with An
 '[<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-agy rm p.txt <span class="d">(0ms)</span> — <span class="b">SafetyTier::Destructive</span>!',
 '[<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-agy .env → write_file <span class="d">(0ms)</span> — <span class="b">protected path</span>!','',
 '<span class="k">$ tapy undo -y</span>','<span class="o">✓</span> Removed newly created file p.txt']],
+wf:['tapy discover & import · $0 tokens · offline','4-kind discovery + SHA-256 fingerprinted compile-once workflows',[
+'<span class="k">$ tapy discover --explain</span>',
+'<span class="c">tapy discover</span> · 1 workflow + 6 project tasks <span class="o">($0 tokens · offline)</span>','',
+'  [<span class="c">ci        </span>] gha:ci       CI (4 run steps, 2 uses: skipped) <span class="w">[preview-only]</span>',
+'  [<span class="o">convention</span>] cargo:test   Run Cargo unit &amp; integration tests','',
+'<span class="k">$ tapy import gha:ci --dry-run</span>',
+'<span class="o">✓</span> Compiled <span class="c">.github/workflows/ci.yml</span> [deterministic · sha256:e8495fb3…]',
+'  Workflow \'ci\' [dry-run] → <span class="o">PASS</span> (4 steps, 21ms, $0 tokens)']],
 http:['tapy tap :3000 · HTTP/1.1 reverse-proxy (works on Ollama :11434)','Redacts Bearer & Cookie headers · verified end-to-end TCP proxy',[
 '<span class="k">$ tapy tap :3000 --listen 127.0.0.1:8080</span>','<span class="c">tapy tap http</span> 127.0.0.1:8080 → 127.0.0.1:3000','',
 '[<span class="o">ALLOW  </span>] [<span class="c">read</span>] tap-http GET /health <span class="d">(0ms)</span> 200 OK',
@@ -1033,9 +1104,12 @@ function runUserCmd(raw){
   const c=raw.trim(),l=c.toLowerCase();if(!c)return;auto=false;run++;scr.querySelector('.cur')?.classList.remove('cur');
   if(l==='clear'){scr.innerHTML='';return}
   addLine('<span class="k">$ '+esc(c)+'</span>');let o,blk=false;nA++;
-  if(l==='help'){o=['<span class="d">try: rm -rf / · DROP TABLE users · write .env · FLUSHALL · git status · write src/app.rs · tapy undo · tapy audit --verify · clear</span>'];nA--}
+  if(l==='help'){o=['<span class="d">try: rm -rf / · DROP TABLE users · write .env · tapy discover · tapy import gha:ci --dry-run · tapy undo · tapy audit --verify · clear</span>'];nA--}
   else if(/rm -r|rm |drop |truncate|flushall|flushdb|delete|mkfs|git clean|reset --hard|--prod|(>|tee|mv|write).*(\.env|\.ssh)/.test(l)){blk=true;o=['[<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-you <span class="d">(0ms)</span> — <span class="b">SafetyTier::Destructive</span>!','<span class="d">  ↳ nothing ran · logged to ~/.tapy/audit.jsonl</span>']}
-  else if(l.includes('undo'))o=['<span class="o">✓ Restored last snapshotted file (≤ 4 MiB)</span>'];
+  else if(l.includes('discover'))o=['<span class="c">tapy discover</span> · [explicit] vscode:build · [native] http:health · [ci] gha:ci <span class="w">[preview-only]</span> · [convention] cargo:test <span class="o">($0 tokens)</span>'];
+  else if(l.includes('import'))o=['<span class="o">✓</span> Compiled with [import] <span class="c">sha256:e8495fb3…</span> · dry-run PASS (0 bytes written)'];
+  else if(l.includes('--dry-run'))o=['<span class="c">[dry-run]</span> tier=mutate · gate=prompts [y/N] · undo=<span class="o">cow-clone (0-byte APFS)</span>'];
+  else if(l.includes('undo'))o=['<span class="o">✓ Restored last Shadow Git / APFS CoW snapshot</span>'];
   else if(l.includes('audit'))o=['<span class="o">✓ Audit chain intact ('+nA+' SHA-256 hash-chained entries)</span>'];
   else if(/^(ls|cat|pwd|git (status|log|diff)|select|get|ping|docker (ps|logs)|tapy)/.test(l))o=['[<span class="o">ALLOW  </span>] [<span class="c">read</span>] tap-you <span class="d">(0ms)</span>'];
   else if(/^(echo|touch|cp|mv|git (add|commit)|set|insert|write|tee)|>/.test(l))o=['[<span class="o">ALLOW  </span>] [<span class="w">mut </span>] tap-you <span class="d">(1ms)</span> <span class="o">[undo:undo_'+String(uN++).padStart(4,'0')+']</span>'];
@@ -1078,13 +1152,52 @@ tap:[
     '<span class="k">$ tapy audit --blocked</span>',
     '  [<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-agy   rm p.txt (0ms)',
     '  [<span class="b">BLOCKED</span>] [<span class="b">dest</span>] tap-redis FLUSHALL (0ms)']},
-  {tag:'undo',cmd:'tapy undo --list',desc:'Inspect or restore pre-mutation snapshots of edited files (≤ 4 MiB) and Redis string keys (via tapy act).',note:'Does not snapshot whole DBs/folders — destructive DB/folder ops are blocked in 0 ms instead',badge:'Files ≤ 4 MiB & Redis',bt:'',out:[
+  {tag:'undo',cmd:'tapy undo --list',desc:'Inspect or restore Shadow Git line-by-line checkpoints, 0-byte APFS CoW DB clones, and native Git/Docker/K8s/Redis rollbacks.',note:'Unified ~/.tapy/policy.toml + repo-local .tapy.toml enforced across CLI, Agent, MCP & Workflows',badge:'Shadow Git + CoW',bt:'',out:[
     '<span class="k">$ tapy undo --list</span>',
-    'tapy undo · 2 snapshot(s) in ~/.tapy/undo','',
-    '  undo_1796147_0002  file   src/app.rs (existed: true)',
-    '  undo_1796147_0001  redis  redis://127.0.0.1:6379 key \'feature:flag\'','',
-    '<span class="k">$ tapy undo --dry-run</span>',
-    '  [dry-run] Would restore src/app.rs (1,420 bytes)']}
+    'tapy undo · Shadow Git timeline + native snapshots','',
+    '  9a3f10c            [shadow-git]  before auth refactor (2 files)',
+    '  undo_1796147_0002  [cow-clone]   db://sqlite:///app.db (0-byte APFS)',
+    '  undo_1796147_0001  [redis]       redis://127.0.0.1:6379 key \'feature:flag\'','',
+    '<span class="k">$ tapy undo src/app.rs -p --pick 2</span>',
+    '  <span class="o">✓</span> Undid 1 change(s) in src/app.rs (kept all other edits)']}
+],
+wf:[
+  {tag:'discover',cmd:'tapy discover --explain',desc:'Zero-token offline discovery across Explicit runners, Native .http files, CI local previews & 11 Build Conventions.',note:'Pass --json for coding agents; declared tasks always take precedence over conventions',badge:'$0 tokens · offline',bt:'',out:[
+    '<span class="k">$ tapy discover --explain</span>',
+    '<span class="c">tapy discover</span> · 1 workflow(s) + 6 project task(s) ($0 tokens · offline)','',
+    'CI Local Previews (run:/script: steps only):',
+    '  [<span class="w">ci        </span>] gha:ci       CI (4 run step(s), 2 uses: skipped) <span class="w">[preview-only]</span>',
+    '               ↳ Skipped 2 remote `uses:` action(s) — local `run:` steps only','',
+    'Ecosystem Build Conventions (inferred defaults):',
+    '  [<span class="o">convention</span>] cargo:test   Run Cargo unit &amp; integration tests (Cargo.toml)']},
+  {tag:'import',cmd:'tapy import gha:ci --dry-run',desc:'Compile any discovered task ($0 tokens) or arbitrary file (Jenkinsfile, CircleCI, Postman) into a SHA-256 fingerprinted workflow.',note:'Layer-2 AI fallback blocks .env/keys, redacts tokens, checks command grounding & warns on drift (--refresh)',badge:'SHA-256 provenance',bt:'',out:[
+    '<span class="k">$ tapy import gha:ci --dry-run</span>',
+    '<span class="c">─── Deterministic Import Preview (gha:ci) ───</span>',
+    '[import]',
+    'source = ".github/workflows/ci.yml"',
+    'source_hash = "<span class="o">sha256:e8495fb394bb0235…</span>"',
+    'strategy = "deterministic"','',
+    'Workflow \'ci\' [dry-run] → <span class="o">PASS</span> (4 step(s), 21ms, $0 tokens)']},
+  {tag:'run',cmd:'tapy run deploy-check --rollback-on-fail --diagnose',desc:'Run multi-target .tapy/workflows/*.toml pipelines or any discovered task (vscode:*, make:*, cargo:*, http:*) at $0 tokens.',note:'Supports {{prev}}, {{steps.<id>.output}}, assert_contains, Shadow Git auto-rollback & AI diagnose ONLY on fail',badge:'Auto-rollback',bt:'mut',out:[
+    '<span class="k">$ tapy run deploy-check --rollback-on-fail --diagnose</span>',
+    'Workflow \'deploy-check\' → <span class="o">PASS</span> (3 step(s), 44ms, $0 tokens)',
+    '  checkpoint: 4d8e1a2 (Shadow Git)','',
+    '[1/3] <span class="o">✓</span> git-status   (git://. → status · tier:read · 9ms)',
+    '[2/3] <span class="o">✓</span> api-health   (http://127.0.0.1:8000 → GET /health · tier:read · 4ms)',
+    '[3/3] <span class="o">✓</span> smoke-test   (cli://cargo → run test · tier:mutate · 31ms)']},
+  {tag:'dry-run',cmd:'tapy act db://sqlite:///tmp/demo.db query "INSERT INTO t VALUES (1)" --dry-run',desc:'Preview exact resolved driver, SafetyTier, unified TapPolicy verdict (.tapy.toml + policy.toml) and undo backend without executing.',note:'Protected paths (.env, .ssh) & Read-Only Lock block before anything runs',badge:'Safe preview',bt:'',out:[
+    '<span class="k">$ tapy act db://sqlite:///tmp/demo.db query "INSERT INTO t VALUES (1)" --dry-run</span>',
+    '[dry-run] driver=sqlite · tier=<span class="w">mutate</span>',
+    '  target:  db://sqlite:///tmp/demo.db',
+    '  gate:    prompts [y/N] confirmation',
+    '  undo:    <span class="o">cow-clone (0-byte APFS/reflink)</span>','',
+    '<span class="k">$ tapy act file:///tmp/.env append "SECRET=1" --dry-run</span>',
+    '  gate:    <span class="b">BLOCKED (protected path \'.env\' blocked for non-read action)</span>']},
+  {tag:'create',cmd:'tapy run --create "verify git status, run tests & check api"',desc:'AI Workflow Builder: sniffs real project targets & scripts, validates generated TOML, previews --dry-run & saves on approval.',note:'Agents can also author validated workflows via MCP tapy_run(save_toml=...) or chat create_workflow',badge:'AI builder',bt:'mut',out:[
+    '<span class="k">$ tapy run --create "verify git status, run tests &amp; check api"</span>',
+    '<span class="c">tapy run --create</span> · sniffed 9 target(s) → validated TOML + dry-run check',
+    '<span class="o">✓</span> Saved workflow: .tapy/workflows/verify-api.toml',
+    '  Every future run costs $0 tokens: tapy run verify-api']}
 ],
 ws:[
   {tag:'sniff',cmd:'tapy',desc:'Run 7 parallel sniffers segregated into [LOCAL] and [GLOBAL] targets with $0 LLM tokens.',note:'Filter with --scope local|global|all; pass --all to disable relevance filtering',badge:'$0 tokens',bt:'',out:[
@@ -1156,9 +1269,10 @@ data:[
     '  valid: 68 days remaining']}
 ],
 ai:[
-  {tag:'ask',cmd:'tapy "compare git diff with docker://api logs"',desc:'One-shot natural-language query: auto-sniffs local context, lazily binds drivers, and answers.',note:'Uses your configured brain (Ollama, Apple Intelligence, Anthropic, OpenAI, Gemini)',badge:'Context-aware AI',bt:'',out:[
+  {tag:'ask',cmd:'tapy "compare git diff with docker://api logs"',desc:'One-shot natural-language query with parallel read-only tool batching (std::thread::scope) across multiple targets in 1 turn.',note:'Read calls run concurrently; Mutate/Destructive calls run sequentially through the safety gate',badge:'Parallel reads',bt:'',out:[
     '<span class="k">$ tapy "compare git diff with docker://api logs"</span>',
-    '<span class="d">↳ sniffed git://. + bound docker://api (read-only)</span>',
+    '<span class="d">↳ [batch] running 2 read-only call(s) in parallel…</span>',
+    '<span class="d">↳ git://. diff + docker://api logs (read-only)</span>',
     'Compares uncommitted diff lines against recent container log errors',
     'and proposes the fix — any write/exec still crosses SafetyTier.']},
   {tag:'watch',cmd:'tapy watch docker://api logs --every 10s --on "alert on 500"',desc:'Zero-token reactive watcher: hashes driver output and only invokes the LLM when output changes.',note:'Costs $0 in LLM tokens while target output stays unchanged',badge:'$0 idle watch',bt:'',out:[
@@ -1175,10 +1289,11 @@ ai:[
     '<span class="o">✓</span> Saved to global user profile (~/.tapy/profile.md)','',
     '<span class="k">$ tapy memory</span>',
     '  Shows global profile, project notes, and recent session summaries.']},
-  {tag:'chat',cmd:'tapy chat',desc:'Interactive multi-turn sidecar REPL with lazy driver binding and the 3-tier safety gate.',note:'Pass --non-interactive to block all Mutate/Destructive calls',badge:'Gated REPL',bt:'mut',out:[
+  {tag:'chat',cmd:'tapy chat',desc:'Interactive multi-turn sidecar REPL with inline /checkpoint, /diff, /undo, /audit, /run [--create] & parallel read batching.',note:'Pass --non-interactive to block all Mutate/Destructive calls',badge:'Workflow REPL',bt:'mut',out:[
     '<span class="k">$ tapy chat</span>',
+    '<span class="d">Commands: /targets · /memory · /resniff · /checkpoint · /diff · /undo · /audit · /run · /quit</span>',
     'Interactive multi-turn session scoped to the current project root.',
-    'Reads run automatically; Mutate asks [y/N]; Destructive requires CONFIRM.']}
+    'Reads run in parallel; Mutate asks [y/N]; Destructive requires CONFIRM.']}
 ],
 mac:[
   {tag:'dock',cmd:'tapy dock --autostart',desc:'Launch the macOS Menu Bar + frosted-glass floating overlay (⌘⇧T / ⌥Space) — native Swift AppKit/WKWebView.',note:'Installs LaunchAgent dev.tapy.dock · zero Electron runtime',badge:'Native macOS HUD',bt:'',out:[
@@ -1206,14 +1321,12 @@ mac:[
     '[tier:mutate ok:true]  Saved screenshot to /tmp/screen.png']}
 ],
 ext:[
-  {tag:'mcp',cmd:'tapy skill --mcp-config',desc:'Print ready-to-paste stdio JSON-RPC MCP config exposing all 27 built-in + custom drivers as ONE server.',note:'Install universal SKILL.md into any folder with tapy skill --install <DIR>',badge:'1 MCP = 27 drivers',bt:'',out:[
+  {tag:'mcp',cmd:'tapy skill --mcp-config',desc:'Stdio JSON-RPC MCP server exposing 11 tools + 3 live resources (sniff, act/dry-run, checkpoint, line-undo, audit, workflows).',note:'Resources: tapy://context, tapy://memory, tapy://audit/recent · Destructive always blocked',badge:'11 tools + 3 res',bt:'',out:[
     '<span class="k">$ tapy skill --mcp-config</span>',
-    '{',
-    '  "mcpServers": {',
-    '    "tapy": { "command": "tapy", "args": ["mcp"] }',
-    '  }',
-    '}',
-    '<span class="k">$ tapy skill --install ~/.claude/skills/tapy</span>']},
+    '{ "mcpServers": { "tapy": { "command": "tapy", "args": ["mcp"] } } }','',
+    '<span class="d">Tools (11):</span> tapy_sniff · tapy_introspect · tapy_act (dry_run) · <span class="o">tapy_checkpoint</span>',
+    '            <span class="o">tapy_undo</span> (line-undo) · <span class="o">tapy_audit</span> · <span class="o">tapy_run</span> (workflows/tasks)',
+    '<span class="d">Resources (3):</span> tapy://context · tapy://memory · tapy://audit/recent']},
   {tag:'hub',cmd:'tapy hub add wshobson/agents',desc:'Shallow-clone GitHub agent/skill catalogs and run any prompt with --agent NAME or --skill NAME.',note:'Browse or stack-match installed catalogs with tapy hub list / tapy hub match',badge:'Agent Hub',bt:'',out:[
     '<span class="k">$ tapy hub add wshobson/agents</span>',
     'Shallow-clones catalog into ~/.tapy/hub/ for runtime personas.','',
@@ -1226,8 +1339,8 @@ ext:[
     '  Or generate with AI: tapy drivers --create "Slack webhook"']},
   {tag:'cli tap',cmd:'tapy tap run -- cargo test --quiet',desc:'Wrap any CLI subprocess in a live audit + safety + timing wiretap.',note:'Records exit status, duration, and redacted command in ~/.tapy/audit.jsonl',badge:'Any CLI binary',bt:'',out:[
     '<span class="k">$ tapy tap run -- cargo test --quiet</span>',
-    'running 62 tests',
-    '<span class="o">test result: ok. 62 passed; 0 failed; finished in 0.03s</span>',
+    'running 96 tests',
+    '<span class="o">test result: ok. 96 passed; 0 failed; finished in 0.63s</span>',
     '<span class="d">  ↳ sealed into ~/.tapy/audit.jsonl (SHA-256 chain)</span>']}
 ]
 };
@@ -1403,7 +1516,7 @@ if(!RM&&matchMedia('(hover:hover)').matches){
 }
 
 /* continuous scroll progress + active nav section */
-const secs=['why','how','commands','story','demo','drivers'].map(id=>[id,$('#'+id)]);
+const secs=['why','how','workflows','commands','story','demo','drivers'].map(id=>[id,$('#'+id)]);
 function onS(){
   nav.classList.toggle('stuck',scrollY>12);
   const h=document.documentElement,p=scrollY/Math.max(h.scrollHeight-innerHeight,1);
@@ -1424,7 +1537,7 @@ J('https://crates.io/api/v1/crates/tapy',d=>{const n=d.crate&&d.crate.downloads;
 
 /* command palette (⌘K), keyboard shortcuts & Konami easter egg */
 const pal=$('#pal'),pi=$('#pi'),pl=$('#pl'),CM=[
-  ['Why tapy','#why'],['How the gate works','#how'],['Command-wise examples','#commands'],['Follow one real session','#story'],['Watch the demo','#demo'],['Browse 27 drivers','#drivers'],
+  ['Why tapy','#why'],['How the gate works','#how'],['Workflows, Discover & Import','#workflows'],['Command-wise examples','#commands'],['Follow one real session','#story'],['Watch the demo','#demo'],['Browse 27 drivers','#drivers'],
   ['Copy install command',()=>{navigator.clipboard.writeText('brew install UmairBaig8/tap/tapy');toast('✓ Install command copied')}],
   ['Open GitHub',()=>open('https://github.com/UmairBaig8/tapy')],
   ['Open full docs',()=>location.href='./docs.html'],

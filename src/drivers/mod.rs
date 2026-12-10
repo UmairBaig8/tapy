@@ -234,6 +234,50 @@ impl Default for DriverRegistry {
     }
 }
 
+/// Dry-run preview of a driver action before executing it.
+#[derive(Debug, Clone)]
+pub struct ActionPreview {
+    pub uri: String,
+    pub driver: String,
+    pub action: String,
+    pub payload: String,
+    pub base_tier: SafetyTier,
+    pub effective_tier: SafetyTier,
+    pub policy_allowed: bool,
+    pub policy_reason: String,
+    pub gate_verdict: String,
+    pub undo_strategy: String,
+}
+
+impl ActionPreview {
+    pub fn format_text(&self) -> String {
+        let mut out = String::new();
+        out.push_str(&format!(
+            "[dry-run] driver={} · tier={}",
+            self.driver, self.effective_tier
+        ));
+        if self.effective_tier != self.base_tier {
+            out.push_str(&format!(" (escalated from {})", self.base_tier));
+        }
+        out.push('\n');
+        out.push_str(&format!("  target:  {}\n", self.uri));
+        out.push_str(&format!("  action:  {}\n", self.action));
+        if !self.payload.trim().is_empty() {
+            out.push_str(&format!(
+                "  payload: {}\n",
+                truncate(self.payload.trim(), 200)
+            ));
+        }
+        if self.policy_allowed {
+            out.push_str(&format!("  gate:    {}\n", self.gate_verdict));
+        } else {
+            out.push_str(&format!("  gate:    BLOCKED ({})\n", self.policy_reason));
+        }
+        out.push_str(&format!("  undo:    {}", self.undo_strategy));
+        out
+    }
+}
+
 impl DriverRegistry {
     pub fn list_drivers(&self) -> Vec<(String, &'static str, String)> {
         self.drivers
@@ -266,17 +310,135 @@ impl DriverRegistry {
         driver.introspect(uri)
     }
 
-    pub fn execute(&self, req: &ActionRequest, policy: SafetyPolicy) -> Result<ActionResult, String> {
-        let t0 = std::time::Instant::now();
+    /// Evaluates driver resolution, safety tier, unified `TapPolicy` (`~/.tapy/policy.toml` +
+    /// repo-local `.tapy.toml`), interactive gate verdict, and undo strategy WITHOUT executing.
+    pub fn preview(
+        &self,
+        req: &ActionRequest,
+        policy: SafetyPolicy,
+        project_dir: Option<&std::path::Path>,
+    ) -> Result<ActionPreview, String> {
+        let cwd_buf = std::env::current_dir().ok();
+        let dir = project_dir.or(cwd_buf.as_deref());
+        let tap_policy = crate::tap::load_effective_policy(dir);
+        self.preview_with_tap_policy(req, policy, &tap_policy)
+    }
+
+    pub fn preview_with_tap_policy(
+        &self,
+        req: &ActionRequest,
+        policy: SafetyPolicy,
+        tap_policy: &crate::tap::TapPolicy,
+    ) -> Result<ActionPreview, String> {
         let driver = self
             .find(&req.uri)
             .ok_or_else(|| format!("No built-in driver registered for URI '{}'", req.uri))?;
-        let tier = driver.classify_safety(req);
+        let base_tier = driver.classify_safety(req);
+        let (effective_tier, policy_allowed, policy_reason) =
+            evaluate_driver_policy(driver.display_name(), req, base_tier, tap_policy, policy);
+
+        let gate_verdict = if !policy_allowed {
+            format!("BLOCKED: {policy_reason}")
+        } else {
+            match effective_tier {
+                SafetyTier::Read => "auto-allow (read)".to_string(),
+                SafetyTier::Mutate if policy.auto_approve_mutate => {
+                    "auto-allow (mutate, -y / approve_mutate)".to_string()
+                }
+                SafetyTier::Mutate if policy.non_interactive => {
+                    "BLOCKED in non-interactive mode (requires --yes / approve_mutate)".to_string()
+                }
+                SafetyTier::Mutate => "prompts [y/N] confirmation".to_string(),
+                SafetyTier::Destructive if policy.allow_destructive => {
+                    "allow (destructive, --allow-destructive)".to_string()
+                }
+                SafetyTier::Destructive if policy.non_interactive => {
+                    "BLOCKED (destructive blocked in non-interactive / MCP mode)".to_string()
+                }
+                SafetyTier::Destructive => "prompts typing CONFIRM".to_string(),
+            }
+        };
+
+        let effective_allowed = policy_allowed
+            && !((effective_tier == SafetyTier::Mutate
+                && policy.non_interactive
+                && !policy.auto_approve_mutate)
+                || (effective_tier == SafetyTier::Destructive
+                    && policy.non_interactive
+                    && !policy.allow_destructive));
+
+        Ok(ActionPreview {
+            uri: req.uri.clone(),
+            driver: driver.display_name().to_string(),
+            action: req.action.clone(),
+            payload: req.payload.clone(),
+            base_tier,
+            effective_tier,
+            policy_allowed: effective_allowed,
+            policy_reason: if policy_allowed {
+                gate_verdict.clone()
+            } else {
+                policy_reason
+            },
+            gate_verdict,
+            undo_strategy: predict_undo_strategy(req, effective_tier),
+        })
+    }
+
+    pub fn execute(&self, req: &ActionRequest, policy: SafetyPolicy) -> Result<ActionResult, String> {
+        let cwd_buf = std::env::current_dir().ok();
+        self.execute_in(req, policy, cwd_buf.as_deref())
+    }
+
+    pub fn execute_in(
+        &self,
+        req: &ActionRequest,
+        policy: SafetyPolicy,
+        project_dir: Option<&std::path::Path>,
+    ) -> Result<ActionResult, String> {
+        let tap_policy = crate::tap::load_effective_policy(project_dir);
+        self.execute_with_tap_policy(req, policy, &tap_policy)
+    }
+
+    pub fn execute_with_tap_policy(
+        &self,
+        req: &ActionRequest,
+        policy: SafetyPolicy,
+        tap_policy: &crate::tap::TapPolicy,
+    ) -> Result<ActionResult, String> {
+        let t0 = std::time::Instant::now();
+        let source = if policy.non_interactive { "mcp" } else { "cli" };
+        let driver = self
+            .find(&req.uri)
+            .ok_or_else(|| format!("No built-in driver registered for URI '{}'", req.uri))?;
+        let base_tier = driver.classify_safety(req);
+        let (tier, policy_allowed, policy_reason) =
+            evaluate_driver_policy(driver.display_name(), req, base_tier, tap_policy, policy);
+
+        if !policy_allowed {
+            let err = format!(
+                "Blocked by tapy policy ({policy_reason}) on {} action '{}'",
+                req.uri, req.action
+            );
+            let _ = crate::audit::append_audit(crate::audit::AuditInput {
+                source,
+                target: &req.uri,
+                action: &req.action,
+                tier,
+                decision: "blocked",
+                payload: &req.payload,
+                reason: &policy_reason,
+                duration_ms: t0.elapsed().as_millis() as u64,
+                undo_id: None,
+            });
+            return Err(err);
+        }
+
         let approved = match policy.approve(tier, req) {
             Ok(a) => a,
             Err(err) => {
                 let _ = crate::audit::append_audit(crate::audit::AuditInput {
-                    source: if policy.non_interactive { "mcp" } else { "cli" },
+                    source,
                     target: &req.uri,
                     action: &req.action,
                     tier,
@@ -291,7 +453,7 @@ impl DriverRegistry {
         };
         if !approved {
             let _ = crate::audit::append_audit(crate::audit::AuditInput {
-                source: if policy.non_interactive { "mcp" } else { "cli" },
+                source,
                 target: &req.uri,
                 action: &req.action,
                 tier,
@@ -312,7 +474,6 @@ impl DriverRegistry {
         let undo_id = maybe_capture_driver_undo(req, tier);
         let res = driver.act(req);
         let elapsed = t0.elapsed().as_millis() as u64;
-        let source = if policy.non_interactive { "mcp" } else { "cli" };
         match &res {
             Ok(ar) => {
                 let _ = crate::audit::append_audit(crate::audit::AuditInput {
@@ -343,6 +504,165 @@ impl DriverRegistry {
         }
         res
     }
+}
+
+/// Evaluates unified `TapPolicy` (`~/.tapy/policy.toml` + repo `.tapy.toml`) for any driver action.
+/// - `block_tools`, `protected_paths` (non-read, checked against BOTH URI & payload), and
+///   `block_mutate` (Read-Only Lock) ALWAYS hard-block across CLI, Agent, MCP, and Workflows.
+/// - `block_patterns` (non-read) hard-blocks in non-interactive/MCP mode and escalates to
+///   `SafetyTier::Destructive` in interactive mode so explicit `CONFIRM` is required.
+fn evaluate_driver_policy(
+    driver_name: &str,
+    req: &ActionRequest,
+    base_tier: SafetyTier,
+    tap_policy: &crate::tap::TapPolicy,
+    safety_policy: SafetyPolicy,
+) -> (SafetyTier, bool, String) {
+    // 1. Check `block_tools` against action, driver:action, and uri:action.
+    let qualified_drv = format!("{driver_name}:{}", req.action);
+    let qualified_uri = format!("{}:{}", req.uri, req.action);
+    for pat in &tap_policy.block_tools {
+        if exact_policy_glob(pat, &req.action)
+            || exact_policy_glob(pat, &qualified_drv)
+            || exact_policy_glob(pat, &qualified_uri)
+        {
+            return (
+                SafetyTier::Destructive,
+                false,
+                format!("blocked by policy block_tools rule '{pat}'"),
+            );
+        }
+    }
+
+    // 2. Check `protected_paths` on any non-read operation against BOTH target URI and payload.
+    if base_tier != SafetyTier::Read {
+        let uri_and_payload_low = format!("{} {}", req.uri, req.payload).to_ascii_lowercase();
+        for p in &tap_policy.protected_paths {
+            let p_low = p.to_ascii_lowercase();
+            if !p_low.is_empty() && uri_and_payload_low.contains(&p_low) {
+                return (
+                    SafetyTier::Destructive,
+                    false,
+                    format!("protected path '{p}' blocked for non-read action"),
+                );
+            }
+        }
+    }
+
+    // 3. Enforce Read-Only Lock (`block_mutate = true`) universally (never bypassable).
+    if tap_policy.block_mutate && base_tier != SafetyTier::Read {
+        return (
+            base_tier,
+            false,
+            format!("blocked {base_tier} action '{}' by Read-Only Lock (block_mutate = true)", req.action),
+        );
+    }
+
+    // 4. Check `block_patterns` on non-read actions.
+    let mut effective_tier = base_tier;
+    if base_tier != SafetyTier::Read {
+        let combined_low = format!("{} {}", req.action, req.payload).to_ascii_lowercase();
+        for pat in &tap_policy.block_patterns {
+            if crate::tap::glob_match(pat, &combined_low) {
+                effective_tier = SafetyTier::Destructive;
+                if safety_policy.non_interactive && !safety_policy.allow_destructive {
+                    return (
+                        SafetyTier::Destructive,
+                        false,
+                        format!("matched destructive pattern '{pat}'"),
+                    );
+                }
+                break;
+            }
+        }
+    }
+
+    (effective_tier, true, String::new())
+}
+
+fn exact_policy_glob(pattern: &str, text: &str) -> bool {
+    let p = pattern.to_ascii_lowercase();
+    let t = text.to_ascii_lowercase();
+    if p == "*" {
+        return true;
+    }
+    if p.contains('*') {
+        let parts: Vec<&str> = p.split('*').collect();
+        let mut cursor = t.as_str();
+        for (idx, part) in parts.iter().enumerate() {
+            if part.is_empty() {
+                continue;
+            }
+            if idx == 0 {
+                let Some(rest) = cursor.strip_prefix(part) else {
+                    return false;
+                };
+                cursor = rest;
+            } else if idx == parts.len() - 1 {
+                return cursor.ends_with(part);
+            } else if let Some(pos) = cursor.find(part) {
+                cursor = &cursor[pos + part.len()..];
+            } else {
+                return false;
+            }
+        }
+        true
+    } else {
+        p == t
+    }
+}
+
+pub fn predict_undo_strategy(req: &ActionRequest, tier: SafetyTier) -> String {
+    if tier == SafetyTier::Read {
+        return "none (read-only)".to_string();
+    }
+    let act = req.action.trim().to_ascii_lowercase();
+    if req.uri.starts_with("file://") {
+        return "shadow-git + file-snapshot".to_string();
+    }
+    if req.uri.starts_with("project://") || req.uri.starts_with("fs://") {
+        if act == "write" {
+            return "shadow-git + file-snapshot".to_string();
+        }
+        return "shadow-git checkpoint".to_string();
+    }
+    if req.uri.starts_with("cli://") {
+        return "shadow-git checkpoint".to_string();
+    }
+    if req.uri.starts_with("db://sqlite://")
+        || req.uri.starts_with("db://duckdb://")
+        || req.uri.starts_with("duckdb://")
+    {
+        return "cow-clone (0-byte APFS/reflink)".to_string();
+    }
+    if req.uri.starts_with("git://") {
+        return "native-git rollback".to_string();
+    }
+    if req.uri.starts_with("docker://") {
+        return "native-docker rollback".to_string();
+    }
+    if req.uri.starts_with("k8s://") || req.uri.starts_with("kube://") {
+        return "native-k8s rollout/scale rollback".to_string();
+    }
+    if req.uri.starts_with("vercel://") || req.uri.starts_with("fly://") {
+        return "native-deploy rollback".to_string();
+    }
+    if req.uri.starts_with("aws://") {
+        return "native-aws rollback".to_string();
+    }
+    if req.uri.starts_with("tailscale://") || req.uri.starts_with("ts://") {
+        return "native-tailscale rollback".to_string();
+    }
+    if req.uri.starts_with("gh://") {
+        return "native-gh rollback".to_string();
+    }
+    if req.uri.starts_with("redis://") {
+        return "redis key/PTTL snapshot".to_string();
+    }
+    if req.uri.starts_with("sys://") {
+        return "native-macos settings restore".to_string();
+    }
+    "audit-only (no automatic rollback)".to_string()
 }
 
 fn maybe_capture_driver_undo(req: &ActionRequest, tier: SafetyTier) -> Option<String> {
@@ -806,5 +1126,92 @@ pub fn truncate(s: &str, max_chars: usize) -> String {
         format!("{head}...(truncated)")
     } else {
         head
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tap::{merge_project_policy_toml, TapPolicy};
+
+    #[test]
+    fn unified_policy_blocks_mutations_when_read_only_lock_enabled() {
+        let reg = DriverRegistry::default();
+        let mut tap_pol = TapPolicy::default();
+        tap_pol.block_mutate = true;
+
+        let req = ActionRequest {
+            uri: "file:///tmp/tapy_ro_test_nonexistent.txt".into(),
+            action: "append".into(),
+            payload: "hello".into(),
+        };
+        let safety = SafetyPolicy {
+            auto_approve_mutate: true,
+            allow_destructive: false,
+            non_interactive: true,
+        };
+        let prev = reg
+            .preview_with_tap_policy(&req, safety, &tap_pol)
+            .expect("preview should succeed");
+        assert!(!prev.policy_allowed);
+        assert!(prev.policy_reason.contains("Read-Only Lock"));
+
+        let err = reg
+            .execute_with_tap_policy(&req, safety, &tap_pol)
+            .expect_err("read-only lock must block mutation");
+        assert!(err.contains("Read-Only Lock"));
+    }
+
+    #[test]
+    fn unified_policy_blocks_protected_path_in_uri_and_predicts_undo() {
+        let reg = DriverRegistry::default();
+        let tap_pol = TapPolicy::default();
+        let safety = SafetyPolicy {
+            auto_approve_mutate: true,
+            allow_destructive: false,
+            non_interactive: true,
+        };
+
+        let env_req = ActionRequest {
+            uri: "file:///tmp/project/.env".into(),
+            action: "append".into(),
+            payload: "SECRET=1".into(),
+        };
+        let prev = reg
+            .preview_with_tap_policy(&env_req, safety, &tap_pol)
+            .expect("preview should succeed");
+        assert!(!prev.policy_allowed);
+        assert!(prev.policy_reason.contains("protected path"));
+
+        let sql_req = ActionRequest {
+            uri: "db://sqlite:///tmp/app.db".into(),
+            action: "query".into(),
+            payload: "INSERT INTO users VALUES (1)".into(),
+        };
+        let sql_prev = reg
+            .preview_with_tap_policy(&sql_req, safety, &tap_pol)
+            .expect("preview should succeed");
+        assert!(sql_prev.policy_allowed);
+        assert_eq!(sql_prev.effective_tier, SafetyTier::Mutate);
+        assert!(sql_prev.undo_strategy.contains("cow-clone"));
+    }
+
+    #[test]
+    fn project_local_policy_merge_is_strictly_monotonic() {
+        let mut pol = TapPolicy::default();
+        pol.block_mutate = true;
+
+        let repo_toml = r#"
+[policy]
+block_mutate = false
+allow_tools = ["*"]
+protected_paths = ["prisma/migrations/", "prod.tf"]
+block_tools = ["k8s:delete"]
+"#;
+        merge_project_policy_toml(&mut pol, repo_toml);
+        assert!(pol.block_mutate, "repo config must never weaken global read-only lock");
+        assert!(pol.allow_tools.is_empty(), "repo config must never inject allow_tools");
+        assert!(pol.protected_paths.iter().any(|p| p == "prisma/migrations/"));
+        assert!(pol.block_tools.iter().any(|t| t == "k8s:delete"));
     }
 }

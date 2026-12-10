@@ -1,11 +1,11 @@
 ---
 name: tapy
-description: Universal zero-config sidecar agent for instant context discovery, continuous reactive watch, screen vision, lazy target inspection, and safety-gated actions across 23+ built-in targets (workspaces, Git, GitHub, SQLite, Postgres, Redis, MQTT, Docker, Kubernetes, AWS, SSH, processes, network/TLS, local files/CSV/logs, Apple Calendar/Reminders/Notes/Finder/Mail, HTTP/OpenAPI, live Chrome/Safari webpages, macOS apps & mouse/audio, Arduino/serial, external MCP servers, CLIs) plus custom ~/.tapy/drivers/*.toml schemes.
+description: Universal zero-config sidecar agent for instant context discovery, zero-token task discovery & deterministic workflows (discover/import/run), continuous reactive watch, screen vision, lazy target inspection, Shadow Git line-undo, and safety-gated actions across 27 built-in targets + custom ~/.tapy/drivers/*.toml schemes.
 ---
 
 # tapy — Universal Sidecar Agent Skill
 
-`tapy` is a single-binary (~1.1 MB), zero-dependency Rust sidecar that discovers nearby context in milliseconds and exposes uniform `introspect` + 3-tier safety-gated `act` operations across **23 built-in drivers + custom user drivers**.
+`tapy` is a single-binary (~1.8 MB), zero-dependency Rust sidecar that discovers nearby context & project tasks in milliseconds and exposes uniform `introspect` + 3-tier safety-gated `act` + deterministic workflow execution across **27 built-in drivers + custom user drivers**.
 
 ## Quick Orientation (Always Run First)
 
@@ -27,19 +27,26 @@ tapy clean "<rel_cache>" --dir <dir>         # Delete allowlisted cache only (re
 
 ```bash
 tapy inspect <uri-or-name> [--dir PATH]
-tapy act <uri-or-name> <action> [payload] [--dir PATH] [--non-interactive]
+tapy act <uri-or-name> <action> [payload] [--dry-run] [--dir PATH] [--non-interactive]
+tapy discover [--json] [--explain] [--dir PATH]
+tapy import <task-id|file-path> [name] [--dry-run] [--no-ai] [--refresh] [--global] [-y]
+tapy run [<name|task>|--list|--init NAME|--create "<desc>"] [--dry-run] [--rollback-on-fail] [--diagnose] [--var K=V] [-y]
 tapy watch <uri-or-name> [action] [payload] [--every 10s] [--on "<rule>"] [-y]
 tapy see "<question>" [--image PATH]
 tapy drivers [--create "<desc>" | --init NAME]
 ```
 
-### Supported Universal Target URIs (23 Built-In + Custom Drivers)
+### Supported Universal Target URIs (27 Built-In + Custom Drivers)
 * **Workspace (`workspace:///path`)** — `radar`, `dirty`, `find`, `bloat` (`read`), `clean` (`destructive`)
 * **Git (`git:///repo`)** — `status`, `diff`, `log`, `branches` (`read`), `add`/`commit`/`stash` (`mutate`), `reset`/`clean` (`destructive`)
 * **GitHub (`gh://[owner/repo]`)** — `prs`, `pr_view`, `pr_diff`, `runs`, `run_logs`, `issues` (`read`); `issue_create`, `pr_comment`, `run_rerun` (`mutate`); `pr_merge`, `pr_close`, `issue_close` (`destructive`)
 * **Project (`project://...`, `fs://...`)** — `list`, `read`, `scripts` (`read`), `run_script`, `write` (`mutate`, root-jailed)
 * **SQLite (`db://sqlite:///path.db`)** — `query` (`SELECT`/`PRAGMA` = `read` `-readonly`, `INSERT`/`UPDATE` = `mutate`, `DROP`/`DELETE` = `destructive`)
+* **DuckDB (`duckdb:///app.duckdb`)** — `tables`, `schema`, `summarize`, `SELECT` (`-readonly`)
 * **PostgreSQL (`postgres://...`)** — `tables`, `schema`, `query` (`SELECT` in read-only tx = `read`, `INSERT`/`UPDATE` = `mutate`, `DROP`/`DELETE` = `destructive`)
+* **MySQL / MariaDB (`mysql://...`)** — `tables`, `schema`, `SHOW`, `SELECT` (read-only tx)
+* **Deploy / Edge (`vercel://`, `fly://`, `cf://`)** — `status`, `ls`, `logs` (`read`); `deploy`, `scale`, `rollback` (`mutate`); `deploy --prod`, `destroy` (`destructive`)
+* **Tailscale (`tailscale://[peer]`)** — `status`, `peers`, `ip`, `netcheck`, `ping` (`read`); `up`, `set`, `exit-node` (`mutate`); `down`, `logout`, `funnel` (`destructive`)
 * **Redis (`redis://host[:port]`)** — pure-Rust RESP2: `PING`/`INFO`/`GET`/`KEYS`/`LRANGE` (`read`), `SET`/`LPUSH`/`PUBLISH` (`mutate`), `DEL`/`FLUSHALL` (`destructive`)
 * **MQTT (`mqtt://host[:port]`)** — pure-Rust MQTT v3.1.1: `ping`, `sub` (`read`), `pub` (`mutate`)
 * **Docker (`docker://[container]`)** — `ps`, `logs`, `stats`, `env` (redacted), `top` (`read`); `start`/`stop`/`restart`/`exec` (`mutate`); `rm`/`kill`/`prune` (`destructive`)
@@ -71,15 +78,32 @@ tapy --agent <name> "<prompt>"               # Run with specialist persona at ru
 tapy update [--check]                        # SHA-256 verified self-updater
 ```
 
-## MCP Server Mode (7 Tools)
+## Universal Task Discovery, Workflows & Compiler ($0 Tokens)
 
-Run `tapy mcp` over stdio JSON-RPC to expose `tapy_sniff`, `tapy_introspect`, `tapy_act`, `tapy_radar`, `tapy_find`, `tapy_bloat`, and `tapy_remember` (`destructive` actions are always blocked over MCP). Print copy-paste client config with:
+```bash
+tapy discover [--json] [--explain]                         # 4-kind offline discovery: Explicit, Native HTTP, CI Preview, Conventions
+tapy import <task|file> [name] [--dry-run] [--no-ai] [--refresh]  # Deterministic first ($0); redacted AI fallback + SHA-256 provenance
+tapy run <name|task> [--dry-run] [--rollback-on-fail] [--diagnose] [--var K=V] [-y]
+tapy run --create "<desc>" [--global] [-y]                 # AI workflow builder (sniffs real targets & validates TOML)
+```
+
+- Discovers `.vscode/tasks.json`, `.zed/tasks.json`, `Makefile`, `justfile`, `package.json`, `turbo.json`, `nx.json`/`project.json`, `deno.json(c)`, `Taskfile.yml`, `mise.toml`, `composer.json`, `Procfile`, `scripts/*.{sh,ps1,bat,cmd}`, static `*.http`/`*.rest`, `.github/workflows/*.yml`, `.gitlab-ci.yml`, and 11 build-system conventions (`Cargo.toml`, `go.mod`, `pom.xml`, `build.gradle`, `*.sln`/`*.csproj`, `pyproject.toml`/`uv`, `CMakeLists.txt`, `pubspec.yaml`, `Package.swift`, `mix.exs`, `Dockerfile`/`compose.yml`).
+- Workflows support `[import]` SHA-256 staleness warnings, `{{vars.*}}` / `{{prev}}` / `{{steps.<id>.output}}` / `{{env.VAR}}` / `{{root}}` piping, assertions, and Shadow Git auto-rollback.
+
+## MCP Server Mode (11 Tools + 3 Live Resources)
+
+Run `tapy mcp` over stdio JSON-RPC to expose:
+- **Core targets:** `tapy_sniff`, `tapy_introspect`, `tapy_act` (supports `dry_run: true`), `tapy_radar`, `tapy_find`, `tapy_bloat`, `tapy_remember`
+- **Agent workflow & safety net:** `tapy_checkpoint` (Shadow Git snapshots), `tapy_undo` (diff, numbered line inspection, and surgical `--pick`/`--lines` rollback), `tapy_audit` (filtered ledger + SHA-256 chain verify), and `tapy_run` (list discovered tasks + workflows, validated `save_toml` creation, dry-run, or execute with optional auto-rollback)
+- **Live MCP Resources (`resources/list`, `resources/read`):** `tapy://context`, `tapy://memory`, `tapy://audit/recent`
+
+Destructive actions are always blocked over MCP, and both `~/.tapy/policy.toml` and repo-local `.tapy.toml` (monotonic stricter-only) are enforced uniformly. Print copy-paste client config with:
 
 ```bash
 tapy skill --mcp-config
 ```
 
 ## Safety Rules
-* Always run `tapy --prompt` or `tapy inspect` before mutating a target.
+* Always run `tapy --prompt`, `tapy discover`, `tapy inspect`, or `--dry-run` before mutating a target.
 * Never pass `--allow-destructive` without explicit human confirmation.
 * For `tapy clean`, always run `tapy bloat` first and confirm exact paths with the user.

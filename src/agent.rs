@@ -2,8 +2,8 @@ use std::collections::HashSet;
 use std::io::{self, Write};
 use std::path::Path;
 
-use crate::drivers::{ActionRequest, DriverRegistry, SafetyPolicy};
-use crate::json::extract_json_object;
+use crate::drivers::{ActionRequest, DriverRegistry, SafetyPolicy, SafetyTier};
+use crate::json::{extract_json_object, JsonValue};
 use crate::llm::{
     classify_prompt_intent, complete_with_fallback, ChatMessage, LlmBackend, TaskIntent,
 };
@@ -200,12 +200,88 @@ pub fn run_turn(
                     payload,
                 };
                 eprintln!("\x1b[2m  ↳ [act]  {uri} -> {action}\x1b[0m");
-                let obs = match registry.execute(&req, policy) {
+                let obs = match registry.execute_in(&req, policy, Some(root_path)) {
                     Ok(res) => format!(
                         "ACTION RESULT (ok={}, tier={}):\n{}",
                         res.ok, res.tier, res.output
                     ),
                     Err(e) => format!("ACTION ERROR: {e}"),
+                };
+                observations.push(obs.clone());
+                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
+            }
+            "batch" => {
+                let calls = cmd
+                    .get("calls")
+                    .and_then(|v| v.as_array())
+                    .map(|s| s.to_vec())
+                    .unwrap_or_default();
+                if calls.is_empty() {
+                    duplicate_streak += 1;
+                    if duplicate_streak >= 2 {
+                        break;
+                    }
+                    history.push(ChatMessage::user(
+                        "Empty 'batch' calls array. Pass {\"tool\":\"batch\",\"calls\":[...]} or return {\"tool\":\"final\",\"answer\":\"...\"}.",
+                    ));
+                    continue;
+                }
+                duplicate_streak = 0;
+                let obs = execute_batch_calls(
+                    ctx,
+                    root_path,
+                    registry,
+                    policy,
+                    &calls,
+                    &mut seen_calls,
+                );
+                observations.push(obs.clone());
+                history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
+            }
+            "create_workflow" => {
+                duplicate_streak = 0;
+                let wf_name = cmd.get_str("name").unwrap_or("workflow").trim();
+                let wf_toml = cmd.get_str("toml").unwrap_or("").trim();
+                let is_global = matches!(cmd.get("global"), Some(JsonValue::Bool(true)));
+                let obs = if wf_toml.is_empty() {
+                    "WORKFLOW ERROR: missing required 'toml' string.".to_string()
+                } else {
+                    match crate::workflow::parse_workflow_toml(wf_toml, None) {
+                        Err(e) => format!("WORKFLOW VALIDATION ERROR: {e}. Fix the TOML and retry."),
+                        Ok(spec) => {
+                            let req = ActionRequest {
+                                uri: format!("workflow://{wf_name}"),
+                                action: "create_workflow".into(),
+                                payload: format!(
+                                    "{} step(s){}",
+                                    spec.steps.len(),
+                                    if is_global { " (global)" } else { " (project)" }
+                                ),
+                            };
+                            eprintln!("\x1b[2m  ↳ [wf]   create_workflow '{wf_name}' ({} step(s))\x1b[0m", spec.steps.len());
+                            match policy.approve(SafetyTier::Mutate, &req) {
+                                Ok(true) => match crate::workflow::save_workflow_toml_in(
+                                    &crate::memory::tapy_home(),
+                                    root_path,
+                                    wf_name,
+                                    wf_toml,
+                                    is_global,
+                                ) {
+                                    Ok((path, _)) => {
+                                        let slug = crate::workflow::sanitize_workflow_slug(wf_name)
+                                            .unwrap_or_else(|_| wf_name.to_string());
+                                        format!(
+                                            "Saved validated workflow to {}.\nRun with: tapy run {slug} --dry-run  or  tapy run {slug}",
+                                            path.display()
+                                        )
+                                    }
+                                    Err(e) => format!("WORKFLOW SAVE ERROR: {e}"),
+                                },
+                                Ok(false) => "Workflow creation cancelled by user safety gate.".into(),
+                                Err(e) => format!("WORKFLOW BLOCKED: {e}"),
+                            }
+                        }
+                    }
                 };
                 observations.push(obs.clone());
                 history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
@@ -216,7 +292,7 @@ pub fn run_turn(
                     break;
                 }
                 history.push(ChatMessage::user(format!(
-                    "Unknown tool '{other}'. Respond using JSON with tool = 'introspect', 'act', 'remember', or 'final'."
+                    "Unknown tool '{other}'. Respond using JSON with tool = 'introspect', 'act', 'batch', 'create_workflow', 'remember', or 'final'."
                 )));
             }
         }
@@ -267,7 +343,9 @@ pub fn run_chat_repl(
         ctx.targets.len(),
         ctx.total_elapsed.as_secs_f64() * 1000.0
     );
-    println!("\x1b[2mCommands: /targets · /memory · /resniff · /quit\x1b[0m\n");
+    println!(
+        "\x1b[2mCommands: /targets · /memory · /resniff · /checkpoint [msg] · /diff · /undo · /audit · /run [wf] · /quit\x1b[0m\n"
+    );
 
     let stdin = io::stdin();
     loop {
@@ -285,32 +363,11 @@ pub fn run_chat_repl(
         if input.is_empty() {
             continue;
         }
-        match input {
-            "/quit" | "/exit" | "exit" | "quit" => break,
-            "/targets" => {
-                println!("{}", ctx.to_prompt_context());
-                continue;
+        if handle_chat_slash_command(input, root, &mut ctx, &mut history, policy) {
+            if matches!(input, "/quit" | "/exit" | "exit" | "quit") {
+                break;
             }
-            "/memory" => {
-                let mem = format_memory_for_prompt(Path::new(&ctx.root));
-                if mem.is_empty() {
-                    println!("No saved project memory yet. Use `tapy remember \"...\"`.\n");
-                } else {
-                    println!("{mem}");
-                }
-                continue;
-            }
-            "/resniff" => {
-                ctx = sniff_all(root, SniffOptions::default());
-                history.clear();
-                println!(
-                    "\x1b[2mResniffed {} target(s) in {:.1}ms.\x1b[0m\n",
-                    ctx.targets.len(),
-                    ctx.total_elapsed.as_secs_f64() * 1000.0
-                );
-                continue;
-            }
-            _ => {}
+            continue;
         }
 
         match run_turn(
@@ -533,13 +590,384 @@ fn build_system_prompt(
          {context}{mem_section}{persona_section}{custom_section}\n\
          RELEVANT DRIVERS:\n\
          {relevant_hints}\n\
-         ALL 23 BUILT-IN SCHEMES: workspace://, git://, gh://, project://, db://sqlite://, postgres://, redis://, mqtt://, docker://, k8s://, aws://, ssh://, proc://, net://, file://, apple://, http://, app://, cdp://, sys://macos, serial://, mcp://, cli://\n\
+         ALL 27 BUILT-IN SCHEMES: workspace://, git://, gh://, project://, db://sqlite://, duckdb://, postgres://, mysql://, redis://, mqtt://, docker://, k8s://, aws://, vercel://, fly://, cf://, tailscale://, ssh://, proc://, net://, file://, apple://, http://, app://, cdp://, sys://macos, serial://, mcp://, cli://\n\
          RULES (respond with ONE JSON object only):\n\
          - Inspect first if needed: {{\"tool\":\"introspect\",\"uri\":\"<URI>\"}}\n\
          - Act: {{\"tool\":\"act\",\"uri\":\"<URI>\",\"action\":\"<act>\",\"payload\":\"<arg>\"}}\n\
+         - Parallel multi-target reads (runs concurrently in 1 turn!): {{\"tool\":\"batch\",\"calls\":[{{\"tool\":\"act\",\"uri\":\"...\",\"action\":\"...\",\"payload\":\"...\"}},...]}}\n\
+         - Create reusable workflow (.tapy/workflows/<name>.toml): {{\"tool\":\"create_workflow\",\"name\":\"<slug>\",\"toml\":\"<valid workflow TOML>\",\"global\":false}}\n\
          - Save explicit memory: {{\"tool\":\"remember\",\"scope\":\"project|global\",\"note\":\"<concise fact>\"}}\n\
          - Final answer: {{\"tool\":\"final\",\"answer\":\"<concise answer>\"}} (optionally add short \"learn_user\", \"learn_project\", or <=12-word \"summary\" ONLY when a genuinely reusable fact/preference appeared).\n\
-         - Be decisive (1-2 tool calls max); never fabricate real state or repeat the same call.{browser_tip}",
+         - Be decisive (1-2 tool calls max; prefer `batch` when reading 2+ targets); never fabricate real state or repeat the same call.{browser_tip}",
         context = ctx.to_prompt_context(),
     )
+}
+
+#[derive(Debug, Clone)]
+enum BatchSpec {
+    Introspect {
+        idx: usize,
+        uri: String,
+    },
+    ReadAct {
+        idx: usize,
+        req: ActionRequest,
+    },
+    GatedAct {
+        idx: usize,
+        req: ActionRequest,
+    },
+    Skipped {
+        idx: usize,
+        note: String,
+    },
+}
+
+/// Executes a batch of tool calls from the ReAct loop:
+/// - All `introspect` and `SafetyTier::Read` actions execute concurrently via `std::thread::scope`.
+/// - Any `Mutate`/`Destructive` actions execute safely sequentially through the safety gate.
+/// - Outputs are reassembled in exact original call order.
+pub fn execute_batch_calls(
+    ctx: &ContextMap,
+    root_path: &Path,
+    registry: &DriverRegistry,
+    policy: SafetyPolicy,
+    calls: &[JsonValue],
+    seen_calls: &mut HashSet<String>,
+) -> String {
+    const MAX_BATCH: usize = 6;
+    let slice = &calls[..calls.len().min(MAX_BATCH)];
+    let mut read_specs: Vec<BatchSpec> = Vec::new();
+    let mut gated_specs: Vec<BatchSpec> = Vec::new();
+    let mut skipped_specs: Vec<BatchSpec> = Vec::new();
+
+    for (idx, call) in slice.iter().enumerate() {
+        let kind = call.get_str("tool").unwrap_or("act");
+        let raw_uri = call.get_str("uri").unwrap_or("");
+        let uri = ctx.resolve_uri(raw_uri);
+        match kind {
+            "introspect" => {
+                let sig = format!("introspect|{uri}");
+                if !seen_calls.insert(sig) {
+                    skipped_specs.push(BatchSpec::Skipped {
+                        idx,
+                        note: format!("SKIPPED duplicate introspect {uri}"),
+                    });
+                } else {
+                    read_specs.push(BatchSpec::Introspect { idx, uri });
+                }
+            }
+            "act" => {
+                let action = call.get_str("action").unwrap_or("").to_string();
+                let payload = call.get_str("payload").unwrap_or("").to_string();
+                let sig = format!("act|{uri}|{action}|{payload}");
+                if !seen_calls.insert(sig) {
+                    skipped_specs.push(BatchSpec::Skipped {
+                        idx,
+                        note: format!("SKIPPED duplicate act {uri} -> {action}"),
+                    });
+                    continue;
+                }
+                let req = ActionRequest {
+                    uri: uri.clone(),
+                    action,
+                    payload,
+                };
+                let is_read = registry
+                    .find(&uri)
+                    .map(|d| d.classify_safety(&req) == SafetyTier::Read)
+                    .unwrap_or(false);
+                if is_read {
+                    read_specs.push(BatchSpec::ReadAct { idx, req });
+                } else {
+                    gated_specs.push(BatchSpec::GatedAct { idx, req });
+                }
+            }
+            other => {
+                skipped_specs.push(BatchSpec::Skipped {
+                    idx,
+                    note: format!("Unsupported batch tool '{other}' (use 'introspect' or 'act')"),
+                });
+            }
+        }
+    }
+
+    if !read_specs.is_empty() {
+        eprintln!(
+            "\x1b[2m  ↳ [batch] running {} read-only call(s) in parallel…\x1b[0m",
+            read_specs.len()
+        );
+    }
+
+    let mut ordered: Vec<(usize, String)> = Vec::with_capacity(slice.len());
+    for sk in skipped_specs {
+        if let BatchSpec::Skipped { idx, note } = sk {
+            ordered.push((idx, note));
+        }
+    }
+
+    // Run all read-only calls concurrently with scoped threads (zero extra dependencies).
+    let read_results: Vec<(usize, String)> = std::thread::scope(|s| {
+        let handles: Vec<_> = read_specs
+            .into_iter()
+            .map(|spec| {
+                s.spawn(move || match spec {
+                    BatchSpec::Introspect { idx, uri } => {
+                        let body = match registry.introspect(&uri) {
+                            Ok(info) => info.format_for_llm(),
+                            Err(e) => format!("INTROSPECT ERROR for {uri}: {e}"),
+                        };
+                        (idx, format!("[introspect {uri}]\n{body}"))
+                    }
+                    BatchSpec::ReadAct { idx, req } => {
+                        let body = match registry.execute_in(&req, policy, Some(root_path)) {
+                            Ok(res) => format!(
+                                "ACTION RESULT (ok={}, tier={}):\n{}",
+                                res.ok, res.tier, res.output
+                            ),
+                            Err(e) => format!("ACTION ERROR: {e}"),
+                        };
+                        (idx, format!("[act {} -> {}]\n{body}", req.uri, req.action))
+                    }
+                    _ => (0, String::new()),
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .filter_map(|h| h.join().ok())
+            .collect()
+    });
+    ordered.extend(read_results);
+
+    // Run any state-changing calls sequentially so interactive confirmations never race.
+    for spec in gated_specs {
+        if let BatchSpec::GatedAct { idx, req } = spec {
+            eprintln!("\x1b[2m  ↳ [act]  {} -> {}\x1b[0m", req.uri, req.action);
+            let body = match registry.execute_in(&req, policy, Some(root_path)) {
+                Ok(res) => format!(
+                    "ACTION RESULT (ok={}, tier={}):\n{}",
+                    res.ok, res.tier, res.output
+                ),
+                Err(e) => format!("ACTION ERROR: {e}"),
+            };
+            ordered.push((idx, format!("[act {} -> {}]\n{body}", req.uri, req.action)));
+        }
+    }
+
+    ordered.sort_by_key(|(idx, _)| *idx);
+    let total = ordered.len();
+    ordered
+        .into_iter()
+        .enumerate()
+        .map(|(n, (_, text))| format!("--- Batch [{}/{}] ---\n{text}", n + 1, total))
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
+fn handle_chat_slash_command(
+    input: &str,
+    root: &Path,
+    ctx: &mut ContextMap,
+    history: &mut Vec<ChatMessage>,
+    policy: SafetyPolicy,
+) -> bool {
+    let project_root = Path::new(&ctx.root);
+    match input {
+        "/quit" | "/exit" | "exit" | "quit" => return true,
+        "/targets" => {
+            println!("{}", ctx.to_prompt_context());
+            return true;
+        }
+        "/memory" => {
+            let mem = format_memory_for_prompt(project_root);
+            if mem.is_empty() {
+                println!("No saved project memory yet. Use `tapy remember \"...\"`.\n");
+            } else {
+                println!("{mem}");
+            }
+            return true;
+        }
+        "/resniff" => {
+            *ctx = sniff_all(root, SniffOptions::default());
+            history.clear();
+            println!(
+                "\x1b[2mResniffed {} target(s) in {:.1}ms.\x1b[0m\n",
+                ctx.targets.len(),
+                ctx.total_elapsed.as_secs_f64() * 1000.0
+            );
+            return true;
+        }
+        _ => {}
+    }
+
+    if let Some(rest) = input.strip_prefix("/checkpoint") {
+        let msg = rest.trim();
+        let label = if msg.is_empty() {
+            "chat checkpoint"
+        } else {
+            msg
+        };
+        let home = crate::memory::tapy_home();
+        match crate::shadow::create_checkpoint_in(&home, project_root, label, "chat") {
+            Ok(Some(c)) => println!(
+                "\x1b[1;32m✓\x1b[0m Saved Shadow Git checkpoint \x1b[1m{}\x1b[0m (\"{}\")\n",
+                c.short_sha, c.message
+            ),
+            Ok(None) => println!("\x1b[2mNo changes since last checkpoint.\x1b[0m\n"),
+            Err(e) => eprintln!("\x1b[1;31merror:\x1b[0m {e}\n"),
+        }
+        return true;
+    }
+
+    if let Some(rest) = input.strip_prefix("/diff") {
+        let home = crate::memory::tapy_home();
+        let filter_path = rest.trim();
+        let file_buf = if filter_path.is_empty() {
+            None
+        } else {
+            let p = std::path::PathBuf::from(filter_path);
+            Some(if p.is_absolute() {
+                p
+            } else {
+                project_root.join(p)
+            })
+        };
+        match crate::shadow::shadow_diff_in(&home, project_root, None, file_buf.as_deref()) {
+            Ok(diff) if diff.trim().is_empty() => {
+                println!("\x1b[2mNo changes since last checkpoint.\x1b[0m\n")
+            }
+            Ok(diff) => println!("{diff}\n"),
+            Err(e) => eprintln!("\x1b[1;31merror:\x1b[0m {e}\n"),
+        }
+        return true;
+    }
+
+    if input == "/undo" || input.starts_with("/undo ") {
+        let home = crate::memory::tapy_home();
+        let commits = crate::shadow::shadow_log_in(&home, project_root, 6);
+        let snaps = crate::audit::list_undo_snapshots();
+        println!("\x1b[1;36mUndo Timeline\x1b[0m ({}):", project_root.display());
+        for c in &commits {
+            println!("  \x1b[33m{}\x1b[0m  {}", c.short_sha, c.message);
+        }
+        for s in snaps.iter().take(5) {
+            println!("  \x1b[36m{}\x1b[0m  [{}] {}", s.id, s.storage, s.label);
+        }
+        println!("\x1b[2mTip: run `tapy undo` or `tapy undo <file> -p` to restore.\x1b[0m\n");
+        return true;
+    }
+
+    if let Some(rest) = input.strip_prefix("/audit") {
+        let limit = rest.trim().parse::<usize>().unwrap_or(10).clamp(1, 50);
+        let entries = crate::audit::read_audit_entries();
+        let start = entries.len().saturating_sub(limit);
+        for e in &entries[start..] {
+            println!("  {}", crate::audit::format_audit_line(e));
+        }
+        if entries.is_empty() {
+            println!("  \x1b[2m(no audit entries yet)\x1b[0m");
+        }
+        println!();
+        return true;
+    }
+
+    if let Some(rest) = input.strip_prefix("/run") {
+        let name = rest.trim();
+        if let Some(create_rest) = name
+            .strip_prefix("--create")
+            .or_else(|| name.strip_prefix("create"))
+        {
+            match crate::workflow::run_ai_workflow_builder(
+                project_root,
+                create_rest.trim(),
+                false,
+                policy.auto_approve_mutate,
+            ) {
+                Ok(_) => println!(),
+                Err(e) => eprintln!("\x1b[1;31merror:\x1b[0m {e}\n"),
+            }
+            return true;
+        }
+        if name.is_empty() {
+            let wfs = crate::workflow::list_workflows(project_root);
+            let ext = crate::taskfiles::discover_external_tasks(project_root);
+            if wfs.is_empty() && ext.is_empty() {
+                println!(
+                    "No workflows or project tasks found. Create one with `/run --create <desc>` or `tapy run --init deploy-check`.\n"
+                );
+            } else {
+                for (wname, desc, _, scope) in wfs {
+                    println!("  [{scope}] {wname} — {desc}");
+                }
+                for t in ext.iter().take(25) {
+                    println!("  [{}] {} — {}", t.source, t.qualified, t.description);
+                }
+                println!();
+            }
+            return true;
+        }
+        match crate::workflow::resolve_any_workflow(name, project_root).and_then(|spec| {
+            let opts = crate::workflow::WorkflowRunOptions::default();
+            crate::workflow::execute_workflow(&spec, project_root, policy, &opts)
+        }) {
+            Ok(report) => println!("{}\n", report.format_text()),
+            Err(e) => eprintln!("\x1b[1;31merror:\x1b[0m {e}\n"),
+        }
+        return true;
+    }
+
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::json::parse_json;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn execute_batch_calls_runs_parallel_reads_and_preserves_order() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("tapy_batch_{nanos}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f1 = dir.join("a.txt");
+        let f2 = dir.join("b.txt");
+        std::fs::write(&f1, "alpha-content\n").unwrap();
+        std::fs::write(&f2, "beta-content\n").unwrap();
+
+        let ctx = sniff_all(&dir, SniffOptions::default());
+        let reg = DriverRegistry::default();
+        let policy = SafetyPolicy {
+            auto_approve_mutate: false,
+            allow_destructive: false,
+            non_interactive: true,
+        };
+        let raw_calls = format!(
+            r#"[
+              {{"tool":"act","uri":"file://{}","action":"head","payload":"5"}},
+              {{"tool":"act","uri":"file://{}","action":"head","payload":"5"}},
+              {{"tool":"act","uri":"file://{}","action":"append","payload":"nope"}}
+            ]"#,
+            f1.display().to_string().replace('\\', "\\\\"),
+            f2.display().to_string().replace('\\', "\\\\"),
+            f1.display().to_string().replace('\\', "\\\\"),
+        );
+        let calls = parse_json(&raw_calls).unwrap().as_array().unwrap().to_vec();
+        let mut seen = HashSet::new();
+        let out = execute_batch_calls(&ctx, &dir, &reg, policy, &calls, &mut seen);
+
+        let pos_a = out.find("alpha-content").expect("should contain a.txt output");
+        let pos_b = out.find("beta-content").expect("should contain b.txt output");
+        assert!(pos_a < pos_b, "batch output must preserve original call order");
+        assert!(
+            out.contains("ACTION ERROR") && out.contains("Blocked MUTATE"),
+            "non-read call inside batch must remain safety-gated"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

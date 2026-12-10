@@ -96,6 +96,93 @@ pub fn load_policy(custom_path: Option<&Path>) -> TapPolicy {
     parse_policy_toml(&raw)
 }
 
+/// Loads global `~/.tapy/policy.toml` and layers any project-local `.tapy.toml` or `.tapy-policy.toml`
+/// in a strictly monotonic (stricter-only) way: a repo can add `protected_paths`, `block_patterns`,
+/// `block_tools`, or enable `block_mutate = true`, but can NEVER weaken global protections or add `allow_tools`.
+pub fn load_effective_policy(project_dir: Option<&Path>) -> TapPolicy {
+    let mut pol = load_policy(None);
+    let Some(dir) = project_dir else {
+        return pol;
+    };
+    let resolved_root = crate::context::resolve_context(dir).root;
+    let mut candidates = vec![
+        resolved_root.join(".tapy.toml"),
+        resolved_root.join(".tapy-policy.toml"),
+    ];
+    if dir != resolved_root {
+        candidates.push(dir.join(".tapy.toml"));
+        candidates.push(dir.join(".tapy-policy.toml"));
+    }
+    for cand in candidates {
+        if let Ok(raw) = fs::read_to_string(&cand) {
+            merge_project_policy_toml(&mut pol, &raw);
+        }
+    }
+    pol
+}
+
+pub fn merge_project_policy_toml(base: &mut TapPolicy, raw: &str) {
+    let mut section = String::new();
+    for raw_line in raw.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            section = line[1..line.len() - 1].trim().to_ascii_lowercase();
+            continue;
+        }
+        if !section.is_empty() && section != "policy" {
+            continue;
+        }
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
+        let key = k.trim();
+        let val = v.trim();
+        match key {
+            "block_destructive" if val.eq_ignore_ascii_case("true") => {
+                base.block_destructive = true;
+            }
+            "block_mutate" if val.eq_ignore_ascii_case("true") => {
+                base.block_mutate = true;
+            }
+            "redact_responses" if val.eq_ignore_ascii_case("true") => {
+                base.redact_responses = true;
+            }
+            "block_patterns" => {
+                if let Some(arr) = parse_toml_string_array(val) {
+                    for item in arr {
+                        if !base.block_patterns.contains(&item) {
+                            base.block_patterns.push(item);
+                        }
+                    }
+                }
+            }
+            "protected_paths" => {
+                if let Some(arr) = parse_toml_string_array(val) {
+                    for item in arr {
+                        if !base.protected_paths.contains(&item) {
+                            base.protected_paths.push(item);
+                        }
+                    }
+                }
+            }
+            "block_tools" => {
+                if let Some(arr) = parse_toml_string_array(val) {
+                    for item in arr {
+                        if !base.block_tools.contains(&item) {
+                            base.block_tools.push(item);
+                        }
+                    }
+                }
+            }
+            // Deliberately ignore `allow_tools` and `= false` overrides from repo-local files.
+            _ => {}
+        }
+    }
+}
+
 pub fn parse_policy_toml(raw: &str) -> TapPolicy {
     let mut pol = TapPolicy::default();
     for raw_line in raw.lines() {

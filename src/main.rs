@@ -16,10 +16,12 @@ mod shadow;
 mod sniffers;
 mod spinner;
 mod tap;
+mod taskfiles;
 mod update;
 mod vision;
 mod voice;
 mod watch;
+mod workflow;
 mod workspace;
 
 use std::env;
@@ -78,6 +80,9 @@ fn main() {
         Some("clean") => run_clean(&args[1..]),
         Some("inspect") => run_inspect(&args[1..]),
         Some("act") => run_act(&args[1..]),
+        Some("discover") => workflow::run_discover_cmd(&args[1..]),
+        Some("import") => workflow::run_import_cmd(&args[1..]),
+        Some("run") | Some("workflow") | Some("workflows") => workflow::run_workflow_cmd(&args[1..]),
         Some("ask") => run_ask(&args[1..]),
         Some("chat") => run_chat(&args[1..]),
         Some("watch") => run_watch_cmd(&args[1..]),
@@ -751,6 +756,7 @@ fn run_act(args: &[String]) {
     let mut policy = SafetyPolicy::default();
     let mut positional = Vec::new();
     let mut dir_override: Option<PathBuf> = None;
+    let mut dry_run = false;
 
     let mut i = 0;
     while i < args.len() {
@@ -761,6 +767,7 @@ fn run_act(args: &[String]) {
                 policy.allow_destructive = true;
             }
             "--non-interactive" => policy.non_interactive = true,
+            "--dry-run" => dry_run = true,
             "--dir" => {
                 i += 1;
                 if let Some(d) = args.get(i) {
@@ -773,7 +780,9 @@ fn run_act(args: &[String]) {
     }
 
     if positional.len() < 2 {
-        eprintln!("Usage: tapy act <uri-or-name> <action> [payload...] [--yes] [--non-interactive]");
+        eprintln!(
+            "Usage: tapy act <uri-or-name> <action> [payload...] [--dry-run] [--yes] [--non-interactive]"
+        );
         std::process::exit(1);
     }
 
@@ -794,7 +803,23 @@ fn run_act(args: &[String]) {
         payload,
     };
 
-    match registry.execute(&req, policy) {
+    if dry_run {
+        match registry.preview(&req, policy, Some(&root)) {
+            Ok(prev) => {
+                println!("{}", prev.format_text());
+                if !prev.policy_allowed {
+                    std::process::exit(1);
+                }
+            }
+            Err(err) => {
+                eprintln!("\x1b[1;31merror:\x1b[0m {err}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    match registry.execute_in(&req, policy, Some(&root)) {
         Ok(res) => {
             eprintln!("\x1b[2m[tier:{} ok:{}]\x1b[0m", res.tier, res.ok);
             println!("{}", res.output);
@@ -1384,7 +1409,10 @@ USAGE:
   tapy bloat [DIR] [--top N]           Rank reclaimable node_modules/target/.venv disk usage
   tapy clean <rel_cache> [--dir DIR]   Safely remove an allowlisted cache dir (requires CONFIRM)
   tapy inspect <uri|name> [--dir DIR]  Lazily bind a target driver & introspect capabilities
-  tapy act <uri|name> <action> [body]  Execute an action through the 3-tier safety gate
+  tapy act <uri|name> <action> [body]  Execute (or --dry-run preview) an action through the 3-tier safety gate
+  tapy discover [--json|--explain] [--dir DIR]   Discover declared tasks, native HTTP, CI previews & build conventions ($0 tokens)
+  tapy import <task|file> [name] [--dry-run|--no-ai|--refresh] Compile any task/config into a fingerprinted .tapy/workflows/*.toml
+  tapy run [<name|task>|--list|--init NAME|--create \"<desc>\"] [--dry-run|--rollback-on-fail|--diagnose] Run workflows & tasks
   tapy drivers [search|install|remove|update|--create|--init] Manage built-in + Git-verified TOML drivers
   tapy demo [list|inspect <name>|<name> [-y]]                 Run or inspect SHA-256 verified live demos & recipes
   tapy \"<natural language>\"            One-shot agent: auto-sniff, lazily bind, and answer

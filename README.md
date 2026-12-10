@@ -6,7 +6,7 @@
 
 ### **Tap into anything. Talk to it.**
 
-**One ~1.3 MB, zero-dependency Rust binary** that auto-sniffs your machine in `~13 ms`, connects your AI brains to **27+ local, cloud, database, container, browser, macOS, hardware, and custom targets**, and **wiretaps** MCP servers, coding agents, HTTP APIs, and Redis with a compiled 3-tier safety gate, SHA-256 audit log, and 1-command undo.
+**One ~1.8 MB, zero-dependency Rust binary** that auto-sniffs your machine in `~13 ms`, connects your AI brains to **27+ local, cloud, database, container, browser, macOS, hardware, and custom targets**, and **wiretaps** MCP servers, coding agents, HTTP APIs, and Redis with a compiled 3-tier safety gate, SHA-256 audit log, and 1-command undo.
 
 <p>
   <a href="https://github.com/UmairBaig8/tapy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/UmairBaig8/tapy/ci.yml?branch=main&style=flat-square&label=CI&labelColor=14161D&color=34D399" alt="CI" /></a>
@@ -24,7 +24,8 @@
   <a href="https://dev.to/umairbaig8/zero-external-crates-building-a-12-mb-23-driver-ai-sidecar-in-pure-rust-std-6dj"><strong>Architecture Deep Dive</strong></a> ·
   <a href="#install-zero-prerequisites">Install</a> ·
   <a href="#universal-wiretap-audit--undo-tapy-tap">Wiretap &amp; Undo</a> ·
-  <a href="#complete-cli-reference-25-commands">CLI Reference</a> ·
+  <a href="#universal-workflow-compiler--zero-token-discovery-tapy-discover--import--run">Workflows</a> ·
+  <a href="#complete-cli-reference-31-commands">CLI Reference</a> ·
   <a href="#built-in-universal-drivers-27--custom">27+ Drivers</a> ·
   <a href="#security--3-tier-safety-gate">Safety</a> ·
   <a href="./CONTRIBUTING.md">Contributing</a>
@@ -40,7 +41,7 @@
 
 <br />
 
-| `0` Cargo Crates | `~1.3 MB` Binary | `~13 ms` Sniff (`$0`) | `0 ms` Wiretap Gate | `~150` Token Memory | `27+` Drivers + Custom |
+| `0` Cargo Crates | `~1.8 MB` Binary | `~13 ms` Sniff (`$0`) | `0 ms` Wiretap Gate | `~150` Token Memory | `27+` Drivers + Custom |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | Pure Rust `std` only | Instant cold starts | 7 parallel sniffers (warm) | MCP, Agents, HTTP & Redis | Top-K distilled recall | Built-in + TOML AI builder |
 
@@ -88,7 +89,7 @@ Every demo below is **SHA-256 verified from Git** and runnable live on your own 
 
 ### Zero-Playwright Browser Stress Tests (`cdp://` Live Web Games)
 > [!NOTE]
-> **What do the game demos actually show?** Not a "game bot" — they are visual stress tests proving `tapy`'s built-in pure-Rust `cdp://` engine drives live DOM, React transitions, mouse left/right clicks, and 60 Hz canvas UIs from a **1.6 MB binary with 0 Playwright and 0 Node**.
+> **What do the game demos actually show?** Not a "game bot" — they are visual stress tests proving `tapy`'s built-in pure-Rust `cdp://` engine drives live DOM, React transitions, mouse left/right clicks, and 60 Hz canvas UIs from a **1.8 MB binary with 0 Playwright and 0 Node**.
 
 | Demo | Watch (1080p) | Run Live (Visible Chrome) | Real-World Pattern |
 | :--- | :--- | :--- | :--- |
@@ -106,7 +107,7 @@ Most AI agent frameworks require a Python `venv` or `node_modules` tree, a pile 
 
 | Capability | `tapy` (Rust) | Typical Python / JS Agents | Standalone MCP Servers |
 | :--- | :--- | :--- | :--- |
-| **Install & Footprint** | **Single ~1.2 MB binary, `0` crates** | `venv` / `node_modules` (100–500 MB+) | Dozens of separate runtimes & JSON configs |
+| **Install & Footprint** | **Single ~1.8 MB binary, `0` crates** | `venv` / `node_modules` (100–500 MB+) | Dozens of separate runtimes & JSON configs |
 | **Context Discovery** | **`~13 ms` warm, `$0` tokens** (7 parallel sniffers) | Slow startup, burns tokens probing | Manual per-server wiring |
 | **API Key Friction** | **Zero** — uses Apple Intelligence, `agy`, `claude`, `codex`, `gemini`, `ollama`, or keys | Mandatory paid API keys | Depends on host client |
 | **Multi-Brain Routing** | **Built-in 3-lane router + auto-failover** (`quick`, `coding`, `vision`) | Single model for everything | N/A |
@@ -227,6 +228,33 @@ tapy undo --diff                      # Unified git diff of all changes since la
 tapy undo --gc                        # Pack ~/.tapy/shadows/*.git & undo.git via native `git gc` + prune CoW clones
 ```
 
+### Universal Workflow Compiler & Zero-Token Discovery (`tapy discover` · `import` · `run`)
+Discover existing project tasks offline at `$0` tokens, compile unknown config files once into fingerprinted workflows, and execute deterministically through `tapy`'s unified safety gate & Shadow Git rollback:
+
+```bash
+# 1. Zero-token offline discovery across 4 honest kinds: Explicit, Native HTTP, CI Preview & Conventions
+tapy discover                                  # Grouped: Declared -> CI Previews -> Build Conventions
+tapy discover --explain                        # Show source files, readiness badges & skipped-directive diagnostics
+tapy discover --json                           # Machine-readable JSON for coding agents
+
+# 2. Run any discovered task OR .tapy/workflows/*.toml directly ($0 tokens)
+tapy run vscode:build --dry-run                # Preview driver, SafetyTier, policy & undo backend without running
+tapy run cargo:test -y --diagnose              # $0 tokens on pass; AI diagnoses ONLY if a step fails
+tapy run deploy-check --rollback-on-fail       # Auto Shadow Git checkpoint + automatic rollback on assertion failure
+tapy run --create "verify git, tests & api"    # AI workflow builder (sniffs real project targets & validates TOML)
+
+# 3. Universal Compiler: deterministic first ($0 tokens), security-hardened AI fallback for arbitrary files
+tapy import gha:ci --dry-run                   # Deterministic compile with [import] SHA-256 provenance
+tapy import ./Jenkinsfile --dry-run            # AI fallback: redacts secrets, fences prompt injection, checks grounding
+tapy import ci --refresh                       # Recompile when [import] SHA-256 drift warning fires
+```
+
+- **4-Kind Bounded Discovery (zero recursive walks):**
+  - **Explicit (`[explicit]`):** `.vscode/tasks.json` (JSONC + `dependsOn`), `.zed/tasks.json`, `Makefile`, `justfile`, `package.json`, `turbo.json` (`turbo run`), `nx.json` + depth-2 `project.json`, `deno.json(c)`, `Taskfile.yml`, `mise.toml` + `mise-tasks/`, `composer.json`, `Procfile`, `scripts/*.{sh,ps1,bat,cmd}`, `.cargo/config.toml` `[alias]`, `CMakePresets.json`, `pyproject.toml` (`poe`/`pdm`/`hatch`/`rye`).
+  - **Native HTTP (`[native]`):** Static subset of `*.http` / `*.rest` files (root, `http/`, `requests/`) mapped directly to `tapy`'s built-in `http://` driver with `required_vars` detection.
+  - **CI Local Previews (`[ci]`):** `.github/workflows/*.yml` and `.gitlab-ci.yml` tagged `[preview-only]` with explicit counts of skipped `uses:`, `matrix:`, `include:`, or `extends:` directives.
+  - **Build Conventions (`[convention]`):** Rust (`Cargo.toml`), Go (`go.mod`), Maven (`pom.xml` / `./mvnw`), Gradle (`build.gradle(.kts)` / `./gradlew`), .NET (`*.sln`/`*.csproj`), Python (`uv`/`pytest`), CMake (`CMakeLists.txt`), Flutter/Dart (`pubspec.yaml`), Swift (`Package.swift`), Elixir (`mix.exs`), Docker/Compose (`Dockerfile`, `compose.yml`). Declared tasks always take precedence over conventions.
+
 ### Continuous Reactive Watch, Screen Vision & Voice
 - **`tapy watch`:** Polls any Read-tier target (`http://`, `docker://`, `k8s://`, `aws://`, `postgres://`, `redis://`, `mqtt://`, `file://`, `custom://`) at your interval. Spends **$0 tokens while state is unchanged** and invokes your AI brain only when a diff triggers.
 - **`tapy see`:** Captures a Retina screenshot (auto-scaled via `sips -Z 1440`) or inspects `--image <path>` with multimodal vision.
@@ -234,19 +262,22 @@ tapy undo --gc                        # Pack ~/.tapy/shadows/*.git & undo.git vi
 
 ---
 
-## Complete CLI Reference (25 Commands)
+## Complete CLI Reference (31 Commands)
 
 > Browse searchable docs with every flag, `config.toml` key, and env var at **[umairbaig8.github.io/tapy/docs.html](https://umairbaig8.github.io/tapy/docs.html)**.
 
 | Command | Aliases & Key Flags | What It Does |
 | :--- | :--- | :--- |
 | `tapy [PATH]` | `sniff`, `--scope local\|global\|all`, `--all`, `--folder-only`, `--prompt`, `--json`, `--no-{git,ports,app,cli}` | Parallel 7-sniffer context discovery with `[LOCAL]`/`[GLOBAL]` segregation (`~13 ms` warm, `$0` tokens) |
-| `tapy "<prompt>"` | `ask`, `--agent NAME`, `--skill NAME`, `-y`, `--non-interactive`, `--dir DIR` | One-shot ReAct agent with lazy driver binding & passive learning |
-| `tapy chat [DIR]` | — | Multi-turn interactive REPL with distilled top-K memory |
+| `tapy "<prompt>"` | `ask`, `--agent NAME`, `--skill NAME`, `-y`, `--non-interactive`, `--dir DIR` | One-shot ReAct agent with parallel read batching, lazy driver binding & passive learning |
+| `tapy chat [DIR]` | `/checkpoint`, `/diff`, `/undo`, `/audit`, `/run`, `/targets`, `/resniff` | Multi-turn interactive REPL with distilled top-K memory & inline workflow/undo controls |
 | `tapy setup` | `--status`, `--reset` | Interactive multi-brain 3-lane router wizard & login autostart |
 | `tapy dock` | `ui`, `--hotkey cmd-shift-t\|opt-space`, `--autostart`, `--no-autostart`, `--stop`, `--start-hidden`, `--foreground`, `--web`, `--port N` | Native macOS Menu Bar + App-Aware frosted-glass HUD |
 | `tapy inspect <uri>` | `--dir DIR` | Lazily bind any driver & introspect live capabilities/schema |
-| `tapy act <uri> <act> [body]` | `-y`, `--non-interactive`, `--dir DIR` | Execute any driver action directly through the 3-tier safety gate |
+| `tapy act <uri> <act> [body]` | `--dry-run`, `-y`, `--non-interactive`, `--dir DIR` | Execute (or dry-run preview) any driver action through the unified 3-tier safety gate & policy engine |
+| `tapy discover [DIR]` | `--json`, `--explain`, `--dir DIR` | Zero-token offline discovery across declared tasks, static `.http`/`.rest` files, CI previews & 11 build-system conventions |
+| `tapy import <src> [name]` | `--dry-run`, `--no-ai`, `--refresh`, `--global`, `-y` | Universal workflow compiler: deterministic `$0`-token import first, security-hardened AI fallback with SHA-256 drift fingerprinting |
+| `tapy run [name\|task]` | `workflow`, `--list`, `--init NAME`, `--create "<desc>"`, `--dry-run`, `--rollback-on-fail`, `--diagnose`, `--var K=V`, `--json`, `-y` | Deterministic `$0`-token workflow & discovered-task runner with template piping, assertions, stale-source checks & auto Shadow Git rollback |
 | `tapy watch <target> [act]` | `--every 10s`, `--on "rule"`, `-y` | Continuous reactive polling (`$0` tokens while unchanged) |
 | `tapy tap [target]` | `on\|off [name]`, `--live`, `--hook`, `--listen`, `--read-only`, `--init-policy`, `run -- <cmd>` | Universal wiretap & safety firewall (MCP, agents, HTTP, Redis, Docker, K8s, CLI, TCP & all drivers) |
 | `tapy audit` | `--last N`, `--blocked`, `--mutations`, `--source SRC`, `--verify`, `--live`, `--json` | Tamper-evident SHA-256 hash-chained action log (`~/.tapy/audit.jsonl`) |
@@ -264,7 +295,7 @@ tapy undo --gc                        # Pack ~/.tapy/shadows/*.git & undo.git vi
 | `tapy find <query>` | `--dir DIR`, `--fresh` | Cached (`~2 ms`) cross-project search across stacks & READMEs |
 | `tapy bloat [DIR]` | `--top N` | Rank reclaimable `node_modules` / `target` / `.venv` caches |
 | `tapy clean <rel_cache>` | `--dir DIR` | Allowlisted cache deletion (always requires typing `CONFIRM`) |
-| `tapy mcp` | — | Stdio JSON-RPC MCP server (7 tools; destructive actions always blocked) |
+| `tapy mcp` | — | Stdio JSON-RPC MCP server (11 tools + 3 live resources: sniff, act/dry-run, checkpoint, line-undo, audit, workflows; destructive always blocked) |
 | `tapy skill` | `--mcp-config`, `--install DIR` | Print `SKILL.md`, print MCP config JSON, or install into coding agents |
 | `tapy hub` | `search [q]`, `add <id\|owner/repo>`, `list [q]`, `match`, `update`, `remove` | Browse 28 curated agent/skill hubs (`humanizer`, `superpowers`, `anthropic-skills`, `trailofbits-skills`…) & manage installed catalogs |
 | `tapy update` | `upgrade`, `--check` | SHA-256 verified self-updater from GitHub Releases |
@@ -345,7 +376,7 @@ Every built-in and custom driver implements the same lazy `introspect()` + safet
 
 ## Community TOML Drivers (417) & Curated Skill Hubs (28) — Zero Binary Bloat
 
-Keep the core `tapy` binary at **~1.6 MB forever** while installing **417 SHA-256 verified TOML drivers** from [`registry/drivers/`](./registry/drivers) and **28 curated GitHub skill/agent hubs** from [`registry/manifest.json`](./registry/manifest.json) on demand:
+Keep the core `tapy` binary at **~1.8 MB** while installing **417 SHA-256 verified TOML drivers** from [`registry/drivers/`](./registry/drivers) and **28 curated GitHub skill/agent hubs** from [`registry/manifest.json`](./registry/manifest.json) on demand:
 
 ```bash
 # Browse & install from 417 SHA-256 verified community TOML drivers into ~/.tapy/drivers/
@@ -444,13 +475,13 @@ tapy watch aws://alarms --every 30s --on "send macOS notification if any alarm f
 > [!IMPORTANT]
 > Safety rules live in a compiled Rust `SafetyTier` enum match — **not in system prompts**. Every driver classifies its action before touching a subprocess, SQL query, or network socket, so prompt injection cannot talk its way past the gate. Unrecognized commands fail closed to `Mutate` (never `Read`).
 
-- **Universal 3-Tier Gate:** `Read` (auto) · `Mutate` (`[y/N]`) · `Destructive` (must type `CONFIRM`, **unconditionally blocked** over `tapy mcp` & local HTTP).
+- **Universal 3-Tier Gate & Unified Policy:** `Read` (auto) · `Mutate` (`[y/N]`) · `Destructive` (must type `CONFIRM`, **unconditionally blocked** over `tapy mcp` & local HTTP). Both `~/.tapy/policy.toml` (including Read-Only Lock `block_mutate = true`, `protected_paths`, `block_tools`) and repo-local `.tapy.toml` (strictly monotonic, stricter-only) are enforced centrally across CLI, Agent, MCP, Workflows, and Wiretaps.
 - **Read-Only DB Locks:** SQLite opens with `-readonly`; PostgreSQL runs queries in `default_transaction_read_only=on`.
 - **Hardened Pure-`std` Wire Parsers:** Strict RFC 8259 JSON parser (depth limit `128`, strict UTF-16 surrogate validation) and bounded Redis RESP2 wire framing (`8 MiB` bulk cap, `64 KiB` line cap, nesting limit `32`, strict CRLF checks).
-- **Automatic Credential Redaction:** `.env` values, Postgres passwords, Docker secret env vars, and Git remote tokens are scrubbed before returning output.
+- **Automatic Credential Redaction:** `.env` values, Postgres passwords, Docker secret env vars, Git remote tokens, and AI-compiler inputs are scrubbed before returning output or contacting any model; secret files (`.env`, `*.pem`, `id_rsa`) are refused outright by `tapy import`.
 - **Hardened Loopback Bridge:** `127.0.0.1` only, per-session 128-bit `/dev/urandom` `X-Tapy-Token`, strict `Origin` / `Sec-Fetch-Site` CSRF checks.
-- **Tamper-Evident Audit & 1-Command Undo:** Every call across `tapy`, wrapped MCPs, agent hooks, and live wiretaps is SHA-256 hash-chained in `~/.tapy/audit.jsonl` (`tapy audit --verify`), with pre-edit file & Redis rollback snapshots (`tapy undo`).
-- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 77 unit tests.
+- **Tamper-Evident Audit & 1-Command Undo:** Every call across `tapy`, wrapped MCPs, agent hooks, workflows, and live wiretaps is SHA-256 hash-chained in `~/.tapy/audit.jsonl` (`tapy audit --verify`), with pre-edit Shadow Git, 0-byte APFS CoW, and native driver rollback snapshots (`tapy undo`).
+- **Zero Supply-Chain Bloat:** `0` external Cargo crates — pure Rust `std` with 96 unit tests.
 
 See [SECURITY.md](./SECURITY.md) for our vulnerability disclosure policy.
 

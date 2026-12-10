@@ -8,6 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Universal 4-Kind Offline Task Discovery (`tapy discover`, `src/taskfiles/`):**
+  - Modular pure-Rust `std` discovery engine (`mod.rs`, `conventions.rs`, `explicit.rs`) classifying project tasks honestly into `Explicit`, `Native`, `Ci`, and `Convention` with `ready` / `needs-config` / `preview-only` readiness states and explicit `diagnostics`. Declared tasks always sort first and never get shadowed by inferred conventions.
+  - **11 Ecosystem Build Conventions:** Rust (`Cargo.toml` + explicit `.cargo/config.toml` aliases), Go (`go.mod`/`go.work`), Maven (`pom.xml` + `./mvnw`), Gradle (`build.gradle(.kts)` + `./gradlew`), .NET (`*.sln`/`*.slnx`/`*.csproj` at root & `src/*/`), Python (`pyproject.toml` `poe`/`pdm`/`hatch`/legacy-`rye` + conditional `uv`/`pytest`), CMake (`CMakeLists.txt` + `CMakePresets.json`), Flutter/Dart (`pubspec.yaml`), Swift (`Package.swift`), Elixir (`mix.exs`), and Docker/Compose (`Dockerfile`, `compose.yml`/`docker-compose.yml`).
+  - **Explicit Runners, IDEs, Scripts, Native HTTP & CI Previews:** `.vscode/tasks.json` (JSONC + cycle-safe `dependsOn`), `.zed/tasks.json`, `Makefile`, `justfile`, `package.json`, `turbo.json` (`turbo run`), `nx.json` + depth-2 `project.json`, `deno.json(c)`, `Taskfile.yml`, `mise.toml` + `mise-tasks/`, `composer.json`, `Procfile`, `scripts/*.{sh,ps1,bat,cmd}`, static HTTP request files (`*.http`/`*.rest` → native `http://` driver with `required_vars`), and `.github/workflows/*.yml` + `.gitlab-ci.yml` (`[preview-only]` with skipped `uses:`/`matrix:`/`include:`/`extends:` counts).
+  - Supports `tapy discover [--json] [--explain] [--dir DIR]`.
+- **Deterministic Zero-Token Workflow Engine & Universal Compiler (`tapy run`, `tapy import`, `src/workflow.rs`):**
+  - Execute repeatable multi-target `.tapy/workflows/*.toml` pipelines or any discovered project task with template piping (`{{vars.key}}`, `{{prev}}`, `{{steps.<id>.output}}`, `{{env.VAR}}`, `{{root}}`), substring assertions (`assert_contains`, `assert_not_contains`), `--dry-run`, `--rollback-on-fail` (automatic Shadow Git checkpoint & restore), `--diagnose` (`$0` tokens on pass; AI diagnosis only on failure), `--var K=V`, and `--json`.
+  - Interactive AI Workflow Builder (`tapy run --create "<desc>" [--global] [-y]`) that sniffs real project targets & scripts, validates TOML strictly, previews `--dry-run`, and saves on confirmation.
+  - Universal Compiler (`tapy import <task|file> [name] [--dry-run] [--no-ai] [--refresh]`): compiles deterministically at `$0` tokens first, with a fail-closed, security-hardened AI fallback for arbitrary configs (`Jenkinsfile`, CircleCI, Postman, Earthfile, etc.) featuring secret-file blocking, pre-AI credential redaction, `<UNTRUSTED_SOURCE_DATA>` prompt-injection fencing, unsupported-construct reporting, ungrounded-command warnings, and `[import]` SHA-256 provenance with automatic stale-source drift detection at runtime.
+- **MCP Server v2 (`tapy mcp` — 11 Tools + 3 Live Resources, `src/mcp.rs`):**
+  - Added `tapy_checkpoint` (Shadow Git snapshots & status), `tapy_undo` (`list`, `diff`, `lines`, and `approve_mutate`-gated surgical `--pick`/`--lines` or full rollback), `tapy_audit` (filtered ledger + SHA-256 chain verify), `tapy_run` (list/create-validated `save_toml`/dry-run/execute workflows & discovered tasks), and `dry_run: true` on `tapy_act`.
+  - Added MCP `resources/list` and `resources/read` exposing `tapy://context`, `tapy://memory`, and `tapy://audit/recent`.
+- **Parallel Read-Only Agent Batching & Chat Workflow Controls (`src/agent.rs`):**
+  - Added `"batch"` tool execution in the ReAct loop: `introspect` and `SafetyTier::Read` calls run concurrently via `std::thread::scope`, while state-changing calls run sequentially through the confirmation gate in deterministic order.
+  - Added `/checkpoint`, `/diff`, `/undo`, `/audit`, and `/run [--create]` slash commands inside `tapy chat`, `"create_workflow"` in-agent tool, and updated the prompt to all 27 built-in schemes.
+- **Action Dry-Run Preview (`tapy act --dry-run`, `src/drivers/mod.rs`, `src/main.rs`):**
+  - Previews resolved driver, `SafetyTier`, unified `TapPolicy` verdict, gate behavior, and predicted undo backend without executing.
+
+### Security
+- **Unified `TapPolicy` Enforcement & Monotonic Repo `.tapy.toml` (`src/tap.rs`, `src/drivers/mod.rs`):**
+  - Enforced `~/.tapy/policy.toml` (`block_mutate` Read-Only Lock, `protected_paths` checked against both URI and payload, `block_tools`, `block_patterns`) centrally inside `DriverRegistry::execute_in()` across CLI, Agent, MCP, and Workflows.
+  - Added strictly monotonic (stricter-only) project-local `.tapy.toml` / `.tapy-policy.toml` layering so repositories can tighten protections without ever weakening global locks or injecting `allow_tools`.
+
 ---
 
 ## [0.4.2] — 2026-12-10
