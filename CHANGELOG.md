@@ -10,6 +10,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.5.1] — 2026-12-13
+
+### Added
+- **Live Browser DevTools (`web` / `web://`) Superpowers & Wiretap (`src/drivers/browser.rs`, `src/tap.rs`):**
+  - Promoted `web` / `web://` as the primary zero-config browser target (`tapy act web ...`, `tapy inspect web`, `tapy tap web`), with `web://:9333` custom-port shorthand and full backward compatibility for `browser://` and `cdp://`.
+  - Upgraded the zero-dependency RFC 6455 WebSocket client into a reusable `CdpSession` with 16 MiB frame support, fragmented multi-frame reassembly (`FIN == 0` / continuation `0x0`), automatic Ping→Pong handling, and timeout-aware event buffering.
+  - Added 6 new `BrowserDriver` DevTools actions:
+    - `launch` (`open`, `Mutate`) — auto-detects Chrome/Chromium/Brave/Edge (macOS & Linux), launches an isolated `--user-data-dir` profile with `--remote-debugging-port` (visible or `headless`), and waits until CDP is ready; `navigate` also auto-launches local Chrome when CDP isn't running yet.
+    - `console` (`logs`/`errors`, `Read`) — captures `Runtime.consoleAPICalled`, `Runtime.exceptionThrown`, and `Log.entryAdded` with secret redaction and optional `errors` filter + duration/tab selection.
+    - `network` (`net`/`requests`, `Read`) — captures `Network.requestWillBeSent`, `Network.responseReceived`, and `Network.loadingFailed` with optional `errors` filter (4xx/5xx/failed).
+    - `wait_for` (`wait`, `Read`) — polls a CSS selector until present in DOM, or disappears/hides with `!selector` (supports custom timeout and `tab=N`).
+    - `screenshot` (`shot`, `Mutate`) — captures viewport or `full`-page PNG via `Page.captureScreenshot` using pure-Rust base64 decoding.
+    - `press` (`key`, `Mutate`) — dispatches real `Input.dispatchKeyEvent` (`keyDown` + `keyUp`) for `Enter`, `Tab`, `Escape`, arrows, `Backspace`, `Space`, and characters.
+  - Added live browser DevTools wiretap (`tapy tap web`, aliases `browser`/`chrome`/`cdp`, plus `--tab N`) streaming console errors, uncaught JS exceptions, and 4xx/5xx/failed network requests to stdout and `~/.tapy/audit.jsonl`.
+- **Warm Persistent CLI Sessions & Faster Agent Loop (`src/llm.rs`, `src/agent.rs`):**
+  - Added `LlmSession` reusing a single warm `agy --input-format stream-json --output-format stream-json --effort low` process across ReAct steps and `tapy chat` turns (with `--resume <conversation_id>` / `claude --output-format json --resume <session_id>` delta fallback and cached `agy models` detection) — eliminating per-turn CLI cold starts and hitting server-side prompt caches (~85% cache read hit on Turn 2+).
+  - Added terminal `"then_final"` short-circuiting on `act` and `batch` calls (skips the trailing summary LLM round-trip when a terminal action succeeds) and tightened driver hints to avoid redundant `introspect` turns.
+- **MCP Auto-Installer & `tapy_discover` Tool (`src/mcp.rs`, `src/main.rs`):**
+  - Added `tapy_discover` MCP tool (bringing `tapy mcp` to **12 tools + 3 live resources**) for zero-token offline task discovery directly from coding agents.
+  - Added `tapy mcp install [agy|claude|cursor|vscode|project|all]`, `tapy mcp uninstall`, and `tapy mcp status` with automatic `.tapy.bak` backups and non-destructive JSON merging.
+- **Existing macOS Browser `tabs` Action (`src/drivers/app.rs`):**
+  - Added read-only `tabs` (`list_tabs`, supports `all` for multi-window) to `app://` for Chrome, Safari, Brave, Arc, and Edge — lists all open tabs in 1 zero-prompt call without needing `osascript` workarounds.
+
+---
+
 ## [0.5.0] — 2026-12-11
 
 ### Added

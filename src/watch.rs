@@ -240,7 +240,7 @@ pub fn resolve_watch_probe(
         }
         return ("windows".to_string(), String::new());
     }
-    if uri.starts_with("cdp://") || uri.starts_with("browser://") {
+    if uri.starts_with("web://") || uri.starts_with("cdp://") || uri.starts_with("browser://") {
         return ("tabs".to_string(), String::new());
     }
     if uri.starts_with("redis://") {

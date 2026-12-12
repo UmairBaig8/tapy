@@ -62,7 +62,7 @@ fn main() {
         None => run_sniff(&[]),
         Some("setup") => setup::run_setup(&args[1..]),
         Some("mcp") => {
-            if let Err(err) = mcp::run_mcp_server() {
+            if let Err(err) = mcp::run_mcp_cmd(&args[1..]) {
                 eprintln!("tapy mcp error: {err}");
                 std::process::exit(1);
             }
@@ -1396,7 +1396,7 @@ fn print_help() {
 USAGE:
   tapy [PATH] [FLAGS]                  Auto-sniff context-relevant targets (walks up to project root)
   tapy setup [--reset | --status]      Zero-config interactive multi-brain setup & environment check
-  tapy mcp                             Run stdio JSON-RPC MCP server (for Cursor, Claude, Antigravity, devbox)
+  tapy mcp [install|uninstall|status]  Run stdio MCP server (12 tools + 3 resources) or 1-cmd install into agents
   tapy skill [--mcp-config|--install DIR] Print universal SKILL.md, MCP config JSON, or install skill
   tapy hub search [query]              Browse 28 curated GitHub agent & skill hubs (humanizer, superpowers, anthropic-skills…)
   tapy hub add <id|owner/repo> [...]   Shallow-clone curated hub by short ID or GitHub repo (e.g. `tapy hub add humanizer`)

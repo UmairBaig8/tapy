@@ -219,6 +219,7 @@ tapy tap :3000 --read-only            # Wiretap any local HTTP API (blocks DELET
 tapy tap redis                        # Wiretap local Redis RESP2 TCP (blocks FLUSHALL/DEL on the wire)
 tapy tap docker://api                 # Live container log stream with secret redaction & error audit
 tapy tap k8s://prod/api-pod           # Live Kubernetes pod logs or cluster events
+tapy tap web                          # Live browser DevTools stream (console errors, exceptions, 4xx/5xx network)
 tapy tap run -- <cmd> [args...]       # Guard & audit any CLI subprocess
 
 tapy audit --verify                   # Verify SHA-256 hash-chain integrity across ~/.tapy/audit.jsonl
@@ -295,7 +296,7 @@ tapy import ci --refresh                       # Recompile when [import] SHA-256
 | `tapy find <query>` | `--dir DIR`, `--fresh` | Cached (`~2 ms`) cross-project search across stacks & READMEs |
 | `tapy bloat [DIR]` | `--top N` | Rank reclaimable `node_modules` / `target` / `.venv` caches |
 | `tapy clean <rel_cache>` | `--dir DIR` | Allowlisted cache deletion (always requires typing `CONFIRM`) |
-| `tapy mcp` | — | Stdio JSON-RPC MCP server (11 tools + 3 live resources: sniff, act/dry-run, checkpoint, line-undo, audit, workflows; destructive always blocked) |
+| `tapy mcp [install\|status]` | `agy\|claude\|cursor\|vscode\|project` | Stdio JSON-RPC MCP server (12 tools + 3 live resources: sniff, discover, act/dry-run, checkpoint, line-undo, audit, workflows) or 1-command agent installer |
 | `tapy skill` | `--mcp-config`, `--install DIR` | Print `SKILL.md`, print MCP config JSON, or install into coding agents |
 | `tapy hub` | `search [q]`, `add <id\|owner/repo>`, `list [q]`, `match`, `update`, `remove` | Browse 28 curated agent/skill hubs (`humanizer`, `superpowers`, `anthropic-skills`, `trailofbits-skills`…) & manage installed catalogs |
 | `tapy update` | `upgrade`, `--check` | SHA-256 verified self-updater from GitHub Releases |
@@ -363,10 +364,10 @@ Every built-in and custom driver implements the same lazy `introspect()` + safet
 | **System** | **Network** | `net://[host[:port]]` | `dns`, `tcp`, `cert` (TLS expiry), `ping`, `headers`, `lan`, `ip` | — | — |
 | **Files** | **Files & Logs** | `file:///path` | `tail`, `head`, `grep`, `errors`, `csv`, `stats`, `read` (PDF/DOCX) | `append` | `truncate`, `delete` |
 | **macOS** | **Apple Apps** | `apple://calendar\|...` | `today`, `upcoming`, `list`, `search`, `read`, `selection`, `unread` | `add`, `create`, `complete`, `open`, `reveal` | `delete`, `send` |
-| **macOS** | **Desktop & Web** | `app://<bundle_id>` | `windows`, `menus`, `ui_tree`, `active_tab`, `read_page` | `click`, `menu`, `type`, `shortcut`, `minimize`, `maximize`, `hide`, `switch_tab`, `click_page`, `fill_page`, `eval_js` | `quit` |
+| **macOS** | **Desktop & Web** | `app://<bundle_id>` | `windows`, `menus`, `ui_tree`, `tabs`, `active_tab`, `read_page` | `click`, `menu`, `type`, `shortcut`, `minimize`, `maximize`, `hide`, `switch_tab`, `click_page`, `fill_page`, `eval_js` | `quit` |
 | **macOS** | **System & Mouse** | `sys://macos` | `info`, `mouse_pos`, `volume`, `battery`, `clipboard`, `accessories` | `mouse_*`, `type`, `shortcut`, `set_volume`, `media_*`, `dark_mode`, `notify`, `screenshot` | `sleep`, `lock` |
 | **Web** | **HTTP / OpenAPI** | `http(s)://...` | OpenAPI/Swagger probe, `GET`, `HEAD` | `POST`, `PUT`, `PATCH` | `DELETE` |
-| **Web** | **Chrome CDP** | `cdp://127.0.0.1:9222` | `tabs`, `read_dom`, WebMCP discovery | `navigate`, `click`, `fill`, `eval` | `close_tab` |
+| **Web** | **Live Browser (DevTools)** | `web://` (aliases `browser://`, `cdp://`) | `tabs`, `read_dom`, `console`, `network`, `wait_for`, WebMCP discovery | `launch` (visible/headless), `navigate`, `click`, `fill`, `eval`, `press`, `screenshot` | `close_tab` |
 | **Hardware** | **Arduino / Serial** | `serial:///dev/...` | `read`, `boards`, sketch `read` | `send`, `baud`, `compile` | `upload` |
 | **Bridge** | **External MCP** | `mcp://<server>` | `tools/list`, read-like tools | state-changing MCP tools | delete/drop/reset tools |
 | **Bridge** | **Any CLI** | `cli://<bin>` | `--help`, read-only subcommands | general execution | `rm`, `--force`, `prune` |

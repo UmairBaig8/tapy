@@ -5,7 +5,8 @@ use std::path::Path;
 use crate::drivers::{ActionRequest, DriverRegistry, SafetyPolicy, SafetyTier};
 use crate::json::{extract_json_object, JsonValue};
 use crate::llm::{
-    classify_prompt_intent, complete_with_fallback, ChatMessage, LlmBackend, TaskIntent,
+    classify_prompt_intent, complete_with_fallback_session, ChatMessage, LlmBackend, LlmSession,
+    TaskIntent,
 };
 use crate::memory::{
     append_history, append_session_summary, format_memory_for_prompt,
@@ -18,6 +19,7 @@ use crate::spinner::Spinner;
 const MAX_TOOL_STEPS: usize = 8;
 
 /// Runs a single natural-language turn with lazy target binding, project memory, optional specialist persona/skill, and 3-tier safety gating.
+/// Reuses a single warm `LlmSession` across all ReAct steps in the turn.
 pub fn run_turn(
     backend: &LlmBackend,
     ctx: &ContextMap,
@@ -26,6 +28,31 @@ pub fn run_turn(
     history: &mut Vec<ChatMessage>,
     user_input: &str,
     extra_persona: Option<&str>,
+) -> Result<String, String> {
+    let mut session = LlmSession::new();
+    run_turn_with_session(
+        backend,
+        ctx,
+        registry,
+        policy,
+        history,
+        user_input,
+        extra_persona,
+        &mut session,
+    )
+}
+
+/// Runs a turn using a caller-owned `LlmSession` so multi-turn sessions (`tapy chat`)
+/// keep the same warm CLI process / remote conversation ID across user turns.
+pub fn run_turn_with_session(
+    backend: &LlmBackend,
+    ctx: &ContextMap,
+    registry: &DriverRegistry,
+    policy: SafetyPolicy,
+    history: &mut Vec<ChatMessage>,
+    user_input: &str,
+    extra_persona: Option<&str>,
+    session: &mut LlmSession,
 ) -> Result<String, String> {
     let root_path = Path::new(&ctx.root);
     let fresh_sys = build_system_prompt(ctx, root_path, user_input, extra_persona);
@@ -68,7 +95,7 @@ pub fn run_turn(
             format!("reasoning with {} (step {})…", lead.label, step + 1)
         };
         let spinner = Spinner::start(spin_label);
-        let raw_reply = complete_with_fallback(active_chain, history);
+        let raw_reply = complete_with_fallback_session(active_chain, history, session);
         spinner.stop();
         let (raw_reply, _used_brain) = raw_reply?;
         history.push(ChatMessage::assistant(raw_reply.clone()));
@@ -102,28 +129,7 @@ pub fn run_turn(
 
         match tool {
             "final" => {
-                // Passive zero-extra-call learning: capture optional distilled facts & 1-line summary.
-                if let Some(u) = cmd
-                    .get_str("learn_user")
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                {
-                    let _ = remember_global(u);
-                }
-                if let Some(p) = cmd
-                    .get_str("learn_project")
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                {
-                    let _ = remember_note(root_path, p);
-                }
-                if let Some(sum) = cmd
-                    .get_str("summary")
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                {
-                    let _ = append_session_summary(root_path, sum);
-                }
+                apply_optional_learning(&cmd, root_path);
                 let answer = cmd
                     .get_str("answer")
                     .map(String::from)
@@ -200,13 +206,23 @@ pub fn run_turn(
                     payload,
                 };
                 eprintln!("\x1b[2m  ↳ [act]  {uri} -> {action}\x1b[0m");
-                let obs = match registry.execute_in(&req, policy, Some(root_path)) {
-                    Ok(res) => format!(
-                        "ACTION RESULT (ok={}, tier={}):\n{}",
-                        res.ok, res.tier, res.output
+                let (act_ok, obs) = match registry.execute_in(&req, policy, Some(root_path)) {
+                    Ok(res) => (
+                        res.ok,
+                        format!(
+                            "ACTION RESULT (ok={}, tier={}):\n{}",
+                            res.ok, res.tier, res.output
+                        ),
                     ),
-                    Err(e) => format!("ACTION ERROR: {e}"),
+                    Err(e) => (false, format!("ACTION ERROR: {e}")),
                 };
+                if act_ok {
+                    if let Some(ans) = extract_then_final(&cmd) {
+                        apply_optional_learning(&cmd, root_path);
+                        let _ = append_history(root_path, user_input, &ans);
+                        return Ok(ans);
+                    }
+                }
                 observations.push(obs.clone());
                 history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
             }
@@ -235,6 +251,13 @@ pub fn run_turn(
                     &calls,
                     &mut seen_calls,
                 );
+                if batch_output_succeeded(&obs) {
+                    if let Some(ans) = extract_then_final(&cmd) {
+                        apply_optional_learning(&cmd, root_path);
+                        let _ = append_history(root_path, user_input, &ans);
+                        return Ok(ans);
+                    }
+                }
                 observations.push(obs.clone());
                 history.push(ChatMessage::user(format!("TOOL RESULT:\n{obs}{nudge}")));
             }
@@ -304,7 +327,7 @@ pub fn run_turn(
             "Stop calling tools now. Using ONLY the TOOL RESULTs already collected above, return {\"tool\": \"final\", \"answer\": \"<concise helpful summary>\"}.",
         ));
         let spinner = Spinner::start("synthesizing final answer…");
-        let synth = complete_with_fallback(&coding_chain, history);
+        let synth = complete_with_fallback_session(&coding_chain, history, session);
         spinner.stop();
         if let Ok((raw, _)) = synth {
             let answer = extract_json_object(&raw)
@@ -335,6 +358,7 @@ pub fn run_chat_repl(
     let mut ctx = sniff_all(root, SniffOptions::default());
     let registry = DriverRegistry::default();
     let mut history: Vec<ChatMessage> = Vec::new();
+    let mut session = LlmSession::new();
 
     println!(
         "\x1b[1;36mtapy chat\x1b[0m \x1b[2m· {} ({}) · {} target(s) sniffed in {:.1}ms\x1b[0m",
@@ -364,13 +388,16 @@ pub fn run_chat_repl(
             continue;
         }
         if handle_chat_slash_command(input, root, &mut ctx, &mut history, policy) {
+            if input == "/resniff" {
+                session.reset();
+            }
             if matches!(input, "/quit" | "/exit" | "exit" | "quit") {
                 break;
             }
             continue;
         }
 
-        match run_turn(
+        match run_turn_with_session(
             &backend,
             &ctx,
             &registry,
@@ -378,6 +405,7 @@ pub fn run_chat_repl(
             &mut history,
             input,
             extra_persona,
+            &mut session,
         ) {
             Ok(answer) => println!("\n{answer}\n"),
             Err(err) => eprintln!("\x1b[1;31merror:\x1b[0m {err}\n"),
@@ -504,10 +532,21 @@ fn build_relevant_driver_hints(ctx: &ContextMap, query: &str) -> String {
         || q.contains("video")
         || q.contains("youtube")
     {
-        hints.push("* app://<bundle> -> active_tab|read_page|click_page|fill_page|eval_js|ui_tree|menus|click|shortcut");
+        hints.push("* app://<bundle> -> tabs|active_tab|read_page|click_page|fill_page|eval_js|ui_tree|menus|click|shortcut");
     }
-    if has_uri("cdp://") || q.contains("cdp") || q.contains("dom") {
-        hints.push("* cdp://127.0.0.1:9222 -> tabs|read_dom|click|fill|navigate|eval");
+    if has_uri("web://")
+        || has_uri("browser://")
+        || has_uri("cdp://")
+        || q.contains("web://")
+        || q.contains("cdp")
+        || q.contains("dom")
+        || q.contains("console")
+        || q.contains("network")
+        || q.contains("devtools")
+        || q.contains("screenshot")
+        || q.contains("headless")
+    {
+        hints.push("* web:// (isolated DevTools browser; aliases browser://, cdp://) -> tabs|read_dom|console|network|wait_for|launch|screenshot|press|click|fill|navigate|eval");
     }
     if has_uri("serial://")
         || has_uri("hardware://")
@@ -590,17 +629,54 @@ fn build_system_prompt(
          {context}{mem_section}{persona_section}{custom_section}\n\
          RELEVANT DRIVERS:\n\
          {relevant_hints}\n\
-         ALL 27 BUILT-IN SCHEMES: workspace://, git://, gh://, project://, db://sqlite://, duckdb://, postgres://, mysql://, redis://, mqtt://, docker://, k8s://, aws://, vercel://, fly://, cf://, tailscale://, ssh://, proc://, net://, file://, apple://, http://, app://, cdp://, sys://macos, serial://, mcp://, cli://\n\
+         ALL 27 BUILT-IN SCHEMES: workspace://, git://, gh://, project://, db://sqlite://, duckdb://, postgres://, mysql://, redis://, mqtt://, docker://, k8s://, aws://, vercel://, fly://, cf://, tailscale://, ssh://, proc://, net://, file://, apple://, http://, app://, web://, sys://macos, serial://, mcp://, cli://\n\
          RULES (respond with ONE JSON object only):\n\
-         - Inspect first if needed: {{\"tool\":\"introspect\",\"uri\":\"<URI>\"}}\n\
-         - Act: {{\"tool\":\"act\",\"uri\":\"<URI>\",\"action\":\"<act>\",\"payload\":\"<arg>\"}}\n\
-         - Parallel multi-target reads (runs concurrently in 1 turn!): {{\"tool\":\"batch\",\"calls\":[{{\"tool\":\"act\",\"uri\":\"...\",\"action\":\"...\",\"payload\":\"...\"}},...]}}\n\
+         - Skip introspect when actions are already listed under RELEVANT DRIVERS; only call {{\"tool\":\"introspect\",\"uri\":\"<URI>\"}} for unknown schemas.\n\
+         - Act: {{\"tool\":\"act\",\"uri\":\"<URI>\",\"action\":\"<act>\",\"payload\":\"<arg>\"}} (if this is the final step and you don't need to inspect its output, add \"then_final\":\"<concise summary>\" to finish immediately in 1 turn!)\n\
+         - Parallel multi-target reads (runs concurrently in 1 turn!): {{\"tool\":\"batch\",\"calls\":[{{\"tool\":\"act\",\"uri\":\"...\",\"action\":\"...\",\"payload\":\"...\"}},...]}} (also supports optional \"then_final\" when terminal).\n\
          - Create reusable workflow (.tapy/workflows/<name>.toml): {{\"tool\":\"create_workflow\",\"name\":\"<slug>\",\"toml\":\"<valid workflow TOML>\",\"global\":false}}\n\
          - Save explicit memory: {{\"tool\":\"remember\",\"scope\":\"project|global\",\"note\":\"<concise fact>\"}}\n\
          - Final answer: {{\"tool\":\"final\",\"answer\":\"<concise answer>\"}} (optionally add short \"learn_user\", \"learn_project\", or <=12-word \"summary\" ONLY when a genuinely reusable fact/preference appeared).\n\
-         - Be decisive (1-2 tool calls max; prefer `batch` when reading 2+ targets); never fabricate real state or repeat the same call.{browser_tip}",
+         - Minimize round-trips (prefer direct `act` / `batch` + `then_final` when terminal); never fabricate real state or repeat the same call.{browser_tip}",
         context = ctx.to_prompt_context(),
     )
+}
+
+fn apply_optional_learning(cmd: &JsonValue, root_path: &Path) {
+    if let Some(u) = cmd
+        .get_str("learn_user")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let _ = remember_global(u);
+    }
+    if let Some(p) = cmd
+        .get_str("learn_project")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let _ = remember_note(root_path, p);
+    }
+    if let Some(sum) = cmd
+        .get_str("summary")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let _ = append_session_summary(root_path, sum);
+    }
+}
+
+fn extract_then_final(cmd: &JsonValue) -> Option<String> {
+    cmd.get_str("then_final")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+}
+
+fn batch_output_succeeded(obs: &str) -> bool {
+    !obs.contains("ACTION ERROR:")
+        && !obs.contains("INTROSPECT ERROR")
+        && !obs.contains("ACTION RESULT (ok=false")
 }
 
 #[derive(Debug, Clone)]
@@ -969,5 +1045,30 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn extracts_then_final_and_detects_batch_failures() {
+        let cmd_with_final = parse_json(
+            r#"{"tool":"act","uri":"apple://notes","action":"create","payload":"T | B","then_final":"Saved note T."}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            extract_then_final(&cmd_with_final).as_deref(),
+            Some("Saved note T.")
+        );
+
+        let cmd_empty = parse_json(r#"{"tool":"act","then_final":"   "}"#).unwrap();
+        assert_eq!(extract_then_final(&cmd_empty), None);
+
+        assert!(batch_output_succeeded(
+            "--- Batch [1/1] ---\n[act file:///a -> head]\nACTION RESULT (ok=true, tier=read):\nhi"
+        ));
+        assert!(!batch_output_succeeded(
+            "--- Batch [1/1] ---\n[act file:///a -> append]\nACTION ERROR: Blocked MUTATE"
+        ));
+        assert!(!batch_output_succeeded(
+            "--- Batch [1/1] ---\n[act web:// -> click]\nACTION RESULT (ok=false, tier=mutate):\nfailed"
+        ));
     }
 }

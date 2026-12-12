@@ -60,7 +60,7 @@ id = "mcp-smoke"
 uri = "cli://sh"
 action = "run"
 payload = "-c 'TAPY_BIN=./target/release/tapy sh registry/demos/mcp-benchmark.sh'"
-assert_contains = "Exposed MCP tools: 11"
+assert_contains = "Exposed MCP tools: 12"
 
 [[steps]]
 id = "crates-package-verify"

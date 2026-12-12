@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
@@ -224,9 +225,9 @@ fn build_tools_list() -> JsonValue {
         ),
         tool_schema(
             "tapy_introspect",
-            "Lazily bind any driver (workspace, git, sqlite, postgres, redis, docker, k8s, http, cdp, cli, project, custom) to inspect live schemas/capabilities.",
+            "Lazily bind any driver (workspace, git, sqlite, postgres, redis, docker, k8s, http, web, app, cli, project, custom) to inspect live schemas/capabilities.",
             &[
-                ("target", "string", "Target URI (e.g. db://sqlite:///..., git:///..., http://127.0.0.1:8000) or fuzzy target name."),
+                ("target", "string", "Target URI (e.g. web://, db://sqlite:///..., git:///..., http://127.0.0.1:8000) or fuzzy target name."),
                 ("dir", "string", "Optional working directory used to resolve fuzzy names."),
             ],
             &["target"],
@@ -279,6 +280,16 @@ fn build_tools_list() -> JsonValue {
                 ("mutations_only", "boolean", "If true, show only mutate/destructive actions."),
                 ("source", "string", "Filter by source (cli, mcp, hook, http, redis, workflow, undo)."),
                 ("verify", "boolean", "If true, verify SHA-256 hash-chain integrity across audit.jsonl."),
+            ],
+            &[],
+        ),
+        tool_schema(
+            "tapy_discover",
+            "Zero-token offline discovery of all project tasks & conventions (Explicit runners, IDEs, static .http/.rest, CI previews, and 11 language/build conventions) plus .tapy/workflows/*.toml.",
+            &[
+                ("dir", "string", "Optional project directory (defaults to cwd)."),
+                ("explain", "boolean", "If true, include source file paths, readiness states, and diagnostics."),
+                ("json", "boolean", "If true, return structured JSON instead of compact text."),
             ],
             &[],
         ),
@@ -444,6 +455,7 @@ fn handle_tool_call(home: &Path, req_id: JsonValue, params: Option<&JsonValue>) 
                 verify,
             ))
         }
+        "tapy_discover" => handle_mcp_discover(args),
         "tapy_run" => handle_mcp_run(home, args),
         "tapy_radar" => {
             let dir = resolve_dir(arg_str(args, "dir"));
@@ -500,6 +512,59 @@ fn handle_tool_call(home: &Path, req_id: JsonValue, params: Option<&JsonValue>) 
     result.insert("isError".into(), JsonValue::Bool(is_error));
 
     json_result(req_id, JsonValue::Object(result))
+}
+
+fn handle_mcp_discover(args: Option<&JsonValue>) -> Result<String, String> {
+    let dir = resolve_dir(arg_str(args, "dir"));
+    let root = resolve_context(&dir).root;
+    let explain = arg_bool(args, "explain").unwrap_or(false);
+    let as_json = arg_bool(args, "json").unwrap_or(false);
+    let tasks = crate::taskfiles::discover_external_tasks(&root);
+    if as_json {
+        return Ok(crate::taskfiles::format_discovered_json(&root, &tasks));
+    }
+    let wfs = list_workflows(&root);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "Project root: {}\nWorkflows: {} | Discovered tasks: {} ($0 tokens)\n",
+        root.display(),
+        wfs.len(),
+        tasks.len()
+    ));
+    if !wfs.is_empty() {
+        out.push_str("\nSaved workflows (.tapy/workflows/*.toml):\n");
+        for (name, desc, _path, scope) in &wfs {
+            out.push_str(&format!("  [{scope}] {name} — {desc}\n"));
+        }
+    }
+    if !tasks.is_empty() {
+        out.push_str("\nDiscovered project tasks:\n");
+        for t in tasks.iter().take(60) {
+            if explain {
+                out.push_str(&format!(
+                    "  [{}|{}|{}] {} — {} (from {})\n",
+                    t.kind.as_str(),
+                    t.readiness.as_str(),
+                    t.source,
+                    t.qualified,
+                    t.description,
+                    t.file_path.display()
+                ));
+                for d in &t.diagnostics {
+                    out.push_str(&format!("      note: {d}\n"));
+                }
+            } else {
+                out.push_str(&format!(
+                    "  [{}|{}] {} — {}\n",
+                    t.kind.as_str(),
+                    t.readiness.as_str(),
+                    t.qualified,
+                    t.description
+                ));
+            }
+        }
+    }
+    Ok(out)
 }
 
 fn handle_mcp_checkpoint(home: &Path, args: Option<&JsonValue>) -> Result<String, String> {
@@ -980,6 +1045,316 @@ fn json_error(id: JsonValue, code: i64, message: &str) -> JsonValue {
     JsonValue::Object(obj)
 }
 
+// ---------------------------------------------------------------------------
+// 1-Command MCP Client Installer (`tapy mcp install | uninstall | status`)
+// ---------------------------------------------------------------------------
+
+struct McpClientTarget {
+    id: &'static str,
+    label: &'static str,
+    config_path: PathBuf,
+    root_key: &'static str,
+    detected: bool,
+}
+
+fn mcp_client_targets(home: &Path, cwd: &Path) -> Vec<McpClientTarget> {
+    let agy_dir = home.join(".gemini/antigravity");
+    let agy_cli_dir = home.join(".gemini/antigravity-cli");
+    let claude_json = home.join(".claude.json");
+    let claude_dir = home.join(".claude");
+    let cursor_dir = home.join(".cursor");
+    let vscode_dir = cwd.join(".vscode");
+    let proj_mcp = cwd.join(".mcp.json");
+
+    vec![
+        McpClientTarget {
+            id: "agy",
+            label: "Antigravity IDE / App",
+            config_path: agy_dir.join("mcp_config.json"),
+            root_key: "mcpServers",
+            detected: agy_dir.exists(),
+        },
+        McpClientTarget {
+            id: "agy-cli",
+            label: "Antigravity CLI",
+            config_path: agy_cli_dir.join("mcp_config.json"),
+            root_key: "mcpServers",
+            detected: agy_cli_dir.join("mcp_config.json").exists(),
+        },
+        McpClientTarget {
+            id: "claude",
+            label: "Claude Code",
+            config_path: claude_json.clone(),
+            root_key: "mcpServers",
+            detected: claude_json.exists() || claude_dir.exists(),
+        },
+        McpClientTarget {
+            id: "cursor",
+            label: "Cursor",
+            config_path: cursor_dir.join("mcp.json"),
+            root_key: "mcpServers",
+            detected: cursor_dir.exists(),
+        },
+        McpClientTarget {
+            id: "vscode",
+            label: "VS Code (.vscode/mcp.json)",
+            config_path: vscode_dir.join("mcp.json"),
+            root_key: "servers",
+            detected: false, // explicit only so we don't mutate repo files unasked
+        },
+        McpClientTarget {
+            id: "project",
+            label: "Project (.mcp.json)",
+            config_path: proj_mcp,
+            root_key: "mcpServers",
+            detected: false, // explicit only
+        },
+    ]
+}
+
+fn pretty_json(val: &JsonValue, indent: usize) -> String {
+    let pad = "  ".repeat(indent);
+    let inner = "  ".repeat(indent + 1);
+    match val {
+        JsonValue::Object(map) => {
+            if map.is_empty() {
+                return "{}".into();
+            }
+            let mut out = String::from("{\n");
+            for (i, (k, v)) in map.iter().enumerate() {
+                let k_str = JsonValue::String(k.clone()).to_json_string();
+                out.push_str(&format!("{inner}{k_str}: {}", pretty_json(v, indent + 1)));
+                if i + 1 < map.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            out.push_str(&format!("{pad}}}"));
+            out
+        }
+        JsonValue::Array(arr) => {
+            if arr.is_empty() {
+                return "[]".into();
+            }
+            if arr.iter().all(|v| matches!(v, JsonValue::String(_) | JsonValue::Number(_) | JsonValue::Bool(_))) {
+                let items: Vec<String> = arr.iter().map(|v| v.to_json_string()).collect();
+                return format!("[{}]", items.join(", "));
+            }
+            let mut out = String::from("[\n");
+            for (i, v) in arr.iter().enumerate() {
+                out.push_str(&format!("{inner}{}", pretty_json(v, indent + 1)));
+                if i + 1 < arr.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            out.push_str(&format!("{pad}]"));
+            out
+        }
+        other => other.to_json_string(),
+    }
+}
+
+fn upsert_mcp_entry(
+    config_path: &Path,
+    root_key: &str,
+    command: &str,
+    uninstall: bool,
+) -> Result<String, String> {
+    let existed = config_path.exists();
+    let mut root_map = if existed {
+        let raw = fs::read_to_string(config_path)
+            .map_err(|e| format!("cannot read {}: {e}", config_path.display()))?;
+        if raw.trim().is_empty() {
+            BTreeMap::new()
+        } else {
+            let parsed = parse_json(&raw).map_err(|e| {
+                format!(
+                    "refusing to modify invalid JSON at {}: {e}",
+                    config_path.display()
+                )
+            })?;
+            match parsed {
+                JsonValue::Object(m) => m,
+                _ => {
+                    return Err(format!(
+                        "expected top-level JSON object in {}",
+                        config_path.display()
+                    ))
+                }
+            }
+        }
+    } else {
+        if uninstall {
+            return Ok("not installed".into());
+        }
+        BTreeMap::new()
+    };
+
+    let mut servers_map = match root_map.remove(root_key) {
+        Some(JsonValue::Object(m)) => m,
+        None => BTreeMap::new(),
+        Some(_) => {
+            return Err(format!(
+                "expected '{root_key}' to be a JSON object in {}",
+                config_path.display()
+            ))
+        }
+    };
+
+    if uninstall {
+        if servers_map.remove("tapy").is_none() {
+            return Ok("not installed".into());
+        }
+    } else {
+        let mut entry = BTreeMap::new();
+        entry.insert("command".into(), JsonValue::String(command.to_string()));
+        entry.insert(
+            "args".into(),
+            JsonValue::Array(vec![JsonValue::String("mcp".into())]),
+        );
+        servers_map.insert("tapy".into(), JsonValue::Object(entry));
+    }
+
+    root_map.insert(root_key.to_string(), JsonValue::Object(servers_map));
+
+    if let Some(parent) = config_path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+    }
+    if existed {
+        let bak = PathBuf::from(format!("{}.tapy.bak", config_path.display()));
+        if !bak.exists() {
+            let _ = fs::copy(config_path, &bak);
+        }
+    }
+    let rendered = format!("{}\n", pretty_json(&JsonValue::Object(root_map), 0));
+    fs::write(config_path, rendered)
+        .map_err(|e| format!("cannot write {}: {e}", config_path.display()))?;
+    Ok(if uninstall {
+        "removed".into()
+    } else {
+        "installed".into()
+    })
+}
+
+fn is_tapy_installed_in(config_path: &Path, root_key: &str) -> bool {
+    let Ok(raw) = fs::read_to_string(config_path) else {
+        return false;
+    };
+    let Ok(JsonValue::Object(map)) = parse_json(&raw) else {
+        return false;
+    };
+    map.get(root_key)
+        .and_then(|v| match v {
+            JsonValue::Object(m) => Some(m.contains_key("tapy")),
+            _ => None,
+        })
+        .unwrap_or(false)
+}
+
+pub fn install_mcp_clients_in(
+    home: &Path,
+    cwd: &Path,
+    target_filter: Option<&str>,
+    command: &str,
+    uninstall: bool,
+) -> Result<Vec<(String, PathBuf, String)>, String> {
+    let targets = mcp_client_targets(home, cwd);
+    let selected: Vec<McpClientTarget> = match target_filter.map(|s| s.to_ascii_lowercase()) {
+        None => targets.into_iter().filter(|t| t.detected).collect(),
+        Some(ref f) if f == "all" => targets,
+        Some(ref f) => targets
+            .into_iter()
+            .filter(|t| {
+                t.id == f
+                    || (f == "antigravity" && (t.id == "agy" || t.id == "agy-cli"))
+                    || (f == "agy" && (t.id == "agy" || (t.id == "agy-cli" && t.detected)))
+            })
+            .collect(),
+    };
+
+    if selected.is_empty() {
+        return Err(match target_filter {
+            Some(name) => format!(
+                "Unknown MCP client '{name}'. Supported: agy, claude, cursor, vscode, project, all"
+            ),
+            None => "No installed AI agent config directories detected (~/.gemini/antigravity, ~/.claude.json, ~/.cursor). Pass an explicit target: `tapy mcp install agy|claude|cursor|vscode|project`.".to_string(),
+        });
+    }
+
+    let mut results = Vec::new();
+    for t in selected {
+        let status = upsert_mcp_entry(&t.config_path, t.root_key, command, uninstall)?;
+        results.push((t.label.to_string(), t.config_path, status));
+    }
+    Ok(results)
+}
+
+pub fn run_mcp_cmd(args: &[String]) -> Result<(), String> {
+    let Some(sub) = args.first().map(String::as_str) else {
+        return run_mcp_server();
+    };
+    let home = std::env::var("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("."));
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+
+    match sub {
+        "status" => {
+            println!("\x1b[1;36mtapy mcp status\x1b[0m (12 tools · 3 live resources)\n");
+            for t in mcp_client_targets(&home, &cwd) {
+                let installed = is_tapy_installed_in(&t.config_path, t.root_key);
+                let badge = if installed {
+                    "\x1b[1;32m[INSTALLED]    \x1b[0m"
+                } else if t.detected {
+                    "\x1b[1;33m[NOT INSTALLED]\x1b[0m"
+                } else {
+                    "\x1b[2m[not detected] \x1b[0m"
+                };
+                println!(
+                    "  {badge} {:<26} \x1b[2m{}\x1b[0m",
+                    t.label,
+                    t.config_path.display()
+                );
+            }
+            println!("\nRun `tapy mcp install` to register detected agents, or `tapy mcp install agy|claude|cursor|vscode|project`.");
+            Ok(())
+        }
+        "install" | "uninstall" | "remove" => {
+            let uninstall = sub != "install";
+            let mut target: Option<&str> = None;
+            let mut custom_bin: Option<String> = None;
+            let mut i = 1;
+            while i < args.len() {
+                if args[i] == "--bin" {
+                    i += 1;
+                    if let Some(b) = args.get(i) {
+                        custom_bin = Some(b.clone());
+                    }
+                } else if !args[i].starts_with('-') && target.is_none() {
+                    target = Some(args[i].as_str());
+                }
+                i += 1;
+            }
+            let cmd = custom_bin.unwrap_or_else(|| "tapy".to_string());
+            let outcomes = install_mcp_clients_in(&home, &cwd, target, &cmd, uninstall)?;
+            for (label, path, status) in outcomes {
+                let icon = if status == "installed" || status == "removed" {
+                    "\x1b[1;32m✓\x1b[0m"
+                } else {
+                    "\x1b[2m·\x1b[0m"
+                };
+                println!("  {icon} {label:<26} [{status}] \x1b[2m{}\x1b[0m", path.display());
+            }
+            Ok(())
+        }
+        other => Err(format!(
+            "Unknown `tapy mcp` subcommand '{other}'. Usage: `tapy mcp` (stdio server), `tapy mcp status`, `tapy mcp install [agy|claude|cursor|vscode|project|all]`, `tapy mcp uninstall [target]`."
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1018,7 +1393,7 @@ mod tests {
             handle_mcp_message(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
         assert!(notif_resp.is_none());
 
-        // 3. tools/list returns all 11 tools including checkpoint, undo, audit, run
+        // 3. tools/list returns all 12 tools including discover, checkpoint, undo, audit, run
         let list_resp = handle_mcp_message(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
             .expect("tools/list should respond");
         let tools = list_resp
@@ -1026,9 +1401,15 @@ mod tests {
             .and_then(|r| r.get("tools"))
             .and_then(|t| t.as_array())
             .expect("should return tools array");
-        assert_eq!(tools.len(), 11);
+        assert_eq!(tools.len(), 12);
         let names: Vec<&str> = tools.iter().filter_map(|t| t.get_str("name")).collect();
-        for expected in ["tapy_checkpoint", "tapy_undo", "tapy_audit", "tapy_run"] {
+        for expected in [
+            "tapy_discover",
+            "tapy_checkpoint",
+            "tapy_undo",
+            "tapy_audit",
+            "tapy_run",
+        ] {
             assert!(names.contains(&expected), "missing MCP tool {expected}");
         }
 
@@ -1178,7 +1559,25 @@ mod tests {
             Some(&JsonValue::Bool(false))
         );
 
-        // 7. Audit tool responds cleanly against isolated home
+        // 7. Discover tool finds Cargo/Makefile tasks offline ($0 tokens) in text & JSON
+        let disc_req = format!(
+            r#"{{"jsonrpc":"2.0","id":16,"method":"tools/call","params":{{"name":"tapy_discover","arguments":{{"dir":"{proj_str}","explain":true}}}}}}"#
+        );
+        let disc_resp = handle_mcp_message_in(&home, &disc_req).unwrap();
+        assert_eq!(
+            disc_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&JsonValue::Bool(false))
+        );
+        let disc_text = disc_resp
+            .get("result")
+            .and_then(|r| r.get("content"))
+            .and_then(|c| c.as_array())
+            .and_then(|a| a.first())
+            .and_then(|b| b.get_str("text"))
+            .unwrap_or("");
+        assert!(disc_text.contains("cargo:test"), "got: {disc_text}");
+
+        // 8. Audit tool responds cleanly against isolated home
         let audit_resp = handle_mcp_message_in(
             &home,
             r#"{"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"tapy_audit","arguments":{"last":5,"verify":true}}}"#,
@@ -1191,5 +1590,42 @@ mod tests {
 
         let _ = fs::remove_dir_all(&home);
         let _ = fs::remove_dir_all(&proj);
+    }
+
+    #[test]
+    fn mcp_installer_merges_backs_up_and_uninstalls_cleanly() {
+        let home = unique_tmp_dir("inst_home");
+        let cwd = unique_tmp_dir("inst_cwd");
+        let agy_cfg = home.join(".gemini/antigravity/mcp_config.json");
+        fs::create_dir_all(agy_cfg.parent().unwrap()).unwrap();
+        fs::write(
+            &agy_cfg,
+            r#"{"mcpServers":{"other":{"command":"npx","args":["other-mcp"]}}}"#,
+        )
+        .unwrap();
+
+        let res = install_mcp_clients_in(&home, &cwd, Some("agy"), "tapy", false).unwrap();
+        assert_eq!(res.len(), 1);
+        assert_eq!(res[0].2, "installed");
+        assert!(PathBuf::from(format!("{}.tapy.bak", agy_cfg.display())).is_file());
+        assert!(is_tapy_installed_in(&agy_cfg, "mcpServers"));
+        let content = fs::read_to_string(&agy_cfg).unwrap();
+        assert!(content.contains("\"other\""), "must preserve existing MCP servers");
+        assert!(content.contains("\"tapy\""));
+
+        // VS Code uses "servers" root key
+        let vs_res = install_mcp_clients_in(&home, &cwd, Some("vscode"), "tapy", false).unwrap();
+        assert_eq!(vs_res[0].2, "installed");
+        assert!(is_tapy_installed_in(&cwd.join(".vscode/mcp.json"), "servers"));
+
+        // Uninstall cleanly removes only "tapy" while preserving "other"
+        let un_res = install_mcp_clients_in(&home, &cwd, Some("agy"), "tapy", true).unwrap();
+        assert_eq!(un_res[0].2, "removed");
+        assert!(!is_tapy_installed_in(&agy_cfg, "mcpServers"));
+        let after = fs::read_to_string(&agy_cfg).unwrap();
+        assert!(after.contains("\"other\""), "uninstall must preserve existing MCP servers");
+
+        let _ = fs::remove_dir_all(&home);
+        let _ = fs::remove_dir_all(&cwd);
     }
 }

@@ -1,9 +1,9 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::env;
 use std::fs;
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -836,12 +836,31 @@ impl LlmBackend {
 }
 
 fn probe_first_agy_model(bin_path: &PathBuf) -> Option<String> {
+    static CACHED: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+    let lock = CACHED.get_or_init(|| Mutex::new(None));
+    if let Ok(guard) = lock.lock() {
+        if let Some(ref m) = *guard {
+            return Some(m.clone());
+        }
+    }
     let out = Command::new(bin_path).arg("models").output().ok()?;
     if !out.status.success() {
         return None;
     }
     let text = String::from_utf8_lossy(&out.stdout);
-    parse_first_model_id(&text)
+    let found = parse_first_model_id(&text)?;
+    if let Ok(mut guard) = lock.lock() {
+        *guard = Some(found.clone());
+    }
+    Some(found)
+}
+
+fn agy_effort_level() -> String {
+    env::var("TAPY_AGY_EFFORT")
+        .ok()
+        .map(|v| v.trim().to_ascii_lowercase())
+        .filter(|v| matches!(v.as_str(), "none" | "low" | "medium" | "high" | "xhigh" | "max"))
+        .unwrap_or_else(|| "low".to_string())
 }
 
 fn parse_first_model_id(output: &str) -> Option<String> {
@@ -881,6 +900,8 @@ fn build_cli_brain_args(kind: &CliBrainKind, model: &str, prompt: &str) -> Vec<S
             args.push("--output-format".into());
             args.push("text".into());
             args.push("--disable-slash-commands".into());
+            args.push("--effort".into());
+            args.push(agy_effort_level());
             if has_model {
                 args.push("--model".into());
                 args.push(model.into());
@@ -972,6 +993,413 @@ fn flatten_messages_for_cli(messages: &[ChatMessage], expect_json: bool) -> Stri
         out.push_str("Respond clearly and concisely per the SYSTEM INSTRUCTIONS above.");
     }
     out
+}
+
+/// Formats ONLY newly appended delta messages for a warm/resumed CLI session so
+/// the remote session's prompt cache is preserved instead of re-sending full history.
+pub fn format_delta_messages_for_cli(delta: &[ChatMessage], expect_json: bool) -> String {
+    let mut out = String::new();
+    for m in delta {
+        match m.role.as_str() {
+            "user" => {
+                out.push_str(&m.content);
+                out.push_str("\n\n");
+            }
+            "system" => {
+                out.push_str("[SYSTEM UPDATE]\n");
+                out.push_str(&m.content);
+                out.push_str("\n\n");
+            }
+            _ => {}
+        }
+    }
+    if expect_json {
+        out.push_str("Respond with a single JSON object per the system instructions.");
+    }
+    out.trim().to_string()
+}
+
+/// Encodes one user turn for `agy --input-format stream-json --output-format stream-json`.
+pub fn encode_agy_stream_user_message(content: &str) -> String {
+    let mut msg = BTreeMap::new();
+    msg.insert("role".into(), JsonValue::String("user".into()));
+    msg.insert("content".into(), JsonValue::String(content.to_string()));
+    let mut env_obj = BTreeMap::new();
+    env_obj.insert("event".into(), JsonValue::String("user".into()));
+    env_obj.insert("message".into(), JsonValue::Object(msg));
+    JsonValue::Object(env_obj).to_json_string()
+}
+
+/// Parsed event from `agy --output-format stream-json`.
+#[derive(Debug, PartialEq, Eq)]
+pub enum AgyStreamEvent {
+    Init { conversation_id: Option<String> },
+    Result {
+        conversation_id: Option<String>,
+        response: Option<String>,
+        error: Option<String>,
+    },
+    Other,
+}
+
+pub fn parse_agy_stream_line(line: &str) -> Option<AgyStreamEvent> {
+    let trimmed = line.trim();
+    if !trimmed.starts_with('{') {
+        return None;
+    }
+    let val = parse_json(trimmed).ok()?;
+    match val.get_str("event")? {
+        "init" => Some(AgyStreamEvent::Init {
+            conversation_id: val.get_str("conversation_id").map(String::from),
+        }),
+        "result" => {
+            let res = val.get("result")?;
+            let cid = res
+                .get_str("conversation_id")
+                .or_else(|| val.get_str("conversation_id"))
+                .map(String::from);
+            let status = res.get_str("status").unwrap_or("");
+            if status.eq_ignore_ascii_case("ERROR") {
+                let err = res
+                    .get_str("error")
+                    .or_else(|| res.get_str("response"))
+                    .unwrap_or("agy stream turn failed")
+                    .to_string();
+                Some(AgyStreamEvent::Result {
+                    conversation_id: cid,
+                    response: None,
+                    error: Some(err),
+                })
+            } else {
+                Some(AgyStreamEvent::Result {
+                    conversation_id: cid,
+                    response: res.get_str("response").map(|s| s.trim().to_string()),
+                    error: None,
+                })
+            }
+        }
+        _ => Some(AgyStreamEvent::Other),
+    }
+}
+
+/// Parses `--output-format json` responses from `agy` (`conversation_id`/`response`)
+/// or `claude` (`session_id`/`result`), returning `(reply_text, optional_session_id)`.
+pub fn parse_cli_json_reply(raw: &str) -> Option<(String, Option<String>)> {
+    let trimmed = raw.trim();
+    let json_slice = trimmed.find('{').map(|i| &trimmed[i..])?;
+    let val = parse_json(json_slice).ok()?;
+    let sid = val
+        .get_str("conversation_id")
+        .or_else(|| val.get_str("session_id"))
+        .map(String::from);
+    let reply = val
+        .get_str("response")
+        .or_else(|| val.get_str("result"))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())?;
+    Some((reply, sid))
+}
+
+/// Builds JSON + optional `--resume <session_id>` args for `agy` or `claude` CLI fallback turns.
+pub fn build_cli_session_args(
+    kind: &CliBrainKind,
+    model: &str,
+    prompt: &str,
+    resume_id: Option<&str>,
+) -> Vec<String> {
+    let has_model = !model.is_empty() && model != "default";
+    let mut args = Vec::new();
+    match kind {
+        CliBrainKind::Agy => {
+            args.push("--output-format".into());
+            args.push("json".into());
+            args.push("--disable-slash-commands".into());
+            args.push("--effort".into());
+            args.push(agy_effort_level());
+            if has_model {
+                args.push("--model".into());
+                args.push(model.into());
+            }
+            if let Some(sid) = resume_id {
+                args.push("--resume".into());
+                args.push(sid.into());
+            }
+            args.push(format!("--print={prompt}"));
+        }
+        CliBrainKind::Claude => {
+            args.push("--output-format".into());
+            args.push("json".into());
+            if has_model {
+                args.push("--model".into());
+                args.push(model.into());
+            }
+            if let Some(sid) = resume_id {
+                args.push("--resume".into());
+                args.push(sid.into());
+            }
+            args.push("-p".into());
+            args.push(prompt.into());
+        }
+        _ => return build_cli_brain_args(kind, model, prompt),
+    }
+    args
+}
+
+struct AgyStreamProcess {
+    key: String,
+    child: Child,
+    stdin: Option<ChildStdin>,
+    stdout: BufReader<ChildStdout>,
+    conversation_id: Option<String>,
+}
+
+impl AgyStreamProcess {
+    fn spawn(
+        key: String,
+        bin_path: &Path,
+        model: &str,
+        resume_id: Option<&str>,
+    ) -> Result<Self, String> {
+        let mut cmd = Command::new(bin_path);
+        cmd.args([
+            "--input-format",
+            "stream-json",
+            "--output-format",
+            "stream-json",
+            "--disable-slash-commands",
+            "--effort",
+        ])
+        .arg(agy_effort_level());
+        if !model.is_empty() && model != "default" {
+            cmd.args(["--model", model]);
+        }
+        if let Some(sid) = resume_id {
+            cmd.args(["--resume", sid]);
+        }
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| format!("failed spawning persistent agy stream: {e}"))?;
+        let stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| "agy stream stdin unavailable".to_string())?;
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| "agy stream stdout unavailable".to_string())?;
+        Ok(Self {
+            key,
+            child,
+            stdin: Some(stdin),
+            stdout: BufReader::new(stdout),
+            conversation_id: resume_id.map(String::from),
+        })
+    }
+
+    fn send_turn(&mut self, content: &str) -> Result<(String, Option<String>), String> {
+        let payload = encode_agy_stream_user_message(content);
+        let stdin = self
+            .stdin
+            .as_mut()
+            .ok_or_else(|| "agy stream stdin closed".to_string())?;
+        writeln!(stdin, "{payload}")
+            .map_err(|e| format!("failed writing to agy stream: {e}"))?;
+        stdin
+            .flush()
+            .map_err(|e| format!("failed flushing agy stream: {e}"))?;
+
+        let mut line = String::new();
+        loop {
+            line.clear();
+            let n = self
+                .stdout
+                .read_line(&mut line)
+                .map_err(|e| format!("failed reading agy stream: {e}"))?;
+            if n == 0 {
+                return Err("agy stream exited before returning a result".to_string());
+            }
+            if let Some(ev) = parse_agy_stream_line(&line) {
+                match ev {
+                    AgyStreamEvent::Init { conversation_id } => {
+                        if conversation_id.is_some() {
+                            self.conversation_id = conversation_id;
+                        }
+                    }
+                    AgyStreamEvent::Result {
+                        conversation_id,
+                        response,
+                        error,
+                    } => {
+                        if conversation_id.is_some() {
+                            self.conversation_id = conversation_id;
+                        }
+                        if let Some(err) = error {
+                            return Err(err);
+                        }
+                        let text = response
+                            .filter(|s| !s.is_empty())
+                            .ok_or_else(|| "agy stream returned empty response".to_string())?;
+                        return Ok((text, self.conversation_id.clone()));
+                    }
+                    AgyStreamEvent::Other => {}
+                }
+            }
+        }
+    }
+}
+
+impl Drop for AgyStreamProcess {
+    fn drop(&mut self) {
+        // Close stdin first so agy receives clean EOF, then reap child without leaking zombies.
+        let _ = self.stdin.take();
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// Multi-turn LLM session that eliminates cold CLI process boots and reuses
+/// remote session IDs + server-side prompt caches across ReAct steps and `tapy chat` turns.
+#[derive(Default)]
+pub struct LlmSession {
+    agy_stream: Option<AgyStreamProcess>,
+    session_ids: HashMap<String, String>,
+    synced_counts: HashMap<String, usize>,
+}
+
+impl LlmSession {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn reset(&mut self) {
+        self.agy_stream = None;
+        self.session_ids.clear();
+        self.synced_counts.clear();
+    }
+
+    /// Completes a turn on `brain`, reusing a warm persistent stream (`agy`) or `--resume <id>`
+    /// session (`agy`/`claude`) when available, and falling back cleanly to `brain.complete()`.
+    pub fn complete(&mut self, brain: &LlmBackend, messages: &[ChatMessage]) -> Result<String, String> {
+        let ProviderKind::InstalledCli { kind, bin_path } = &brain.provider else {
+            return brain.complete(messages);
+        };
+
+        let key = format!("{}|{}|{}", brain.id, brain.model, bin_path.display());
+        let synced = self.synced_counts.get(&key).copied().unwrap_or(0);
+        // If caller cleared/shortened history (e.g. reset), start a fresh remote session.
+        let (is_continuation, prompt_text) = if synced > 0 && synced < messages.len() {
+            (
+                true,
+                format_delta_messages_for_cli(&messages[synced..], true),
+            )
+        } else {
+            (false, flatten_messages_for_cli(messages, true))
+        };
+
+        match kind {
+            CliBrainKind::Agy => {
+                // 1. Prefer persistent warm `agy --input-format stream-json --output-format stream-json`
+                //    (boots ONCE for the entire agent/chat session; 0ms boot on Turn 2+ + ~85% cache hit).
+                if !is_continuation {
+                    self.agy_stream = None;
+                    self.session_ids.remove(&key);
+                }
+                let resume_id = if is_continuation {
+                    self.session_ids.get(&key).cloned()
+                } else {
+                    None
+                };
+
+                let stream_matches = self
+                    .agy_stream
+                    .as_ref()
+                    .map(|p| p.key == key)
+                    .unwrap_or(false);
+                if !stream_matches {
+                    self.agy_stream =
+                        AgyStreamProcess::spawn(key.clone(), bin_path, &brain.model, resume_id.as_deref()).ok();
+                }
+
+                if let Some(proc) = self.agy_stream.as_mut() {
+                    match proc.send_turn(&prompt_text) {
+                        Ok((reply, cid)) => {
+                            if let Some(id) = cid {
+                                self.session_ids.insert(key.clone(), id);
+                            }
+                            self.synced_counts.insert(key, messages.len());
+                            return Ok(reply);
+                        }
+                        Err(_) => {
+                            // Stream exited or older `agy` without stream-json — tear down & fall back cleanly.
+                            self.agy_stream = None;
+                        }
+                    }
+                }
+
+                // 2. Fallback: `agy --output-format json [--resume <conversation_id>]`
+                let fallback_prompt = if self.session_ids.contains_key(&key) && is_continuation {
+                    prompt_text
+                } else {
+                    flatten_messages_for_cli(messages, true)
+                };
+                let args = build_cli_session_args(
+                    kind,
+                    &brain.model,
+                    &fallback_prompt,
+                    if is_continuation {
+                        self.session_ids.get(&key).map(String::as_str)
+                    } else {
+                        None
+                    },
+                );
+                if let Ok(out) = Command::new(bin_path).args(&args).output() {
+                    if out.status.success() {
+                        let stdout = String::from_utf8_lossy(&out.stdout);
+                        if let Some((reply, cid)) = parse_cli_json_reply(&stdout) {
+                            if let Some(id) = cid {
+                                self.session_ids.insert(key.clone(), id);
+                            }
+                            self.synced_counts.insert(key, messages.len());
+                            return Ok(reply);
+                        }
+                    }
+                }
+
+                // 3. Final fallback: standard stateless CLI call (includes `agy models` self-heal).
+                brain.complete(messages)
+            }
+            CliBrainKind::Claude => {
+                let resume = if is_continuation {
+                    self.session_ids.get(&key).map(String::as_str)
+                } else {
+                    None
+                };
+                let p = if resume.is_some() {
+                    prompt_text
+                } else {
+                    flatten_messages_for_cli(messages, true)
+                };
+                let args = build_cli_session_args(kind, &brain.model, &p, resume);
+                if let Ok(out) = Command::new(bin_path).args(&args).output() {
+                    if out.status.success() {
+                        let stdout = String::from_utf8_lossy(&out.stdout);
+                        if let Some((reply, sid)) = parse_cli_json_reply(&stdout) {
+                            if let Some(id) = sid {
+                                self.session_ids.insert(key.clone(), id);
+                            }
+                            self.synced_counts.insert(key, messages.len());
+                            return Ok(reply);
+                        }
+                    }
+                }
+                brain.complete(messages)
+            }
+            _ => brain.complete(messages),
+        }
+    }
 }
 
 fn find_on_path(bin: &str) -> Option<PathBuf> {
@@ -1342,15 +1770,16 @@ pub fn complete_text_with_fallback<'a>(
     Err(last_err)
 }
 
-/// Executes a completion across an ordered brain chain, automatically falling back to the next
-/// ready brain if the primary is unavailable, offline, or hits quota.
-pub fn complete_with_fallback<'a>(
+/// Executes a completion across an ordered brain chain, reusing a warm `LlmSession`
+/// (persistent `agy` stream / `--resume <session_id>`) to eliminate cold CLI boots and preserve prompt cache.
+pub fn complete_with_fallback_session<'a>(
     chain: &'a [LlmBackend],
     messages: &[ChatMessage],
+    session: &mut LlmSession,
 ) -> Result<(String, &'a LlmBackend), String> {
     let mut last_err = String::from("No AI brain available.");
     for (idx, brain) in chain.iter().enumerate() {
-        match brain.complete(messages) {
+        match session.complete(brain, messages) {
             Ok(reply) => return Ok((reply, brain)),
             Err(err) => {
                 if idx + 1 < chain.len() {
@@ -1459,6 +1888,8 @@ mod tests {
                 "--output-format",
                 "text",
                 "--disable-slash-commands",
+                "--effort",
+                "low",
                 "--print=hello"
             ]
         );
@@ -1591,5 +2022,88 @@ mod tests {
             parse_first_model_id(sample).as_deref(),
             Some("gemini-2.5-flash")
         );
+    }
+
+    #[test]
+    fn encodes_and_parses_cli_warm_stream_and_resume_sessions() {
+        let encoded = encode_agy_stream_user_message("line1\n\"quoted\"");
+        let parsed = parse_json(&encoded).expect("valid NDJSON envelope");
+        assert_eq!(parsed.get_str("event"), Some("user"));
+        assert_eq!(
+            parsed.get("message").and_then(|m| m.get_str("role")),
+            Some("user")
+        );
+        assert_eq!(
+            parsed.get("message").and_then(|m| m.get_str("content")),
+            Some("line1\n\"quoted\"")
+        );
+
+        assert_eq!(
+            parse_agy_stream_line(r#"{"event":"init","conversation_id":"cid-123"}"#),
+            Some(AgyStreamEvent::Init {
+                conversation_id: Some("cid-123".into())
+            })
+        );
+        assert_eq!(
+            parse_agy_stream_line(
+                r#"{"event":"result","result":{"conversation_id":"cid-123","status":"SUCCESS","response":"{\"tool\":\"final\"}\n"}}"#
+            ),
+            Some(AgyStreamEvent::Result {
+                conversation_id: Some("cid-123".into()),
+                response: Some(r#"{"tool":"final"}"#.into()),
+                error: None,
+            })
+        );
+        assert_eq!(
+            parse_agy_stream_line(
+                r#"{"event":"result","result":{"conversation_id":"cid-123","status":"ERROR","error":"bad input"}}"#
+            ),
+            Some(AgyStreamEvent::Result {
+                conversation_id: Some("cid-123".into()),
+                response: None,
+                error: Some("bad input".into()),
+            })
+        );
+
+        // JSON replies for both `agy` (`conversation_id`/`response`) and `claude` (`session_id`/`result`)
+        assert_eq!(
+            parse_cli_json_reply(r#"{"conversation_id":"c1","response":"hello"}"#),
+            Some(("hello".into(), Some("c1".into())))
+        );
+        assert_eq!(
+            parse_cli_json_reply(r#"{"session_id":"s9","result":"done"}"#),
+            Some(("done".into(), Some("s9".into())))
+        );
+
+        let agy_resume = build_cli_session_args(&CliBrainKind::Agy, "default", "delta", Some("c1"));
+        assert!(agy_resume.contains(&"--resume".to_string()));
+        assert!(agy_resume.contains(&"c1".to_string()));
+        assert!(agy_resume.contains(&"--effort".to_string()));
+        assert!(agy_resume.contains(&"--print=delta".to_string()));
+
+        let claude_resume =
+            build_cli_session_args(&CliBrainKind::Claude, "sonnet", "delta", Some("s9"));
+        assert_eq!(
+            claude_resume,
+            vec![
+                "--output-format",
+                "json",
+                "--model",
+                "sonnet",
+                "--resume",
+                "s9",
+                "-p",
+                "delta"
+            ]
+        );
+
+        // Delta formatter skips already-emitted assistant turns and sends only new user messages
+        let delta = vec![
+            ChatMessage::assistant(r#"{"tool":"act"}"#),
+            ChatMessage::user("TOOL RESULT:\nok"),
+        ];
+        let txt = format_delta_messages_for_cli(&delta, true);
+        assert!(txt.contains("TOOL RESULT:\nok"));
+        assert!(!txt.contains(r#"{"tool":"act"}"#));
     }
 }

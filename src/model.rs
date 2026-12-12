@@ -139,6 +139,12 @@ impl ContextMap {
             return query.to_string();
         }
         let q = query.to_ascii_lowercase();
+        if matches!(q.as_str(), "web" | "browser" | "cdp") {
+            if let Some(t) = self.targets.iter().find(|t| t.kind == TargetKind::Browser) {
+                return t.uri.clone();
+            }
+            return "web://127.0.0.1:9222".to_string();
+        }
         if let Some(t) = self
             .targets
             .iter()
@@ -356,5 +362,30 @@ mod tests {
         let prompt = ctx.to_prompt_context();
         assert!(!prompt.contains("[LOCAL]"));
         assert!(prompt.contains("[GLOBAL]\n"));
+    }
+
+    #[test]
+    fn resolves_web_shorthand_even_inside_web_project() {
+        let ctx = ContextMap {
+            root: "/tmp/my-web-app".into(),
+            invoked_subdir: None,
+            scope: ContextScope::Project {
+                name: "my-web-app".into(),
+            },
+            stack: vec![],
+            scripts: vec![],
+            total_elapsed: Duration::from_millis(2),
+            reports: vec![],
+            targets: vec![sample_target(
+                "project:///tmp/my-web-app",
+                TargetKind::Project,
+                TargetScope::Local,
+                "Project: my-web-app",
+            )],
+            hidden_count: 0,
+        };
+        assert_eq!(ctx.resolve_uri("web"), "web://127.0.0.1:9222");
+        assert_eq!(ctx.resolve_uri("browser"), "web://127.0.0.1:9222");
+        assert_eq!(ctx.resolve_uri("cdp"), "web://127.0.0.1:9222");
     }
 }

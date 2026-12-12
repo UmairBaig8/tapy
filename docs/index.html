@@ -432,7 +432,7 @@ footer a:hover{color:var(--ink)}
         </div>
         <div class="cmd"><span><i>$</i><em class="it" style="font-style:normal">brew install UmairBaig8/tap/tapy</em></span><button class="copy">Copy</button></div>
       </div>
-      <div class="facts in" style="--i:4"><span><b>1.8 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27 + 417</b> drivers</span><span><b>11</b> MCP tools + <b>3</b> resources</span><span><b>96</b> tests</span><a href="#demo" style="color:var(--ok);font-weight:600;text-decoration:none">▶ Watch 10 live demos →</a><span id="dl" hidden><b></b> crates.io downloads</span></div>
+      <div class="facts in" style="--i:4"><span><b>1.8 MB</b> stripped binary</span><span><b>0 ms</b> hook gate</span><span><b>27 + 417</b> drivers</span><span><b>12</b> MCP tools + <b>3</b> resources</span><span><b>102</b> tests</span><a href="#demo" style="color:var(--ok);font-weight:600;text-decoration:none">▶ Watch 10 live demos →</a><span id="dl" hidden><b></b> crates.io downloads</span></div>
     </div>
 
     <div class="term in" style="--i:3" aria-label="Interactive tapy wiretap sandbox">
@@ -618,7 +618,7 @@ footer a:hover{color:var(--ink)}
     </div>
 
     <div class="wf-bar st" style="--s:3">
-      <div><b>Unified Policy + MCP v2:</b> <code>~/.tapy/policy.toml</code> + strictly monotonic repo <code>.tapy.toml</code> enforced across CLI, Agent, Workflows &amp; <b>11 MCP tools + 3 live resources</b>.</div>
+      <div><b>Unified Policy + MCP v2:</b> <code>~/.tapy/policy.toml</code> + strictly monotonic repo <code>.tapy.toml</code> enforced across CLI, Agent, Workflows &amp; <b>12 MCP tools + 3 live resources</b> (<code>tapy mcp install</code>).</div>
       <span>tapy discover · tapy import · tapy run</span>
     </div>
   </div>
@@ -903,7 +903,7 @@ footer a:hover{color:var(--ink)}
       <div class="cp"><div><span>Cargo.toml</span><span class="o">0 crates</span></div>
 <pre>[package]
 name = "tapy"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 license = "MIT"
 
@@ -1339,7 +1339,7 @@ ext:[
     '  Or generate with AI: tapy drivers --create "Slack webhook"']},
   {tag:'cli tap',cmd:'tapy tap run -- cargo test --quiet',desc:'Wrap any CLI subprocess in a live audit + safety + timing wiretap.',note:'Records exit status, duration, and redacted command in ~/.tapy/audit.jsonl',badge:'Any CLI binary',bt:'',out:[
     '<span class="k">$ tapy tap run -- cargo test --quiet</span>',
-    'running 96 tests',
+    'running 102 tests',
     '<span class="o">test result: ok. 96 passed; 0 failed; finished in 0.63s</span>',
     '<span class="d">  ↳ sealed into ~/.tapy/audit.jsonl (SHA-256 chain)</span>']}
 ]

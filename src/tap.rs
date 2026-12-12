@@ -2114,6 +2114,109 @@ pub fn run_k8s_tap(uri: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Streams live Chrome/Chromium DevTools console messages, uncaught JS exceptions,
+/// and network responses/failures over CDP WebSocket (`cdp://127.0.0.1:9222`).
+/// Errors, exceptions, and 4xx/5xx/failed network requests are mirrored into `~/.tapy/audit.jsonl`.
+pub fn run_cdp_tap(uri: &str, tab_index: usize) -> Result<(), String> {
+    use crate::drivers::browser::{
+        format_console_event, format_network_event, list_cdp_tabs_for_uri, CdpSession, NetPending,
+    };
+    use crate::json::JsonValue;
+
+    let tabs = list_cdp_tabs_for_uri(uri)?;
+    if tabs.is_empty() {
+        return Err(format!("no inspectable page tabs found at {uri}"));
+    }
+    let tab = tabs.get(tab_index).ok_or_else(|| {
+        format!(
+            "tab index {tab_index} out of range ({} open page tab(s))",
+            tabs.len()
+        )
+    })?;
+    if tab.ws_url.is_empty() {
+        return Err(format!(
+            "tab #{tab_index} ({}) has no webSocketDebuggerUrl (is DevTools already attached?)",
+            tab.url
+        ));
+    }
+
+    let mut sess = CdpSession::connect(&tab.ws_url)?;
+    let _ = sess.send_command("Runtime.enable", JsonValue::Object(BTreeMap::new()));
+    let _ = sess.send_command("Log.enable", JsonValue::Object(BTreeMap::new()));
+    let _ = sess.send_command("Network.enable", JsonValue::Object(BTreeMap::new()));
+
+    let title = if tab.title.is_empty() {
+        "(untitled)"
+    } else {
+        tab.title.as_str()
+    };
+    eprintln!(
+        "\x1b[1;36mtapy tap web\x1b[0m \x1b[1m{uri}\x1b[0m \x1b[2m[tab {tab_index}: {title}] {} (Ctrl+C to stop)\x1b[0m",
+        tab.url
+    );
+
+    let mut pending: BTreeMap<String, NetPending> = BTreeMap::new();
+    loop {
+        match sess.next_event(Duration::from_millis(500)) {
+            Ok(Some(ev)) => {
+                if let Some((level, text)) = format_console_event(&ev) {
+                    let clean = redact_secrets(&text);
+                    if level == "error" || level == "exception" {
+                        let tag = level.to_ascii_uppercase();
+                        eprintln!("  \x1b[1;31m[CDP:{tag}]\x1b[0m {clean}");
+                        let _ = append_audit(AuditInput {
+                            source: "tap-cdp",
+                            target: uri,
+                            action: &level,
+                            tier: SafetyTier::Read,
+                            decision: "error",
+                            payload: &clean,
+                            reason: "",
+                            duration_ms: 0,
+                            undo_id: None,
+                        });
+                    } else if level == "warning" || level == "warn" {
+                        eprintln!("  \x1b[1;33m[CDP:WARN]\x1b[0m {clean}");
+                        let _ = append_audit(AuditInput {
+                            source: "tap-cdp",
+                            target: uri,
+                            action: "console_warn",
+                            tier: SafetyTier::Read,
+                            decision: "allowed",
+                            payload: &clean,
+                            reason: "",
+                            duration_ms: 0,
+                            undo_id: None,
+                        });
+                    } else {
+                        println!("  \x1b[2m[cdp:{level}]\x1b[0m {clean}");
+                    }
+                } else if let Some(net) = format_network_event(&ev, &mut pending) {
+                    let clean = redact_secrets(&net.line);
+                    if net.is_error {
+                        eprintln!("  \x1b[1;31m[CDP:NET]\x1b[0m {clean}");
+                        let _ = append_audit(AuditInput {
+                            source: "tap-cdp",
+                            target: uri,
+                            action: "network_error",
+                            tier: SafetyTier::Read,
+                            decision: "error",
+                            payload: &clean,
+                            reason: "",
+                            duration_ms: 0,
+                            undo_id: None,
+                        });
+                    } else {
+                        println!("  \x1b[36m[cdp:net]\x1b[0m {clean}");
+                    }
+                }
+            }
+            Ok(None) => continue,
+            Err(e) => return Err(e),
+        }
+    }
+}
+
 /// Universal fallback wiretap for ANY remaining built-in or custom `~/.tapy/drivers/*.toml` driver
 /// (`git://`, `gh://`, `aws://`, `ssh://`, `proc://`, `net://`, `db://sqlite:///`, `apple://`,
 /// `serial://`, `sys://`, `cdp://`, `workspace://`, `project://`, and custom TOML schemes).
@@ -2214,6 +2317,7 @@ pub fn resolve_tap_shortcut(raw: &str) -> (String, Option<String>) {
         ),
         "postgres" | "pg" => ("tcp://127.0.0.1:5432".into(), Some("127.0.0.1:5433".into())),
         "mqtt" => ("tcp://127.0.0.1:1883".into(), Some("127.0.0.1:1884".into())),
+        "web" | "browser" | "chrome" | "cdp" => ("web://127.0.0.1:9222".into(), None),
         _ => {
             if let Some(port_str) = s.strip_prefix(':') {
                 if let Ok(port) = port_str.parse::<u16>() {
@@ -2434,6 +2538,18 @@ pub fn run_tap_cmd(args: &[String]) {
                 std::process::exit(1);
             }
         }
+        uri if uri.starts_with("web://")
+            || uri.starts_with("cdp://")
+            || uri.starts_with("browser://") =>
+        {
+            let tab_idx: usize = flag_value(args, "--tab")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0);
+            if let Err(e) = run_cdp_tap(uri, tab_idx) {
+                eprintln!("\x1b[1;31merror:\x1b[0m {e}");
+                std::process::exit(1);
+            }
+        }
         uri if uri.starts_with("file://") => {
             if let Err(e) = run_file_tap(uri) {
                 eprintln!("\x1b[1;31merror:\x1b[0m {e}");
@@ -2500,6 +2616,7 @@ pub fn run_tap_cmd(args: &[String]) {
                 "  tapy tap docker://<container>      Stream & audit live Docker container logs"
             );
             eprintln!("  tapy tap k8s://[ns[/pod]]          Stream & audit live Kubernetes logs or events");
+            eprintln!("  tapy tap web | web://host:9222     Stream & audit live browser console/network errors (--tab N)");
             eprintln!("  tapy tap file:///path/to/app.log   Stream & audit live file/log errors");
             eprintln!("  tapy tap app                       Stream live macOS active app switches");
             eprintln!("  tapy tap <any-driver-uri>          Live diff tap for ANY of the 23+ or custom TOML drivers");
@@ -2993,6 +3110,22 @@ mod tests {
         assert_eq!(
             resolve_tap_shortcut(":5432"),
             ("tcp://127.0.0.1:5432".into(), Some("127.0.0.1:5433".into()))
+        );
+        assert_eq!(
+            resolve_tap_shortcut("web"),
+            ("web://127.0.0.1:9222".into(), None)
+        );
+        assert_eq!(
+            resolve_tap_shortcut("browser"),
+            ("web://127.0.0.1:9222".into(), None)
+        );
+        assert_eq!(
+            resolve_tap_shortcut("chrome"),
+            ("web://127.0.0.1:9222".into(), None)
+        );
+        assert_eq!(
+            resolve_tap_shortcut("cdp"),
+            ("web://127.0.0.1:9222".into(), None)
         );
     }
 

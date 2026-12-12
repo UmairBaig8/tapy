@@ -64,25 +64,26 @@ impl TargetDriver for AppDriver {
                 "quit (destructive) — quit the application".into(),
             ];
             if is_supported_browser(app_id) {
-                caps.insert(2, "active_tab (read) — read active tab title & URL".into());
+                caps.insert(2, "tabs [all] (read) — list all open browser tabs (front window or `all` windows)".into());
+                caps.insert(3, "active_tab (read) — read active tab title & URL".into());
                 caps.insert(
-                    3,
+                    4,
                     "switch_tab <1..N|next|prev|last|new|close> (mutate) — switch/open/close browser tab".into(),
                 );
                 caps.insert(
-                    4,
+                    5,
                     "read_page (read) — read in-page DOM buttons, inputs & text from active tab (no CDP needed)".into(),
                 );
                 caps.insert(
-                    5,
+                    6,
                     "click_page <css_or_text> (mutate) — click an in-page button/link in active tab".into(),
                 );
                 caps.insert(
-                    6,
+                    7,
                     "fill_page <css> = <value> (mutate) — fill an input in active tab".into(),
                 );
                 caps.insert(
-                    7,
+                    8,
                     "eval_js <js> (mutate) — run JavaScript in active browser tab".into(),
                 );
             }
@@ -99,8 +100,8 @@ impl TargetDriver for AppDriver {
 
     fn classify_safety(&self, req: &ActionRequest) -> SafetyTier {
         match req.action.trim().to_ascii_lowercase().as_str() {
-            "info" | "windows" | "active_tab" | "tab" | "list" | "menus" | "ui_tree" | "ui"
-            | "read_page" | "page" => SafetyTier::Read,
+            "info" | "windows" | "tabs" | "list_tabs" | "active_tab" | "tab" | "list" | "menus"
+            | "ui_tree" | "ui" | "read_page" | "page" => SafetyTier::Read,
             "focus" | "activate" | "show" | "minimize" | "minimise" | "maximize" | "maximise"
             | "hide" | "switch_tab" | "tab_switch" | "new_tab" | "close_tab" | "open_url"
             | "open" | "click" | "menu" | "type" | "keystroke" | "shortcut" | "hotkey"
@@ -127,6 +128,10 @@ impl TargetDriver for AppDriver {
                 "info" => query_lsappinfo(app_id)
                     .ok_or_else(|| format!("Application '{app_id}' is not currently running"))?,
                 "windows" => list_app_windows(app_id)?,
+                "tabs" | "list_tabs" => {
+                    let all_windows = req.payload.trim().eq_ignore_ascii_case("all");
+                    list_browser_tabs(app_id, all_windows)?
+                }
                 "active_tab" | "tab" => read_browser_active_tab(app_id)?,
                 "switch_tab" | "tab_switch" => switch_browser_tab(app_id, req.payload.trim())?,
                 "new_tab" => switch_browser_tab(app_id, "new")?,
@@ -197,7 +202,7 @@ impl TargetDriver for AppDriver {
                 "quit" => quit_app(app_id)?,
                 other => {
                     return Err(format!(
-                        "Unsupported app action '{other}' (supported: info, windows, menus, ui_tree, active_tab, focus, click, menu, type, shortcut, open_url, quit)"
+                        "Unsupported app action '{other}' (supported: info, windows, menus, ui_tree, tabs, active_tab, read_page, focus, click, menu, type, shortcut, open_url, quit)"
                     ));
                 }
             };
@@ -220,7 +225,12 @@ fn extract_app_id(uri: &str) -> Result<&str, String> {
 
 fn is_supported_browser(app_id: &str) -> bool {
     let low = app_id.to_ascii_lowercase();
-    low.contains("chrome") || low.contains("safari") || low.contains("brave") || low.contains("arc")
+    low.contains("chrome")
+        || low.contains("safari")
+        || low.contains("brave")
+        || low.contains("arc")
+        || low.contains("edgemac")
+        || low.contains("microsoft.edge")
 }
 
 /// Parses a shortcut spec like `cmd+shift+p` or `enter` into `(key_or_code_expr, modifiers)`.
@@ -517,6 +527,53 @@ fn press_shortcut(app_id: &str, combo: &str) -> Result<String, String> {
 }
 
 #[cfg(target_os = "macos")]
+fn list_browser_tabs(app_id: &str, all_windows: bool) -> Result<String, String> {
+    if !is_supported_browser(app_id) {
+        return Err(format!(
+            "tabs is only supported for Chrome/Safari/Brave/Arc/Edge (got '{app_id}')"
+        ));
+    }
+    let low = app_id.to_ascii_lowercase();
+    let id = escape_as(app_id);
+    let title_prop = if low.contains("safari") { "name" } else { "title" };
+    let script = if all_windows {
+        format!(
+            "tell application id \"{id}\"\n\
+             set out to \"\"\n\
+             set wIdx to 0\n\
+             repeat with w in windows\n\
+               set wIdx to wIdx + 1\n\
+               set tIdx to 0\n\
+               repeat with t in tabs of w\n\
+                 set tIdx to tIdx + 1\n\
+                 set out to out & \"[w\" & wIdx & \":\" & tIdx & \"] \" & ({title_prop} of t) & \" — \" & (URL of t) & linefeed\n\
+               end repeat\n\
+             end repeat\n\
+             return out\n\
+             end tell"
+        )
+    } else {
+        format!(
+            "tell application id \"{id}\"\n\
+             set out to \"\"\n\
+             set tIdx to 0\n\
+             repeat with t in tabs of front window\n\
+               set tIdx to tIdx + 1\n\
+               set out to out & \"[\" & tIdx & \"] \" & ({title_prop} of t) & \" — \" & (URL of t) & linefeed\n\
+             end repeat\n\
+             return out\n\
+             end tell"
+        )
+    };
+    let out = run_osascript(&script)?;
+    if out.trim().is_empty() {
+        Ok("(no open tabs)".to_string())
+    } else {
+        Ok(out)
+    }
+}
+
+#[cfg(target_os = "macos")]
 fn read_browser_active_tab(app_id: &str) -> Result<String, String> {
     let low = app_id.to_ascii_lowercase();
     let id = escape_as(app_id);
@@ -525,14 +582,14 @@ fn read_browser_active_tab(app_id: &str) -> Result<String, String> {
             "tell application id \"{id}\" to set t to current tab of front window\n\
              tell application id \"{id}\" to return (name of t) & \" — \" & (URL of t)"
         )
-    } else if low.contains("chrome") || low.contains("brave") || low.contains("arc") {
+    } else if is_supported_browser(app_id) {
         format!(
             "tell application id \"{id}\" to set t to active tab of front window\n\
              tell application id \"{id}\" to return (title of t) & \" — \" & (URL of t)"
         )
     } else {
         return Err(format!(
-            "active_tab is only supported for Chrome/Safari/Brave/Arc (got '{app_id}')"
+            "active_tab is only supported for Chrome/Safari/Brave/Arc/Edge (got '{app_id}')"
         ));
     };
     run_osascript(&script)
@@ -899,6 +956,8 @@ mod tests {
             "windows",
             "menus",
             "ui_tree",
+            "tabs",
+            "list_tabs",
             "active_tab",
             "read_page",
         ] {

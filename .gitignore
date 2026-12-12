@@ -1,8 +1,9 @@
 /target
 Cargo.lock
 .DS_Store
-.tapy/*
+.tapy/
 !.tapy/workflows/
 *.swp
 *.swo
 *~
+.commandcode/

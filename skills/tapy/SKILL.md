@@ -58,8 +58,8 @@ tapy drivers [--create "<desc>" | --init NAME]
 * **Local Files & Logs (`file:///path`)** — `tail`, `head`, `grep`, `errors`, `csv`, `stats`, `read` (`read`); `append` (`mutate`); `truncate`/`delete` (`destructive`)
 * **Apple Personal Apps (`apple://calendar|reminders|notes|finder|mail`)** — `today`, `upcoming`, `list`, `search`, `read`, `selection`, `unread` (`read`); `add`, `create`, `complete`, `open`, `reveal` (`mutate`); `delete`, `send` (`destructive`)
 * **HTTP / OpenAPI (`http(s)://...`)** — auto-probes `/openapi.json` & `/swagger.json`; `GET`/`HEAD` (`read`), `POST`/`PUT`/`PATCH` (`mutate`), `DELETE` (`destructive`)
-* **macOS Desktop Apps & Active Browser (`app://<bundle_id>`)** — `info`, `windows`, `menus`, `ui_tree`, `active_tab`, `read_page` (`read`); `focus`, `click`, `menu`, `type`, `shortcut`, `click_page`, `fill_page`, `eval_js`, `open_url` (`mutate`); `quit` (`destructive`)
-* **Live Chrome CDP (`cdp://127.0.0.1:9222`)** — `tabs`, `read_dom` (`read`); `navigate`, `click`, `fill`, `eval` (`mutate`); `close_tab` (`destructive`)
+* **macOS Desktop Apps & Active Browser (`app://<bundle_id>`)** — `info`, `windows`, `menus`, `ui_tree`, `tabs` (`all`), `active_tab`, `read_page` (`read`); `focus`, `click`, `menu`, `type`, `shortcut`, `click_page`, `fill_page`, `eval_js`, `open_url` (`mutate`); `quit` (`destructive`)
+* **Live Browser / Web DevTools (`web` / `web://`, aliases `browser://`, `cdp://`)** — `tabs`, `read_dom`, `console`, `network`, `wait_for` (`read`); `launch` (visible/`headless`), `navigate` (auto-launches Chrome if closed), `click`, `fill`, `eval`, `press`, `screenshot` (`mutate`); `close_tab` (`destructive`); live DevTools wiretap via `tapy tap web`
 * **macOS System, Mouse & Accessories (`sys://macos`)** — `info`, `mouse_pos`, `volume`, `battery`, `clipboard`, `accessories` (`read`); `mouse_*`, `type`, `shortcut`, `set_volume`, `dark_mode`, `notify`, `screenshot` (`mutate`); `sleep`, `lock` (`destructive`)
 * **Arduino / Serial Hardware (`serial:///dev/...`, `hardware://sketch/...`)** — `read`, `boards` (`read`); `send`, `baud`, `compile` (`mutate`); `upload` (`destructive`)
 * **External MCP Servers (`mcp://<name>`, `mcp://cmd/<cmd>`)** — auto-discovers `.mcp.json`, `~/.tapy/mcp.json`, `~/.cursor/mcp.json`, `~/.claude.json`
@@ -90,17 +90,19 @@ tapy run --create "<desc>" [--global] [-y]                 # AI workflow builder
 - Discovers `.vscode/tasks.json`, `.zed/tasks.json`, `Makefile`, `justfile`, `package.json`, `turbo.json`, `nx.json`/`project.json`, `deno.json(c)`, `Taskfile.yml`, `mise.toml`, `composer.json`, `Procfile`, `scripts/*.{sh,ps1,bat,cmd}`, static `*.http`/`*.rest`, `.github/workflows/*.yml`, `.gitlab-ci.yml`, and 11 build-system conventions (`Cargo.toml`, `go.mod`, `pom.xml`, `build.gradle`, `*.sln`/`*.csproj`, `pyproject.toml`/`uv`, `CMakeLists.txt`, `pubspec.yaml`, `Package.swift`, `mix.exs`, `Dockerfile`/`compose.yml`).
 - Workflows support `[import]` SHA-256 staleness warnings, `{{vars.*}}` / `{{prev}}` / `{{steps.<id>.output}}` / `{{env.VAR}}` / `{{root}}` piping, assertions, and Shadow Git auto-rollback.
 
-## MCP Server Mode (11 Tools + 3 Live Resources)
+## MCP Server Mode (12 Tools + 3 Live Resources)
 
-Run `tapy mcp` over stdio JSON-RPC to expose:
+Run `tapy mcp` over stdio JSON-RPC (or register automatically with `tapy mcp install [agy|claude|cursor|vscode|project]`) to expose:
 - **Core targets:** `tapy_sniff`, `tapy_introspect`, `tapy_act` (supports `dry_run: true`), `tapy_radar`, `tapy_find`, `tapy_bloat`, `tapy_remember`
-- **Agent workflow & safety net:** `tapy_checkpoint` (Shadow Git snapshots), `tapy_undo` (diff, numbered line inspection, and surgical `--pick`/`--lines` rollback), `tapy_audit` (filtered ledger + SHA-256 chain verify), and `tapy_run` (list discovered tasks + workflows, validated `save_toml` creation, dry-run, or execute with optional auto-rollback)
+- **Agent workflow & safety net:** `tapy_discover` (zero-token offline project task discovery), `tapy_checkpoint` (Shadow Git snapshots), `tapy_undo` (diff, numbered line inspection, and surgical `--pick`/`--lines` rollback), `tapy_audit` (filtered ledger + SHA-256 chain verify), and `tapy_run` (list discovered tasks + workflows, validated `save_toml` creation, dry-run, or execute with optional auto-rollback)
 - **Live MCP Resources (`resources/list`, `resources/read`):** `tapy://context`, `tapy://memory`, `tapy://audit/recent`
 
-Destructive actions are always blocked over MCP, and both `~/.tapy/policy.toml` and repo-local `.tapy.toml` (monotonic stricter-only) are enforced uniformly. Print copy-paste client config with:
+Destructive actions are always blocked over MCP, and both `~/.tapy/policy.toml` and repo-local `.tapy.toml` (monotonic stricter-only) are enforced uniformly. Install or print config with:
 
 ```bash
-tapy skill --mcp-config
+tapy mcp install              # 1-command register into detected agents (with .tapy.bak backup)
+tapy mcp status               # Check registration across Antigravity, Claude Code, Cursor, VS Code
+tapy skill --mcp-config       # Print raw JSON config
 ```
 
 ## Safety Rules

@@ -28,7 +28,7 @@ const COMMON_PORTS: &[PortSpec] = &[
     PortSpec { port: 6379, label: "Redis", kind: TargetKind::Database, scheme: "redis", probe_http: false },
     PortSpec { port: 27017, label: "MongoDB", kind: TargetKind::Database, scheme: "mongodb", probe_http: false },
     PortSpec { port: 1883, label: "MQTT Broker (IoT)", kind: TargetKind::Hardware, scheme: "mqtt", probe_http: false },
-    PortSpec { port: 9222, label: "Chrome DevTools (CDP)", kind: TargetKind::Browser, scheme: "cdp", probe_http: true },
+    PortSpec { port: 9222, label: "Live Browser (DevTools)", kind: TargetKind::Browser, scheme: "web", probe_http: true },
     PortSpec { port: 11434, label: "Ollama Local LLM", kind: TargetKind::Api, scheme: "http", probe_http: true },
     PortSpec { port: 1234, label: "LM Studio Local LLM", kind: TargetKind::Api, scheme: "http", probe_http: true },
 ];
